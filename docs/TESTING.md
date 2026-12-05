@@ -161,4 +161,4 @@ Known failures require documented risk, owner, and explicit approval before rele
 
 ## Current Test-Suite Status
 
-The scaffold contains one welcome-route smoke test and one placeholder unit test. The placeholder proves only PHPUnit wiring and must be replaced by behavior-focused tests as the first domain features are implemented.
+The suite covers the welcome route plus staff authentication, password reset, account status, fixed permission policy, staff-user management, auditing, cashier store assignment, output escaping, and the administrator provisioning command. Placeholder example tests remain only as framework wiring checks and should be removed as later domain coverage replaces them.

@@ -17,13 +17,14 @@ class DashboardAccessTest extends TestCase
         $response->assertRedirectToRoute('admin.login');
     }
 
-    public function test_non_administrator_receives_403_for_dashboard(): void
+    public function test_inventory_manager_can_view_dashboard_without_user_management_navigation(): void
     {
         $inventoryManager = User::factory()->inventoryManager()->create();
 
         $response = $this->actingAs($inventoryManager)->get(route('admin.dashboard'));
 
-        $response->assertForbidden();
+        $response->assertOk();
+        $response->assertDontSee('Staff Users');
     }
 
     public function test_administrator_can_view_dashboard(): void
@@ -37,7 +38,7 @@ class DashboardAccessTest extends TestCase
         $response->assertSee('aria-label="Primary header"', false);
         $response->assertSee('aria-label="Admin navigation"', false);
         $response->assertSee('aria-label="Main content"', false);
-        $response->assertSee('Customer Management');
+        $response->assertSee('Staff Access');
         $response->assertSee($administrator->name);
     }
 

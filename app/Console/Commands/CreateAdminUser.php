@@ -57,6 +57,8 @@ class CreateAdminUser extends Command
                 'name' => $name,
                 'password' => $password,
                 'role' => UserRole::Admin,
+                'store_id' => null,
+                'is_active' => true,
                 'email_verified_at' => now(),
             ],
         );

@@ -17,9 +17,13 @@
             <article class="admin-card card h-100">
                 <div class="card-body p-4">
                     <div class="admin-module-icon mb-3" aria-hidden="true">CRM</div>
-                    <h2 class="h5 fw-bold">Customer Management</h2>
-                    <p class="text-admin-muted mb-3">Customer profiles, addresses, search, and order history.</p>
-                    <span class="badge text-bg-warning">Next module</span>
+                    <h2 class="h5 fw-bold">Staff Access</h2>
+                    <p class="text-admin-muted mb-3">Staff accounts, fixed roles, permissions, status, and cashier store assignment.</p>
+                    @can('viewAny', App\Models\User::class)
+                        <a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-admin-primary">Manage staff</a>
+                    @else
+                        <span class="badge text-bg-success">Role enforced</span>
+                    @endcan
                 </div>
             </article>
         </div>

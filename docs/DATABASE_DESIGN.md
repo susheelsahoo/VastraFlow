@@ -19,8 +19,8 @@ This is the proposal-aligned logical schema. It is not an approved physical sche
 
 | Area | Tables | Purpose |
 |---|---|---|
-| Staff identity | `users`, `roles`, `permissions`, role/permission pivots | Authentication and least-privilege staff access |
-| Stores | `stores`, `store_user` | Exactly two stores and cashier assignment |
+| Staff identity | `users`, typed role/permission enums, `audit_logs` | Authentication, fixed least-privilege staff access, account status, and access-change history |
+| Stores | `stores`, nullable `users.store_id` | Exactly two stores and one mandatory assignment for each cashier |
 | Customers | `customers`, `customer_addresses` | Registered/guest contact and address records |
 | Catalogue | `categories`, `collections`, `collection_product`, `products`, `product_variants`, `product_images` | Products, merchandising, images, prices, SKUs, and barcodes |
 | Purchasing | `suppliers`, `purchases`, `purchase_items`, `goods_receipts`, `goods_receipt_items` | Supplier and receiving records from the Week 4 milestone |
@@ -37,9 +37,12 @@ This is the proposal-aligned logical schema. It is not an approved physical sche
 
 Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
 
+The four approved staff roles and their permission matrix are fixed in typed PHP enums rather than editable role tables. This prevents administrators from creating unapproved roles or silently broadening cashier privileges. A cashier's nullable `users.store_id` foreign key is required by validation for cashier roles and prohibited for cross-store roles; server-side policies must still enforce the assignment for every store-scoped resource.
+
 ## Core Relationships
 
 - A product belongs to a category and may belong to many collections.
+- A staff user has one fixed role; cashier roles belong to exactly one store while Admin and Inventory Manager access both stores through policy.
 - A product has one or more sellable variants.
 - A variant has a globally unique SKU and barcode under the current variant-level assumption.
 - Each inventory row belongs to one store and one variant and is unique for that pair.
@@ -149,6 +152,6 @@ Use composite indexes matching real query order; avoid speculative indexes witho
 - Keep migrations reversible where practical and test both migrate and rollback behavior.
 - Stage destructive schema/data changes with backups and explicit data migration.
 - Avoid long production table locks.
-- Seed the four staff roles, required permissions, and exactly two stores.
+- Define the four staff roles and required permissions in code, and seed exactly two stores.
 - Development fixtures must use synthetic customers and transactions.
 - Never seed production credentials or real customer information.

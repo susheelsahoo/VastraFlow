@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Enums\UserRole;
+use App\Models\AuditLog;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,14 +42,20 @@ class LoginRequest extends FormRequest
         $authenticated = Auth::attempt([
             'email' => $this->string('email')->toString(),
             'password' => $this->string('password')->toString(),
-            'role' => UserRole::Admin->value,
+            'is_active' => true,
+            fn (Builder $query) => $query->whereNotNull('role'),
         ], $this->boolean('remember'));
 
         if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
+            AuditLog::record(
+                event: 'staff_authentication.failed',
+                newValues: ['email' => $this->string('email')->toString()],
+                request: $this,
+            );
 
             throw ValidationException::withMessages([
-                'email' => 'The provided credentials do not match an administrator account.',
+                'email' => 'The provided credentials do not match an active staff account.',
             ]);
         }
 

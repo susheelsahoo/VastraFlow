@@ -23,6 +23,8 @@ The commercial proposal and supporting project documentation are recorded, and a
 - Secure administrator login/logout, typed role foundation, admin middleware, and rate limiting
 - Responsive Bootstrap administrator dashboard shell and secure interactive admin-creation command
 - Administrator authentication and access-control feature tests
+- Staff login and password reset, four fixed roles, explicit permissions, disabled-account enforcement, and cashier store-assignment foundations
+- Administrator staff-user management screens with audited access changes
 
 ## In Progress
 
@@ -95,17 +97,19 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Implement administrator login/logout with session regeneration and rate limiting.
 - [x] Add a typed role foundation and enforce administrator-only dashboard access.
 - [x] Provide a secure interactive command for creating or promoting an administrator.
-- [ ] Implement staff login, logout, password reset, and account-status checks.
-- [ ] Create Admin, Inventory Manager, Cashier 1, and Cashier 2 roles.
-- [ ] Define permissions for catalogue, stock, discounts, refunds, returns, reports, users, and settings.
-- [ ] Assign each cashier account to exactly one store.
-- [ ] Implement policies/gates for every protected staff resource and action.
-- [ ] Derive cashier store scope from the authenticated user rather than request input.
-- [ ] Build staff-user administration and role/store assignment screens.
-- [ ] Audit login-sensitive and role/permission changes.
+- [x] Implement staff login, logout, password reset, and account-status checks.
+- [x] Create Admin, Inventory Manager, Cashier 1, and Cashier 2 roles.
+- [x] Define permissions for catalogue, stock, discounts, refunds, returns, reports, users, and settings.
+- [x] Assign each cashier account to exactly one store.
+- [x] Implement policies/gates for every currently protected staff resource and action.
+- [x] Derive cashier store scope from the authenticated user rather than request input.
+- [x] Build staff-user administration and role/store assignment screens.
+- [x] Audit login-sensitive and role/permission changes.
 - [ ] Test the full role matrix and cross-store access attempts.
 
 **Done when:** Staff can authenticate and every cashier request is restricted to the assigned store on the server.
+
+The remaining cross-store endpoint matrix stays open until inventory, sales, returns, refunds, and report resources exist.
 
 ### Module 4 — Stores, Business Settings, and Administration Shell
 

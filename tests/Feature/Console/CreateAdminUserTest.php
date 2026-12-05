@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use App\Enums\UserRole;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -39,5 +40,26 @@ class CreateAdminUserTest extends TestCase
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_existing_cashier_is_promoted_without_retaining_store_scope(): void
+    {
+        $store = Store::factory()->create(['code' => Store::STORE_ONE_CODE]);
+        $cashier = User::factory()->cashierAt($store)->inactive()->create([
+            'email' => 'cashier@example.com',
+        ]);
+
+        $this->artisan('admin:create')
+            ->expectsQuestion('Administrator name', 'Promoted Administrator')
+            ->expectsQuestion('Administrator email', 'cashier@example.com')
+            ->expectsQuestion('Password (minimum 12 characters)', 'secure-password')
+            ->expectsQuestion('Confirm password', 'secure-password')
+            ->expectsConfirmation('This email already exists. Update and promote this user?', 'yes')
+            ->assertSuccessful();
+
+        $cashier->refresh();
+        $this->assertSame(UserRole::Admin, $cashier->role);
+        $this->assertNull($cashier->store_id);
+        $this->assertTrue($cashier->is_active);
     }
 }

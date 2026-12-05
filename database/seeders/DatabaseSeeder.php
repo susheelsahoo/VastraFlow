@@ -14,6 +14,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Domain seeders will be registered as their modules are implemented.
+        $this->call(StoreSeeder::class);
     }
 }

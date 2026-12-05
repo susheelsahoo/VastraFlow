@@ -27,6 +27,15 @@
             </a>
 
             <span class="admin-sidebar-section mt-3">Management</span>
+            @can('viewAny', App\Models\User::class)
+                <a
+                    href="{{ route('admin.users.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.users.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.users.')) aria-current="page" @endif
+                >
+                    Staff Users
+                </a>
+            @endcan
             <span class="nav-link disabled" aria-disabled="true">CRM Customers</span>
             <span class="nav-link disabled" aria-disabled="true">Catalogue</span>
             <span class="nav-link disabled" aria-disabled="true">Inventory</span>

@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Staff-user management with search, fixed role assignment, account activation/deactivation, and mandatory cashier store assignment.
+- Typed least-privilege permissions for Admin, Inventory Manager, Cashier 1, and Cashier 2, including reserved sensitive permissions that remain ungranted until business rules are approved.
+- Staff password recovery, disabled-account enforcement, sensitive session revocation, and audited authentication/access changes.
+- Protected Store 1 and Store 2 seed records plus reusable authenticated-user store-access checks.
+- Authorization, validation, password-reset, audit, output-escaping, account-status, and store-isolation tests for staff access.
 - Secure administrator login/logout with rate limiting, role enforcement, and session regeneration.
 - Responsive Bootstrap administration dashboard and navigation shell.
 - Interactive `admin:create` command for provisioning administrators without committed credentials.
@@ -24,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Expanded the administration login and dashboard from administrator-only access to role-aware active staff access; staff-user management remains Administrator-only.
+- Replaced the provisional generic cashier role with the approved Cashier 1 (Store 1) and Cashier 2 (Store 2) roles.
 - Confirmed the administration UI on the latest stable Bootstrap release, version 5.3.9.
 - Refactored the admin panel into reusable responsive header, sidebar, and content partials with active navigation and flash-message support.
 - Reconciled all project documentation with the commercial proposal.

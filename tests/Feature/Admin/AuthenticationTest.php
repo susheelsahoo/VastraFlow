@@ -18,7 +18,7 @@ class AuthenticationTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('admin.auth.login');
-        $response->assertSee('Sign in with your administrator account.');
+        $response->assertSee('Sign in with your active staff account.');
     }
 
     public function test_valid_administrator_credentials_authenticate_and_redirect_to_dashboard(): void
@@ -45,12 +45,12 @@ class AuthenticationTest extends TestCase
 
         $response->assertRedirect(route('admin.login'));
         $response->assertSessionHasErrors([
-            'email' => 'The provided credentials do not match an administrator account.',
+            'email' => 'The provided credentials do not match an active staff account.',
         ]);
         $this->assertGuest();
     }
 
-    public function test_non_administrator_credentials_are_rejected(): void
+    public function test_inventory_manager_credentials_authenticate(): void
     {
         $inventoryManager = User::factory()->inventoryManager()->create();
 
@@ -59,10 +59,24 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
+        $response->assertRedirectToRoute('admin.dashboard');
+        $this->assertAuthenticatedAs($inventoryManager);
+    }
+
+    public function test_disabled_staff_credentials_are_rejected_and_audited(): void
+    {
+        $administrator = User::factory()->admin()->inactive()->create();
+
+        $response = $this->post(route('admin.login.store'), [
+            'email' => $administrator->email,
+            'password' => 'password',
+        ]);
+
         $response->assertSessionHasErrors([
-            'email' => 'The provided credentials do not match an administrator account.',
+            'email' => 'The provided credentials do not match an active staff account.',
         ]);
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', ['event' => 'staff_authentication.failed']);
     }
 
     public function test_email_and_password_are_required(): void

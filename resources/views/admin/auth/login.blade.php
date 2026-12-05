@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Administrator Login | {{ config('app.name') }}</title>
+    <title>Staff Login | {{ config('app.name') }}</title>
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 <body class="admin-login-page">
@@ -15,12 +15,12 @@
                     <span class="admin-brand-mark" aria-hidden="true">VF</span>
                     <div>
                         <div class="fw-semibold fs-5">{{ config('app.name') }}</div>
-                        <div class="small text-admin-muted">Administration</div>
+                        <div class="small text-admin-muted">Staff administration</div>
                     </div>
                 </div>
 
                 <h1 class="h3 fw-bold mb-2">Welcome back</h1>
-                <p class="text-admin-muted mb-4">Sign in with your administrator account.</p>
+                <p class="text-admin-muted mb-4">Sign in with your active staff account.</p>
 
                 <form method="POST" action="{{ route('admin.login.store') }}" class="d-grid gap-3">
                     @csrf
@@ -60,6 +60,10 @@
                     <div class="form-check">
                         <input type="checkbox" id="remember" name="remember" value="1" class="form-check-input">
                         <label for="remember" class="form-check-label">Keep me signed in</label>
+                    </div>
+
+                    <div class="text-end">
+                        <a href="{{ route('admin.password.request') }}" class="small link-secondary">Forgot password?</a>
                     </div>
 
                     <button type="submit" class="btn btn-admin-primary btn-lg mt-2">Sign in</button>
