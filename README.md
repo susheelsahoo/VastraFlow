@@ -75,6 +75,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
+php artisan admin:create
 npm install
 npm run build
 ```
@@ -86,6 +87,8 @@ composer run dev
 ```
 
 The application will be available at <http://localhost:8000>.
+
+The administrator login is available at <http://localhost:8000/admin/login>. The `admin:create` command securely prompts for the first administrator's name, email, and password; no default administrator credentials are committed.
 
 Run formatting and automated tests with:
 

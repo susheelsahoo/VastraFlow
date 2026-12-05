@@ -1,0 +1,131 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+:root {
+    --admin-primary: #7c2d4d;
+    --admin-primary-dark: #5f203a;
+    --admin-surface: #ffffff;
+    --admin-background: #f6f3f5;
+    --admin-border: #e8dde2;
+    --admin-text: #2c2025;
+    --admin-muted: #75666c;
+    --admin-sidebar-width: 17rem;
+}
+
+body {
+    background: var(--admin-background);
+    color: var(--admin-text);
+    font-family: 'Instrument Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+}
+
+.admin-login-page {
+    background:
+        radial-gradient(circle at top left, rgb(124 45 77 / 18%), transparent 34rem),
+        linear-gradient(135deg, #fff 0%, var(--admin-background) 100%);
+}
+
+.admin-login-card {
+    border: 1px solid var(--admin-border);
+    border-radius: 1.25rem;
+    box-shadow: 0 1.5rem 4rem rgb(72 37 52 / 12%);
+    max-width: 29rem;
+}
+
+.admin-brand-mark {
+    align-items: center;
+    background: var(--admin-primary);
+    border-radius: 0.8rem;
+    color: #fff;
+    display: inline-flex;
+    font-size: 1.1rem;
+    font-weight: 700;
+    height: 2.75rem;
+    justify-content: center;
+    letter-spacing: 0.04em;
+    width: 2.75rem;
+}
+
+.btn-admin-primary {
+    --bs-btn-bg: var(--admin-primary);
+    --bs-btn-border-color: var(--admin-primary);
+    --bs-btn-hover-bg: var(--admin-primary-dark);
+    --bs-btn-hover-border-color: var(--admin-primary-dark);
+    --bs-btn-active-bg: var(--admin-primary-dark);
+    --bs-btn-active-border-color: var(--admin-primary-dark);
+    --bs-btn-color: #fff;
+}
+
+.form-control:focus,
+.form-check-input:focus {
+    border-color: rgb(124 45 77 / 55%);
+    box-shadow: 0 0 0 0.25rem rgb(124 45 77 / 15%);
+}
+
+.form-check-input:checked {
+    background-color: var(--admin-primary);
+    border-color: var(--admin-primary);
+}
+
+.admin-topbar {
+    background: var(--admin-surface);
+    border-bottom: 1px solid var(--admin-border);
+    min-height: 4.25rem;
+}
+
+.admin-sidebar {
+    --bs-offcanvas-width: var(--admin-sidebar-width);
+    background: #291a21;
+    color: #fff;
+    top: 4.25rem;
+}
+
+.admin-sidebar .nav-link {
+    border-radius: 0.65rem;
+    color: rgb(255 255 255 / 72%);
+    font-weight: 500;
+    padding: 0.7rem 0.85rem;
+}
+
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+}
+
+.admin-main {
+    padding-top: 5.75rem;
+}
+
+.admin-card {
+    border: 1px solid var(--admin-border);
+    border-radius: 1rem;
+    box-shadow: 0 0.45rem 1.3rem rgb(72 37 52 / 5%);
+}
+
+.admin-module-icon {
+    align-items: center;
+    background: rgb(124 45 77 / 10%);
+    border-radius: 0.75rem;
+    color: var(--admin-primary);
+    display: inline-flex;
+    font-weight: 700;
+    height: 2.75rem;
+    justify-content: center;
+    width: 2.75rem;
+}
+
+.text-admin-muted {
+    color: var(--admin-muted);
+}
+
+@media (min-width: 992px) {
+    .admin-sidebar {
+        bottom: 0;
+        position: fixed;
+        width: var(--admin-sidebar-width);
+    }
+
+    .admin-main {
+        margin-left: var(--admin-sidebar-width);
+    }
+}

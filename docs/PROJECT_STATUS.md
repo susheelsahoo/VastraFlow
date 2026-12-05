@@ -1,0 +1,504 @@
+# Project Status
+
+**Status:** Pre-development foundation complete; requirements decisions and client access pending
+
+**Last updated:** 2026-12-05
+
+**Delivery clock:** Not started; the 45-calendar-day estimate begins after requirements and project access are confirmed
+
+## Summary
+
+The commercial proposal and supporting project documentation are recorded, and a Laravel 13 application scaffold is operational. No business module should be considered implemented: authentication, store isolation, catalogue, inventory, barcode, POS, storefront, integrations, reporting, and production deployment remain to be built and accepted.
+
+## Completed
+
+- Commercial proposal covering scope, timeline, team, budget, exclusions, and support
+- Proposal-aligned requirements, architecture, logical database design, security, testing, deployment, and project-status documentation
+- Laravel 13.45 application scaffold with PHP 8.4-compatible dependencies
+- MySQL environment defaults, Vite asset pipeline, PHPUnit, Laravel Pint, and Laravel Boost
+- Composer/npm dependency installation and initial frontend build
+- Baseline welcome-route smoke test
+- Local MySQL connection and Laravel framework migrations for users, sessions, cache, and queues
+- Ordered module implementation roadmap with dependencies and definitions of done
+- Secure administrator login/logout, typed role foundation, admin middleware, and rate limiting
+- Responsive Bootstrap administrator dashboard shell and secure interactive admin-creation command
+- Administrator authentication and access-control feature tests
+
+## In Progress
+
+- Client confirmation of business rules and integration/hardware choices
+- Initial storefront, administration, and POS interface design preparation
+
+## Module Completion Roadmap
+
+Complete modules in the order below unless a dependency explicitly allows parallel work. Update each checkbox when its work is verified, not merely started.
+
+### Status Legend
+
+- `[x]` Completed and verified
+- `[ ]` Not completed
+- **Blocked:** Cannot finish until a listed decision or external dependency is supplied
+- **In progress:** Implementation has started but the module is not accepted
+
+### Module 0 — Project Foundation
+
+**Status:** In progress; application scaffold is ready, source control and CI remain pending
+
+- [x] Install Laravel 13 and lock Composer dependencies.
+- [x] Configure the MySQL connection and application environment.
+- [x] Run Laravel framework migrations for users, sessions, cache, and queues.
+- [x] Install npm dependencies and build the initial Vite assets.
+- [x] Configure PHPUnit, Laravel Pint, Laravel Boost, and project instructions.
+- [x] Create requirements, architecture, database, security, testing, deployment, and status documentation.
+- [ ] Initialize or connect the agreed source-control repository and branch workflow.
+- [ ] Configure continuous integration for formatting, tests, builds, and dependency audits.
+
+**Done when:** A new developer can install dependencies, connect MySQL, run migrations, build assets, execute tests, and follow the documented workflow.
+
+### Module 1 — Requirements Decisions and UI/UX
+
+**Status:** In progress and blocked by client decisions
+
+- [ ] Approve whether barcodes identify variants or individual physical items.
+- [ ] Approve product options, valid size/colour/design combinations, and stitched/unstitched rules.
+- [ ] Approve online-order fulfilment store selection and split-fulfilment policy.
+- [ ] Decide whether inter-store transfers are included in release one.
+- [ ] Select payment gateway, shipping provider, and transactional email provider.
+- [ ] Approve tax, discount, coupon, cancellation, return, and refund rules.
+- [ ] Confirm barcode scanners, label printers, receipt printers, label sizes, and receipt format.
+- [ ] Approve the initial product/opening-stock import template and review source-data quality.
+- [ ] Confirm hosting, domain, production ownership, backups, and required credentials.
+- [ ] Produce and approve responsive wireframes for storefront, administration, and POS.
+- [ ] Record every approved decision in the relevant requirements and architecture documents.
+
+**Done when:** All blocking decisions have written approval and the main screen flows are accepted.
+
+### Module 2 — Core Domain Schema and Shared Conventions
+
+**Depends on:** Module 1 decisions affecting variants, barcodes, transfers, and fulfilment
+
+- [ ] Define enums/statuses for products, purchases, stock movements, reservations, sales, orders, payments, shipments, returns, refunds, transfers, and imports.
+- [ ] Create domain migrations with foreign keys, unique constraints, indexes, money precision, and timestamps.
+- [ ] Create Eloquent models, relationships, casts, and guarded/fillable attributes.
+- [ ] Create factories for every domain model used in tests.
+- [ ] Create safe seeders for roles, permissions, exactly two stores, and development fixtures.
+- [ ] Establish human-readable unique number generation for purchases, receipts, sales, orders, returns, and refunds.
+- [ ] Establish immutable transaction snapshot and audit conventions.
+- [ ] Test fresh migration, rollback where safe, and migration against MySQL.
+
+**Done when:** The approved logical design is represented by reversible migrations, models, factories, seeders, constraints, and schema tests.
+
+### Module 3 — Staff Authentication, Roles, and Store Isolation
+
+**Depends on:** Module 2
+
+- [x] Implement administrator login/logout with session regeneration and rate limiting.
+- [x] Add a typed role foundation and enforce administrator-only dashboard access.
+- [x] Provide a secure interactive command for creating or promoting an administrator.
+- [ ] Implement staff login, logout, password reset, and account-status checks.
+- [ ] Create Admin, Inventory Manager, Cashier 1, and Cashier 2 roles.
+- [ ] Define permissions for catalogue, stock, discounts, refunds, returns, reports, users, and settings.
+- [ ] Assign each cashier account to exactly one store.
+- [ ] Implement policies/gates for every protected staff resource and action.
+- [ ] Derive cashier store scope from the authenticated user rather than request input.
+- [ ] Build staff-user administration and role/store assignment screens.
+- [ ] Audit login-sensitive and role/permission changes.
+- [ ] Test the full role matrix and cross-store access attempts.
+
+**Done when:** Staff can authenticate and every cashier request is restricted to the assigned store on the server.
+
+### Module 4 — Stores, Business Settings, and Administration Shell
+
+**Depends on:** Modules 2–3
+
+- [ ] Seed and protect exactly two physical store records.
+- [x] Build the responsive administration layout, navigation, dashboard shell, and authorization-aware menus.
+- [ ] Manage business profile and store contact/receipt information.
+- [ ] Add settings for currency, timezone/display, taxes, low-stock defaults, and order behavior.
+- [ ] Add protected configuration placeholders for payment, shipping, mail, labels, and receipts.
+- [ ] Validate and audit sensitive setting changes.
+- [ ] Test Admin and Inventory Manager access and cashier restrictions.
+
+**Done when:** Authorized staff can manage the two stores and approved business settings without exposing secrets.
+
+### Module 5 — Catalogue, Categories, Collections, Products, and Variants
+
+**Depends on:** Modules 1–4
+
+- [ ] Implement category management with ordering and active status.
+- [ ] Implement collection management, including new-arrival merchandising.
+- [ ] Implement product management with name, description, price, stitched/unstitched classification, and publication state.
+- [ ] Implement approved size, colour, design, and variant combinations.
+- [ ] Generate or validate globally unique SKUs.
+- [ ] Upload, validate, order, replace, and remove product images safely.
+- [ ] Implement catalogue search, filtering, pagination, and admin bulk-status actions.
+- [ ] Prevent deletion that would break historical sale/order references.
+- [ ] Add catalogue policies, validation, factories, seed data, and feature tests.
+
+**Done when:** Authorized staff can manage a complete sellable catalogue and historical references remain stable.
+
+### Module 6 — Suppliers, Purchasing, and Stock Receiving
+
+**Depends on:** Modules 2–5
+
+- [ ] Implement supplier records and authorized supplier search/management.
+- [ ] Implement purchase headers, purchase items, statuses, references, and expected quantities.
+- [ ] Implement partial and complete goods receipts by store.
+- [ ] Validate received quantities and prevent duplicate receipt posting.
+- [ ] Create inventory balances and auditable receipt movements atomically.
+- [ ] Preserve cost and item snapshots required for history.
+- [ ] Provide purchase/receipt lists, details, filters, and printable summaries.
+- [ ] Test partial receipt, over-receipt rejection, duplicate posting, authorization, and rollback behavior.
+
+**Done when:** Stock can enter either store through an authorized, auditable receiving workflow.
+
+### Module 7 — Inventory, Movements, Adjustments, Alerts, and Transfers
+
+**Depends on:** Modules 2–6 and approved transfer decision
+
+- [ ] Implement one inventory balance per store and sellable variant/item.
+- [ ] Centralize all stock mutations in an inventory service/action layer.
+- [ ] Track on-hand, reserved, and available quantities consistently.
+- [ ] Append movement records for opening stock, receiving, sale, reservation, release, return, damage, and adjustment.
+- [ ] Implement authorized stock adjustments with mandatory reason codes and notes.
+- [ ] Implement damaged-stock handling without deleting history.
+- [ ] Configure per-item/store reorder levels and low-stock alerts.
+- [ ] Build current-stock and movement-history screens with store/variant filters.
+- [ ] If approved, implement requested, dispatched, received, rejected, and cancelled transfer states.
+- [ ] Use transactions and row locks/atomic updates to prevent negative or oversold stock.
+- [ ] Test concurrent mutations, compensating movements, authorization, and store isolation.
+
+**Done when:** Every stock change is atomic, store-specific, explainable, and reproducible from its movement history.
+
+### Module 8 — Initial Product and Opening-Stock Import
+
+**Depends on:** Modules 5 and 7 plus approved import template
+
+- [ ] Publish the agreed import template with required and optional columns.
+- [ ] Implement file, header, row, type, product, variant, SKU, barcode, store, and quantity validation.
+- [ ] Stage imports before modifying catalogue or inventory.
+- [ ] Detect duplicates within the file and against existing records.
+- [ ] Produce downloadable row-level validation errors.
+- [ ] Apply valid batches atomically or with documented restartable chunk behavior.
+- [ ] Create opening-stock movements linked to the import batch.
+- [ ] Prevent accidental duplicate reruns using checksum/idempotency controls.
+- [ ] Reconcile imported record and per-store quantity totals.
+- [ ] Test malformed files, duplicate data, partial failure, reruns, and authorization.
+
+**Done when:** The agreed initial data can be imported once, audited, reconciled, and safely rejected when invalid.
+
+### Module 9 — Barcode Generation, Labels, and Hardware Validation
+
+**Depends on:** Modules 1, 5, and 7
+
+- [ ] Implement the approved variant-level or item-level barcode model.
+- [ ] Enforce barcode uniqueness in validation and the database.
+- [ ] Generate barcodes in the approved symbology and format.
+- [ ] Support barcode search and manual entry.
+- [ ] Design label templates for approved paper/label dimensions.
+- [ ] Support single and batch label printing.
+- [ ] Include required product, variant, SKU, barcode, and price information on labels.
+- [ ] Test scan input from the selected USB/Bluetooth scanners.
+- [ ] Test print alignment, scaling, and readability on the selected label printer.
+
+**Done when:** Labels print accurately and every supported scanner resolves the correct sellable item.
+
+### Module 10 — Customer Accounts and Address Management
+
+**Depends on:** Module 2
+
+- [ ] Implement customer registration, login, logout, password reset, and account status.
+- [ ] Support guest customer identity during checkout.
+- [ ] Implement customer profile and validated billing/shipping addresses.
+- [ ] Build authorized staff customer search and detail views.
+- [ ] Restrict customer access to their own profile, addresses, and orders.
+- [ ] Define data retention/anonymization behavior without breaking transaction history.
+- [ ] Prevent sensitive customer fields from appearing in logs and unauthorized exports.
+- [ ] Test account security, address ownership, mass assignment, and data escaping.
+
+**Done when:** Registered and guest customers can be represented securely without exposing another customer's data.
+
+### Module 11 — Discounts, Coupons, Taxes, and Pricing
+
+**Depends on:** Modules 1, 4, and 5
+
+- [ ] Implement fixed-amount and percentage discounts.
+- [ ] Implement coupon codes with validity dates, limits, eligibility, and approved stacking behavior.
+- [ ] Implement approved tax rules and rounding policy.
+- [ ] Centralize server-side pricing calculations for POS and online checkout.
+- [ ] Enforce authorized discount limits and approval permissions.
+- [ ] Store immutable price, discount, tax, and total snapshots on transaction lines.
+- [ ] Audit manual discounts and price overrides.
+- [ ] Test boundary values, rounding, expired/exhausted coupons, stacking, and tampered client totals.
+
+**Done when:** POS and online channels calculate the same approved totals entirely on the server.
+
+### Module 12 — Store-Specific POS and Receipts
+
+**Depends on:** Modules 3, 5, 7, 9, and 11
+
+- [ ] Build the responsive POS screen for barcode scan, manual barcode entry, and product search.
+- [ ] Restrict items and availability to the cashier's assigned store.
+- [ ] Add/remove quantities and revalidate availability during finalization.
+- [ ] Apply authorized discounts and taxes using the shared pricing service.
+- [ ] Record approved payment methods and amounts without raw card data.
+- [ ] Atomically create sale, immutable sale items, payment records, stock movements, and audit records.
+- [ ] Generate unique sale/receipt numbers.
+- [ ] Build printable receipts using approved business/store details and printer format.
+- [ ] Build sale search, detail, reprint, and daily cashier-total views.
+- [ ] Prevent double submission and duplicate sale finalization.
+- [ ] Test insufficient stock, payment mismatch, rollback, cross-store access, receipt totals, and concurrent final-unit sales.
+
+**Done when:** Each cashier can complete and receipt a sale only against the assigned store with consistent stock and totals.
+
+### Module 13 — Responsive Online Storefront
+
+**Depends on:** Modules 4–5 and inventory availability from Module 7
+
+- [ ] Build the original branded responsive storefront layout.
+- [ ] Implement home page, navigation, featured collections, and new arrivals.
+- [ ] Implement category/collection listings with search, filters, sorting, and pagination.
+- [ ] Implement product detail pages with images, variants, price, and availability.
+- [ ] Ensure unpublished/inactive products and variants cannot be purchased.
+- [ ] Add accessible loading, empty, error, and out-of-stock states.
+- [ ] Add metadata, canonical URLs, and basic technical SEO appropriate to scope.
+- [ ] Test output escaping, responsive breakpoints, navigation, filters, and availability display.
+
+**Done when:** Customers can browse and select available products on approved mobile, tablet, and desktop layouts.
+
+### Module 14 — Cart and Checkout
+
+**Depends on:** Modules 7, 10, 11, and 13
+
+- [ ] Implement guest and authenticated carts with variant quantities.
+- [ ] Merge or preserve carts safely through customer login as approved.
+- [ ] Revalidate publication, pricing, coupon, tax, shipping, and stock at checkout.
+- [ ] Capture validated customer contact, billing address, and shipping address.
+- [ ] Apply the approved fulfilment-store selection policy.
+- [ ] Calculate server-authoritative totals and display a final review.
+- [ ] Prevent duplicate checkout submission.
+- [ ] Expire abandoned carts according to the approved policy.
+- [ ] Test guest/account carts, invalid quantities, price changes, coupon failure, address validation, and concurrent stock loss.
+
+**Done when:** A valid guest or registered customer can produce a verified checkout ready for order/payment creation.
+
+### Module 15 — Online Orders, Allocations, and Reservations
+
+**Depends on:** Modules 7 and 14 plus approved fulfilment policy
+
+- [ ] Define and enforce order and allocation status transitions.
+- [ ] Create unique order numbers and immutable order-item/customer/address snapshots.
+- [ ] Allocate each order line to the approved fulfilment store or split allocation.
+- [ ] Create reservations atomically and reject unavailable quantities.
+- [ ] Confirm, fulfil, cancel, expire, release, and restore reservations according to policy.
+- [ ] Record append-only order status history with actor and timestamps.
+- [ ] Build staff order lists/details and customer order history/details.
+- [ ] Schedule reservation expiry and monitor failed expiry jobs.
+- [ ] Test state transitions, allocation, expiry, cancellation, overselling, replay, authorization, and customer ownership.
+
+**Done when:** Orders have traceable store allocation and cannot oversell POS-shared inventory.
+
+### Module 16 — Payments, Shipping, and Transactional Notifications
+
+**Depends on:** Modules 1 and 15
+
+- [ ] Implement the selected payment provider through a focused adapter.
+- [ ] Use hosted/tokenized payment flow and store only safe provider references.
+- [ ] Verify callback signature, timestamp, amount, currency, event ID, and expected order.
+- [ ] Make callbacks idempotent and replay-safe.
+- [ ] Handle pending, successful, failed, cancelled, and refunded payment states.
+- [ ] Implement selected shipping rates, shipment creation, labels/tracking, and status synchronization as approved.
+- [ ] Queue order confirmation and status-update emails.
+- [ ] Configure retries, timeouts, backoff, failed jobs, and operational alerts.
+- [ ] Test provider sandbox flows, bad signatures, duplicate callbacks, wrong totals, timeouts, retries, and mail content.
+
+**Done when:** Approved payment, shipping, and email flows work reliably in staging without storing prohibited data.
+
+### Module 17 — Cancellations, Returns, and Refunds
+
+**Depends on:** Modules 1, 7, 12, 15, and 16
+
+- [ ] Define eligible source states, time limits, quantities, reasons, and permissions.
+- [ ] Support approved POS and online cancellation workflows.
+- [ ] Support full and partial returns linked to original immutable items.
+- [ ] Inspect and classify returned stock as sellable, damaged, or non-restockable.
+- [ ] Create compensating inventory movements rather than rewriting history.
+- [ ] Create full/partial refunds with provider or manual references as appropriate.
+- [ ] Prevent cumulative returned/refunded quantity or amount from exceeding the source.
+- [ ] Audit requester, approver, store, reason, amounts, and before/after state.
+- [ ] Test duplicate requests, partial cases, cross-store access, failed provider refund, rollback, and stock restoration.
+
+**Done when:** Approved post-sale actions preserve financial and inventory history and cannot over-refund or over-return.
+
+### Module 18 — Reports, Exports, Dashboards, and Audit Log
+
+**Depends on:** Transaction modules 6–17
+
+- [ ] Implement sales reports by date, product, store, cashier, and channel.
+- [ ] Implement current-stock and low-stock reports by store.
+- [ ] Implement stock-movement, receiving, adjustment, and optional transfer reports.
+- [ ] Implement order, payment, return, refund, and daily cashier-total reports.
+- [ ] Build role-aware dashboard summaries without leaking other-store data.
+- [ ] Add validated filters, sorting, pagination, and export limits.
+- [ ] Prevent spreadsheet-formula injection in CSV/Excel-compatible exports.
+- [ ] Implement searchable protected audit-log views.
+- [ ] Reconcile report totals against known transaction fixtures.
+- [ ] Test permissions, store scope, filter injection, large datasets, and exports.
+
+**Done when:** Authorized users can reproduce trusted operational totals while cashiers remain store-scoped.
+
+### Module 19 — Security, Performance, and Operational Hardening
+
+**Depends on:** All implemented modules; apply continuously
+
+- [ ] Review every route for authentication, authorization, validation, rate limiting, and store scope.
+- [ ] Review mass assignment, output escaping, uploads, import files, and dynamic query inputs.
+- [ ] Configure production cookies, HTTPS, trusted proxies, CSP/security headers, CORS, and debug settings.
+- [ ] Verify secrets and sensitive data are absent from source control and logs.
+- [ ] Add indexes based on actual queries and remove N+1 behavior.
+- [ ] Profile catalogue, POS, checkout, inventory, and report queries with representative data.
+- [ ] Configure queue monitoring, scheduler monitoring, failed-job handling, logs, and alerts.
+- [ ] Run Composer/npm audits and secret scans.
+- [ ] Review backup encryption, retention, access, restoration, and incident response.
+- [ ] Complete the security checklist in `docs/SECURITY.md`.
+
+**Done when:** Security review findings are resolved or explicitly accepted and critical workflows meet agreed performance expectations.
+
+### Module 20 — Automated Testing, UAT, and Hardware Acceptance
+
+**Depends on:** Tests are written with every module; final acceptance follows Modules 1–19
+
+- [ ] Replace the placeholder unit test with business-value tests.
+- [ ] Add feature tests for every request behavior, validation path, and write side effect.
+- [ ] Add policy tests for the complete role/store permission matrix.
+- [ ] Add calculation/state tests for pricing, inventory, orders, returns, and refunds.
+- [ ] Add MySQL concurrency tests for final-unit POS/online sales and reservations.
+- [ ] Prevent stray network calls and fake exact provider endpoints.
+- [ ] Run full tests, formatting, asset build, dependency audits, migration checks, and secret scans in CI.
+- [ ] Execute the manual acceptance checklist in `docs/TESTING.md`.
+- [ ] Test the exact scanners, label printers, and receipt printers.
+- [ ] Record client UAT findings, fixes, retests, and milestone approval.
+
+**Done when:** Automated release gates pass and the client accepts every in-scope workflow on staging and approved hardware.
+
+### Module 21 — Deployment, Training, Handover, and Support Start
+
+**Depends on:** Modules 1–20 and production access
+
+- [ ] Provision staging and production with separate secrets and least-privilege credentials.
+- [ ] Configure web server, HTTPS, database, storage, queue workers, scheduler, mail, payment, shipping, logs, and monitoring.
+- [ ] Validate backups, restoration, migration procedure, rollback, and disaster-recovery ownership.
+- [ ] Deploy an immutable release and run post-deployment smoke tests.
+- [ ] Reconcile initial import and stock totals before launch.
+- [ ] Train Admin, Inventory Manager, Cashier 1, and Cashier 2 on approved workflows.
+- [ ] Deliver source, build/deployment instructions, operational runbooks, known limitations, and access ownership.
+- [ ] Obtain final delivery and launch acceptance.
+- [ ] Record the delivery date that starts the 60-day support period.
+- [ ] Record the one-year technical-guidance period and support-contact workflow.
+
+**Done when:** Production is accepted, ownership is transferred safely, staff training is complete, and support dates are recorded.
+
+## Module Definition of Done
+
+Every module must satisfy all applicable items before being marked complete:
+
+- [ ] Requirements and unresolved decisions are approved.
+- [ ] Migrations, models, relationships, factories, and seeders are complete where applicable.
+- [ ] Business logic is placed in focused actions/services and uses transactions where required.
+- [ ] Form Request validation and policy/gate authorization cover every write and sensitive read.
+- [ ] Store isolation is enforced and tested where store data is involved.
+- [ ] Responsive UI includes success, empty, loading, validation, permission, and failure states.
+- [ ] Feature/unit tests cover success, failure, authorization, validation, concurrency, and side effects as applicable.
+- [ ] Formatting, relevant tests, dependency/build checks, and migration checks pass.
+- [ ] Security, audit, performance, logging, and operational behavior are reviewed.
+- [ ] Documentation and `CHANGELOG.md` are updated.
+- [ ] The module is demonstrated and accepted for its milestone.
+
+## Blocking Decisions
+
+| Decision | Required before |
+|---|---|
+| Barcode identifies a variant or individual physical item | Final variant/inventory schema, import, labels, POS |
+| Product sizes, colours, designs, and valid combinations | Catalogue schema, UI, import |
+| Online fulfilment store and possible split allocation | Reservations, checkout, orders, returns |
+| Whether inter-store transfers are in release one | Transfer tables, permissions, workflow |
+| Payment gateway and shipping provider | Checkout integration and deployment |
+| Tax, discount, cancellation, return, and refund rules | Calculation and post-sale implementation |
+| Barcode scanner, label printer, and receipt printer models | Print formats and hardware acceptance |
+| Initial product/opening-stock template and data quality | Import implementation and reconciliation |
+| Hosting, domain, email, and operational ownership | Staging/production deployment |
+
+## 45-Day Delivery Plan
+
+The schedule assumes timely consolidated feedback and on-time delivery of product content, images, data, hardware details, and integration accounts.
+
+| Milestone | Planned work | Deliverable | Status |
+|---|---|---|---|
+| Week 1, Days 1–7 | Confirm roles, variants, stock rules, barcode approach, fulfilment, and UI/UX | Approved requirements and initial screen designs | Pending confirmations |
+| Week 2, Days 8–14 | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue | Working foundation and product setup | Scaffold only; business work not started |
+| Week 3, Days 15–21 | Two-store inventory, receiving, adjustments, SKU, and barcode generation | Inventory and barcode demonstration | Not started |
+| Week 4, Days 22–28 | Labels, movement history, low-stock alerts, suppliers, and purchase records | Inventory/receiving milestone review | Not started |
+| Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores | Not started |
+| Week 6, Days 36–42 | Responsive storefront, cart, checkout, orders, and shared-inventory rules | Online ordering/shared inventory demonstration | Not started |
+| Week 7, Days 43–45 | Final fixes, client review, staff guidance, deployment, and handover | Final delivery and launch | Not started |
+
+Each milestone requires a client demonstration and prompt consolidated feedback.
+
+## Team
+
+| Role | Responsibility |
+|---|---|
+| Backend Developer | Laravel, MySQL, identity/access, inventory, barcode, orders, store permissions, reporting, and integrations |
+| Frontend Developer | Storefront, administration, POS interface, Bootstrap/jQuery implementation, and responsive behavior |
+
+Total planned team size: two.
+
+## Commercial Baseline
+
+| Payment milestone | Amount | Status |
+|---|---:|---|
+| Advance before work begins | ₹20,000 | Not recorded in repository |
+| At 50% completion | ₹25,000 | Not due |
+| Final delivery | ₹20,000 | Not due |
+| **Total** | **₹65,000** | Excludes GST |
+
+If a GST invoice is required, applicable GST is added. Payment state must be confirmed through the appropriate commercial channel rather than inferred from repository activity.
+
+## Included Delivery Commitments
+
+- Exactly two stores, separate inventory/sales, and store-specific cashier access
+- Responsive mobile, tablet, and desktop application
+- Standard USB/Bluetooth barcode-scanner support
+- One agreed initial product and opening-stock import
+- Testing, client feedback, deployment assistance, basic training, and handover
+- 60 days of agreed-scope bug-fix/change support after delivery
+- One year of technical guidance on application use
+
+## Explicit Exclusions
+
+- More than two stores, franchise/multi-company support, and advanced warehousing
+- Hardware, hosting, domains, email, subscriptions, and provider transaction fees
+- Native mobile applications and offline POS
+- Marketplace, accounting/ERP, and automated GST filing integrations
+- Product photography, copywriting, SEO campaigns, and ongoing product entry
+- New features outside the approved proposal
+
+## Next Milestone
+
+1. Obtain written decisions for the blocking items.
+2. Confirm project access, product content/images, initial data, and provider/hardware availability.
+3. Approve initial storefront, admin, and POS screen direction.
+4. Initialize/connect source control and configure continuous integration.
+5. Complete the approved domain schema, role/permission seeds, and exactly two store seeds.
+6. Begin authentication, permissions, store isolation, categories, and products.
+
+## Risks
+
+- Delayed decisions, content, data, credentials, or consolidated feedback can move the 45-day schedule.
+- Variant/barcode changes after schema implementation can require significant rework.
+- Undefined fulfilment/reservation rules can cause overselling or inconsistent returns.
+- Concurrent online and in-store sales require transactional locking and deliberate testing.
+- Hardware output depends on exact scanner/printer models and browser/OS behavior.
+- Payment, shipping, hosting, email, and production access depend on client-selected third parties.
+- Poor initial data quality can delay import and stock reconciliation.
+- The scope and budget do not include additional stores or excluded integrations.

@@ -1,0 +1,154 @@
+# Database Design
+
+## Status
+
+This is the proposal-aligned logical schema. It is not an approved physical schema until the barcode, variant, fulfilment, transfer, tax, return/refund, and import decisions in `REQUIREMENTS.md` are confirmed.
+
+## Principles
+
+- Use MySQL with foreign keys, explicit unique constraints, and indexes for common filters.
+- Store money in fixed-precision decimal columns and record currency; never use floating-point types.
+- Persist timestamps in UTC and convert them for display.
+- Treat financial lines, inventory movements, order statuses, and audit events as append-only history.
+- Use database transactions for receiving, adjustments, reservations, sales, orders, cancellations, returns, and refunds.
+- Use soft deletion only where historical references require the source record to remain addressable.
+- Scope every store-specific transaction and inventory record by `store_id`.
+- Use public UUID/ULID identifiers or non-sequential public references where exposing database IDs would be inappropriate.
+
+## Planned Tables
+
+| Area | Tables | Purpose |
+|---|---|---|
+| Staff identity | `users`, `roles`, `permissions`, role/permission pivots | Authentication and least-privilege staff access |
+| Stores | `stores`, `store_user` | Exactly two stores and cashier assignment |
+| Customers | `customers`, `customer_addresses` | Registered/guest contact and address records |
+| Catalogue | `categories`, `collections`, `collection_product`, `products`, `product_variants`, `product_images` | Products, merchandising, images, prices, SKUs, and barcodes |
+| Purchasing | `suppliers`, `purchases`, `purchase_items`, `goods_receipts`, `goods_receipt_items` | Supplier and receiving records from the Week 4 milestone |
+| Inventory | `inventories`, `inventory_reservations`, `stock_movements` | Store balances, online reservations, and auditable changes |
+| Optional transfers | `stock_transfers`, `stock_transfer_items` | Inter-store workflow only if approved |
+| POS | `sales`, `sale_items`, `sale_payments` | Store sale, immutable item snapshots, payments, and receipts |
+| Carts | `carts`, `cart_items` | Registered or guest online carts |
+| Orders | `orders`, `order_items`, `order_allocations`, `order_status_history` | Checkout, fulfilment-store allocation, immutable lines, and status trail |
+| Promotions | `discounts`, `coupons`, `coupon_redemptions` | Fixed/percentage promotions and usage history |
+| Post-sale | `returns`, `return_items`, `refunds` | Authorized return/refund records linked to source transactions |
+| Payments and shipping | `payments`, `payment_events`, `shipments` | Provider references, idempotent callbacks, and tracking |
+| Import | `imports`, `import_rows` | Initial catalogue/opening-stock batch status and row errors |
+| Operations | `settings`, `audit_logs`, notification and Laravel queue/cache tables | Configuration, audit, email, scheduling, and runtime support |
+
+Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
+
+## Core Relationships
+
+- A product belongs to a category and may belong to many collections.
+- A product has one or more sellable variants.
+- A variant has a globally unique SKU and barcode under the current variant-level assumption.
+- Each inventory row belongs to one store and one variant and is unique for that pair.
+- A reservation belongs to a store, variant, order/cart source, quantity, status, and expiry.
+- Every stock movement belongs to a store and variant and references its source record polymorphically or through explicit nullable foreign keys.
+- A purchase and each receipt belong to a supplier; receipt items create stock movements.
+- A sale belongs to one store and cashier and contains immutable sale-item snapshots.
+- An order belongs to a registered customer or contains a guest snapshot and has one or more explicit store allocations.
+- A return/refund references the original sale or order and never deletes or rewrites it.
+
+If item-level barcoding is approved, introduce an inventory-item/serial table instead of overloading `product_variants.barcode`.
+
+## Inventory Representation
+
+The starting balance model is:
+
+- `quantity_on_hand`
+- `quantity_reserved`
+- `reorder_level`
+- `version` or equivalent optimistic-concurrency field when useful
+
+Available quantity is derived as:
+
+```text
+quantity_available = quantity_on_hand - quantity_reserved
+```
+
+Define one sign convention for movements and apply it everywhere. Each movement should contain:
+
+- Store and variant
+- Movement type
+- Signed quantity or explicit direction and quantity
+- Balance before and after when useful for audit
+- Source type and source ID
+- Actor ID
+- Reason code and optional note
+- Occurred timestamp
+
+Do not edit or delete posted movements. Corrections use compensating movements.
+
+## Transaction Snapshots
+
+`sale_items` and `order_items` must snapshot at least:
+
+- Product/variant identifiers
+- SKU and barcode at transaction time
+- Product and variant display names
+- Quantity
+- Unit price
+- Discount
+- Tax
+- Line total
+- Currency
+
+Addresses, customer/guest identity, fulfilment store, payment references, and receipt/order numbers must also remain historically reproducible.
+
+## Status and Idempotency
+
+- Use constrained statuses or PHP enums for purchase, receipt, reservation, sale, order, payment, shipment, return, refund, transfer, and import lifecycles.
+- Append order status changes to `order_status_history`.
+- Store provider event IDs and enforce uniqueness to make payment/shipping callbacks idempotent.
+- Use unique business numbers for sales, receipts, purchases, orders, returns, and refunds.
+- Preserve who performed or approved privileged transitions.
+
+## Constraints
+
+- Unique: `product_variants.sku`, `product_variants.barcode`, `inventories(store_id, product_variant_id)`, normalized coupon code, business reference numbers, and provider event IDs.
+- Check: non-negative on-hand/reserved quantities, reserved not greater than allowed stock, positive transaction quantities, non-negative monetary amounts, and valid discount ranges where MySQL enforcement is reliable.
+- Foreign keys: restrict deletion of referenced transaction history; cascade only dependent data with no independent audit value.
+- Exactly two active stores is a business invariant enforced by application authorization and protected administration, not solely a seed assumption.
+
+## Indexes
+
+Index all foreign keys and common lookup/filter paths, including:
+
+- SKU, barcode, product/category/collection publication
+- Inventory by store and low-stock lookup
+- Stock movements by store, variant, source, type, and timestamp
+- Sale/order numbers, statuses, channels, stores, cashiers, customers, and timestamps
+- Customer email/phone only where required and permitted
+- Reservation status and expiry
+- Coupon code and validity
+- Payment provider reference/event ID
+- Import batch and row status
+- Audit actor, store, action, entity, and timestamp
+
+Use composite indexes matching real query order; avoid speculative indexes without query evidence.
+
+## Initial Import
+
+- Store batch metadata, uploaded filename, checksum, actor, status, counts, and timestamps.
+- Store row number, normalized values, validation status, and row-level errors.
+- Validate the whole batch before applying it or define explicit chunk rollback semantics.
+- Prevent duplicate SKU/barcode creation within the file and against existing data.
+- Write opening stock as stock movements linked to the import batch.
+- Make reruns safe through checksums, idempotency keys, or explicit operator confirmation.
+
+## Data Retention and Privacy
+
+- Retain financial and inventory history according to the approved business/legal policy.
+- Minimize customer data and avoid duplicating sensitive data outside required snapshots.
+- Define anonymization behavior without breaking transaction history.
+- Never store raw card numbers, CVV, passwords, tokens, or secrets in business tables or logs.
+
+## Migration and Seed Policy
+
+- Keep migrations reversible where practical and test both migrate and rollback behavior.
+- Stage destructive schema/data changes with backups and explicit data migration.
+- Avoid long production table locks.
+- Seed the four staff roles, required permissions, and exactly two stores.
+- Development fixtures must use synthetic customers and transactions.
+- Never seed production credentials or real customer information.
