@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Restored the dark desktop admin sidebar background overridden by Bootstrap's responsive offcanvas styles.
+
 ### Added
 
 - Secure administrator login/logout with rate limiting, role enforcement, and session regeneration.
@@ -20,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Confirmed the administration UI on the latest stable Bootstrap release, version 5.3.9.
+- Refactored the admin panel into reusable responsive header, sidebar, and content partials with active navigation and flash-message support.
 - Reconciled all project documentation with the commercial proposal.
 - Expanded delivery scope, exclusions, unresolved assumptions, milestones, team, commercial terms, and support commitments.
 - Detailed functional requirements and architecture, database, security, testing, deployment, and status guidance for the agreed two-store system.

@@ -9,7 +9,7 @@ VastraFlow is being delivered for CMR Clothing as a responsive web application f
 - PHP 8.3+ and Laravel 13
 - MySQL
 - Vite and Tailwind CSS (Laravel scaffold defaults)
-- HTML5, CSS, Bootstrap, and jQuery (planned application UI)
+- HTML5, CSS, Bootstrap 5.3.9, and jQuery 4.1 (administration UI)
 - PHPUnit 12 for automated testing
 
 ## Core Modules

@@ -72,6 +72,22 @@ body {
     min-height: 4.25rem;
 }
 
+.admin-user-menu {
+    border-color: transparent;
+}
+
+.admin-user-avatar {
+    align-items: center;
+    background: rgb(124 45 77 / 12%);
+    border-radius: 50%;
+    color: var(--admin-primary);
+    display: inline-flex;
+    font-weight: 700;
+    height: 2.25rem;
+    justify-content: center;
+    width: 2.25rem;
+}
+
 .admin-sidebar {
     --bs-offcanvas-width: var(--admin-sidebar-width);
     background: #291a21;
@@ -92,8 +108,31 @@ body {
     color: #fff;
 }
 
+.admin-sidebar .nav-link.disabled {
+    color: rgb(255 255 255 / 35%);
+    cursor: not-allowed;
+}
+
+.admin-sidebar-section {
+    color: rgb(255 255 255 / 45%);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    padding: 0.5rem 0.85rem 0.25rem;
+    text-transform: uppercase;
+}
+
+.admin-sidebar-footer {
+    border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
 .admin-main {
     padding-top: 5.75rem;
+}
+
+.admin-page-header {
+    border-bottom: 1px solid var(--admin-border);
+    padding-bottom: 1.25rem;
 }
 
 .admin-card {
@@ -119,10 +158,17 @@ body {
 }
 
 @media (min-width: 992px) {
-    .admin-sidebar {
+    .admin-sidebar.offcanvas-lg {
+        background-color: #291a21 !important;
         bottom: 0;
         position: fixed;
         width: var(--admin-sidebar-width);
+        z-index: 1020;
+    }
+
+    .admin-sidebar.offcanvas-lg .offcanvas-body {
+        background-color: transparent !important;
+        overflow-y: auto;
     }
 
     .admin-main {

@@ -1,17 +1,17 @@
 @extends('layouts.admin')
 
 @section('title', 'Dashboard')
+@section('page-title', 'Dashboard')
+
+@section('page-subtitle')
+    Welcome, {{ auth()->user()->name }}. Choose a module to continue.
+@endsection
+
+@section('page-actions')
+    <span class="badge rounded-pill text-bg-success px-3 py-2">Secure session active</span>
+@endsection
 
 @section('content')
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-        <div>
-            <p class="text-uppercase small fw-semibold text-admin-muted mb-1">Administration</p>
-            <h1 class="h2 fw-bold mb-1">Dashboard</h1>
-            <p class="text-admin-muted mb-0">Welcome, {{ auth()->user()->name }}. Choose a module to continue.</p>
-        </div>
-        <span class="badge rounded-pill text-bg-success px-3 py-2">Secure session active</span>
-    </div>
-
     <div class="row g-4">
         <div class="col-12 col-md-6 col-xl-4">
             <article class="admin-card card h-100">

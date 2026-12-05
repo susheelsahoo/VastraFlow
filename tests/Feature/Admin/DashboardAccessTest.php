@@ -34,6 +34,9 @@ class DashboardAccessTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('admin.dashboard');
+        $response->assertSee('aria-label="Primary header"', false);
+        $response->assertSee('aria-label="Admin navigation"', false);
+        $response->assertSee('aria-label="Main content"', false);
         $response->assertSee('Customer Management');
         $response->assertSee($administrator->name);
     }
