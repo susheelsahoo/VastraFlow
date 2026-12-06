@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('inventories', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_variant_id')->constrained()->restrictOnDelete();
+            $table->foreignId('store_id')->constrained()->restrictOnDelete();
+            $table->unsignedInteger('quantity_on_hand')->default(0);
+            $table->unsignedInteger('quantity_reserved')->default(0);
+            $table->unsignedInteger('reorder_level')->default(0);
+            $table->unsignedInteger('version')->default(0);
+            $table->timestamps();
+
+            $table->unique(['product_variant_id', 'store_id']);
+            $table->index(['store_id', 'quantity_on_hand']);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('inventories');
+    }
+};

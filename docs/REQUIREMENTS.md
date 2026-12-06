@@ -142,7 +142,7 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 | Decision | Affected areas |
 |---|---|
 | Barcode per variant or per physical item | Variants, inventory schema, labels, receiving, POS, returns, import |
-| Product option structure and valid combinations | Catalogue, variants, import, storefront, barcodes |
+| Additional design options and permitted combinations beyond approved size/colour variants | Catalogue, variants, import, storefront, barcodes |
 | Online fulfilment-store selection and split fulfilment | Availability, reservations, orders, reporting, returns |
 | Whether first-release inter-store transfers are required | Inventory schema, permissions, movement workflow, testing |
 | Payment gateway and shipping provider | Checkout, callbacks, statuses, credentials, deployment |

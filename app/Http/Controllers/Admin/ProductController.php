@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\Catalogue\SaveProduct;
+use App\Enums\ProductClassification;
+use App\Enums\ProductStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreProductRequest;
+use App\Http\Requests\Admin\UpdateProductRequest;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductCollection;
+use App\Models\Store;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class ProductController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', Product::class);
+
+        $search = $request->string('search')->trim()->toString();
+        $status = ProductStatus::tryFrom($request->string('status')->toString());
+        $classification = ProductClassification::tryFrom($request->string('classification')->toString());
+        $categoryId = $request->integer('category_id');
+
+        $products = Product::query()
+            ->with(['category:id,name', 'images', 'variants.inventories'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('slug', "%{$search}%");
+                });
+            })
+            ->when($status, fn ($query) => $query->where('status', $status->value))
+            ->when($classification, fn ($query) => $query->where('classification', $classification->value))
+            ->when($categoryId > 0, fn ($query) => $query->where('category_id', $categoryId))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.catalogue.products.index', [
+            'products' => $products,
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'statuses' => ProductStatus::cases(),
+            'classifications' => ProductClassification::cases(),
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create(): View
+    {
+        Gate::authorize('create', Product::class);
+
+        return view('admin.catalogue.products.create', $this->formOptions());
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(StoreProductRequest $request, SaveProduct $saveProduct): RedirectResponse
+    {
+        $product = $saveProduct->handle($request->validated(), $request->user(), $request);
+
+        return redirect()->route('admin.products.edit', $product)
+            ->with('success', 'Product created successfully.');
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Product $product): View
+    {
+        Gate::authorize('update', $product);
+        $product->load(['collections:id,name', 'images', 'variants.inventories']);
+
+        return view('admin.catalogue.products.edit', [...$this->formOptions(), 'product' => $product]);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(UpdateProductRequest $request, Product $product, SaveProduct $saveProduct): RedirectResponse
+    {
+        $saveProduct->handle($request->validated(), $request->user(), $request, $product);
+
+        return redirect()->route('admin.products.edit', $product)
+            ->with('success', 'Product updated successfully.');
+    }
+
+    /** @return array{categories: Collection<int, Category>, collections: Collection<int, ProductCollection>, stores: Collection<int, Store>, classifications: list<ProductClassification>, statuses: list<ProductStatus>} */
+    private function formOptions(): array
+    {
+        return [
+            'categories' => Category::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'collections' => ProductCollection::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'stores' => Store::query()
+                ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
+                ->where('is_active', true)
+                ->orderBy('code')
+                ->get(),
+            'classifications' => ProductClassification::cases(),
+            'statuses' => ProductStatus::cases(),
+        ];
+    }
+}

@@ -33,8 +33,12 @@
                 <div class="card-body p-4">
                     <div class="admin-module-icon mb-3" aria-hidden="true">CAT</div>
                     <h2 class="h5 fw-bold">Catalogue</h2>
-                    <p class="text-admin-muted mb-3">Categories, collections, products, variants, images, and pricing.</p>
-                    <span class="badge text-bg-secondary">Planned</span>
+                    <p class="text-admin-muted mb-3">Categories, collections, products, images, publication, and pricing.</p>
+                    @can('viewAny', App\Models\Product::class)
+                        <a href="{{ route('admin.catalogue.index') }}" class="btn btn-sm btn-admin-primary">Manage catalogue</a>
+                    @else
+                        <span class="badge text-bg-secondary">Restricted</span>
+                    @endcan
                 </div>
             </article>
         </div>

@@ -113,6 +113,44 @@ body {
     cursor: not-allowed;
 }
 
+.admin-sidebar-toggle {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    display: flex;
+    justify-content: space-between;
+    text-align: left;
+    width: 100%;
+}
+
+.admin-sidebar-chevron {
+    border-bottom: 0.12rem solid currentcolor;
+    border-right: 0.12rem solid currentcolor;
+    height: 0.5rem;
+    margin-right: 0.2rem;
+    transform: rotate(225deg);
+    transition: transform 0.2s ease;
+    width: 0.5rem;
+}
+
+.admin-sidebar-toggle.collapsed .admin-sidebar-chevron {
+    transform: rotate(45deg);
+}
+
+.admin-sidebar-submenu {
+    border-left: 1px solid rgb(255 255 255 / 15%);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0.25rem 0 0.4rem 1rem;
+    padding-left: 0.55rem;
+}
+
+.admin-sidebar .admin-sidebar-submenu .nav-link {
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+}
+
 .admin-sidebar-section {
     color: rgb(255 255 255 / 45%);
     font-size: 0.7rem;
@@ -155,6 +193,31 @@ body {
 
 .text-admin-muted {
     color: var(--admin-muted);
+}
+
+.catalogue-thumb {
+    border-radius: 0.6rem;
+    height: 3rem;
+    object-fit: cover;
+    width: 3rem;
+}
+
+.catalogue-thumb-placeholder {
+    align-items: center;
+    background: rgb(124 45 77 / 10%);
+    color: var(--admin-primary);
+    display: inline-flex;
+    font-size: 0.65rem;
+    font-weight: 700;
+    justify-content: center;
+}
+
+.catalogue-image-preview {
+    aspect-ratio: 4 / 3;
+    border-radius: 0.65rem;
+    display: block;
+    object-fit: cover;
+    width: 100%;
 }
 
 @media (min-width: 992px) {

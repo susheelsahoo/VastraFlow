@@ -129,6 +129,8 @@ The remaining cross-store endpoint matrix stays open until inventory, sales, ret
 
 **Depends on:** Modules 1–4
 
+Size and colour combinations with per-store quantities were approved on 2026-12-06. Additional design options and barcode identity remain unresolved.
+
 - [ ] Implement category management with ordering and active status.
 - [ ] Implement collection management, including new-arrival merchandising.
 - [ ] Implement product management with name, description, price, stitched/unstitched classification, and publication state.
@@ -423,7 +425,7 @@ Every module must satisfy all applicable items before being marked complete:
 | Decision | Required before |
 |---|---|
 | Barcode identifies a variant or individual physical item | Final variant/inventory schema, import, labels, POS |
-| Product sizes, colours, designs, and valid combinations | Catalogue schema, UI, import |
+| Additional design options and permitted combinations | Catalogue schema, UI, import |
 | Online fulfilment store and possible split allocation | Reservations, checkout, orders, returns |
 | Whether inter-store transfers are in release one | Transfer tables, permissions, workflow |
 | Payment gateway and shipping provider | Checkout integration and deployment |

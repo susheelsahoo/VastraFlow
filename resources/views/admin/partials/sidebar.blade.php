@@ -1,3 +1,10 @@
+@php
+    $catalogueIsActive = str_starts_with($currentRoute ?? '', 'admin.catalogue.')
+        || str_starts_with($currentRoute ?? '', 'admin.products.')
+        || str_starts_with($currentRoute ?? '', 'admin.categories.')
+        || str_starts_with($currentRoute ?? '', 'admin.collections.');
+@endphp
+
 <aside
     class="admin-sidebar offcanvas-lg offcanvas-start"
     tabindex="-1"
@@ -37,7 +44,44 @@
                 </a>
             @endcan
             <span class="nav-link disabled" aria-disabled="true">CRM Customers</span>
-            <span class="nav-link disabled" aria-disabled="true">Catalogue</span>
+            @can('viewAny', App\Models\Product::class)
+                <button
+                    type="button"
+                    @class(['nav-link', 'admin-sidebar-toggle', 'active' => $catalogueIsActive, 'collapsed' => ! $catalogueIsActive])
+                    data-bs-toggle="collapse"
+                    data-bs-target="#catalogueSidebarMenu"
+                    aria-expanded="{{ $catalogueIsActive ? 'true' : 'false' }}"
+                    aria-controls="catalogueSidebarMenu"
+                >
+                    <span>Catalogue</span>
+                    <span class="admin-sidebar-chevron" aria-hidden="true"></span>
+                </button>
+                <div id="catalogueSidebarMenu" @class(['collapse', 'show' => $catalogueIsActive])>
+                    <nav class="admin-sidebar-submenu" aria-label="Catalogue navigation">
+                        <a
+                            href="{{ route('admin.catalogue.index') }}"
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.catalogue.') || str_starts_with($currentRoute ?? '', 'admin.products.')])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.catalogue.') || str_starts_with($currentRoute ?? '', 'admin.products.')) aria-current="page" @endif
+                        >
+                            Products
+                        </a>
+                        <a
+                            href="{{ route('admin.categories.index') }}"
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.categories.')])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.categories.')) aria-current="page" @endif
+                        >
+                            Categories
+                        </a>
+                        <a
+                            href="{{ route('admin.collections.index') }}"
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.collections.')])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.collections.')) aria-current="page" @endif
+                        >
+                            Collections
+                        </a>
+                    </nav>
+                </div>
+            @endcan
             <span class="nav-link disabled" aria-disabled="true">Inventory</span>
             <span class="nav-link disabled" aria-disabled="true">Point of Sale</span>
             <span class="nav-link disabled" aria-disabled="true">Online Orders</span>

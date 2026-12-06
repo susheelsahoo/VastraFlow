@@ -1,0 +1,301 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\ProductClassification;
+use App\Enums\ProductStatus;
+use App\Enums\UserRole;
+use App\Models\Category;
+use App\Models\Inventory;
+use App\Models\Product;
+use App\Models\ProductCollection;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CatalogueManagementTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    public function test_guest_is_redirected_from_catalogue_to_staff_login(): void
+    {
+        $this->get(route('admin.catalogue.index'))
+            ->assertRedirectToRoute('admin.login');
+    }
+
+    public function test_cashier_cannot_access_catalogue(): void
+    {
+        $cashier = User::factory()->create(['role' => UserRole::CashierStoreOne]);
+
+        $this->actingAs($cashier)
+            ->get(route('admin.catalogue.index'))
+            ->assertForbidden();
+    }
+
+    public function test_inventory_manager_can_open_the_catalogue_entry_point(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+
+        $this->actingAs($manager)
+            ->get('/admin/catalogue')
+            ->assertOk()
+            ->assertViewIs('admin.catalogue.products.index')
+            ->assertSee('id="catalogueSidebarMenu" class="collapse show"', false)
+            ->assertSee(route('admin.catalogue.index'), false)
+            ->assertSee(route('admin.categories.index'), false)
+            ->assertSee(route('admin.collections.index'), false);
+    }
+
+    public function test_inventory_manager_creates_a_category_and_collection_with_audit_records(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+
+        $categoryResponse = $this->actingAs($manager)->post(route('admin.categories.store'), [
+            'name' => 'Festive Sarees',
+            'slug' => '',
+            'description' => 'Sarees for festive occasions.',
+            'sort_order' => 10,
+            'is_active' => '1',
+        ]);
+
+        $collectionResponse = $this->actingAs($manager)->post(route('admin.collections.store'), [
+            'name' => 'New Arrivals',
+            'slug' => '',
+            'description' => 'Recently added products.',
+            'sort_order' => 1,
+            'is_active' => '1',
+            'is_new_arrival' => '1',
+        ]);
+
+        $category = Category::query()->where('slug', 'festive-sarees')->firstOrFail();
+        $collection = ProductCollection::query()->where('slug', 'new-arrivals')->firstOrFail();
+        $categoryResponse->assertRedirectToRoute('admin.categories.edit', $category);
+        $collectionResponse->assertRedirectToRoute('admin.collections.edit', $collection);
+
+        $this->assertDatabaseHas('categories', [
+            'name' => 'Festive Sarees',
+            'slug' => 'festive-sarees',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('product_collections', [
+            'name' => 'New Arrivals',
+            'slug' => 'new-arrivals',
+            'is_new_arrival' => true,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.category.created',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.collection.created',
+        ]);
+    }
+
+    public function test_inventory_manager_creates_a_published_product_with_collection_and_image(): void
+    {
+        Storage::fake('public');
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create();
+        $collection = ProductCollection::factory()->newArrivals()->create();
+        [$storeOne, $storeTwo] = $this->createStores();
+
+        $response = $this->actingAs($manager)->post(route('admin.products.store'), [
+            'category_id' => $category->id,
+            'name' => 'Emerald Silk Saree',
+            'slug' => '',
+            'description' => 'A rich emerald silk saree.',
+            'price' => '3499.50',
+            'classification' => ProductClassification::Unstitched->value,
+            'status' => ProductStatus::Published->value,
+            'collection_ids' => [$collection->id],
+            'variants' => [[
+                'size' => 'M',
+                'colour' => 'Emerald',
+                'quantities' => [
+                    $storeOne->id => 12,
+                    $storeTwo->id => 8,
+                ],
+            ]],
+            'images' => [UploadedFile::fake()->image('emerald-saree.jpg', 800, 1000)],
+            'image_alt_texts' => ['Emerald silk saree'],
+        ]);
+
+        $product = Product::query()->where('slug', 'emerald-silk-saree')->firstOrFail();
+        $image = $product->images()->firstOrFail();
+        $variant = $product->variants()->firstOrFail();
+
+        $response->assertRedirectToRoute('admin.products.edit', $product);
+        $this->assertSame(ProductStatus::Published, $product->status);
+        $this->assertNotNull($product->published_at);
+        $this->assertDatabaseHas('product_collection_product', [
+            'product_id' => $product->id,
+            'product_collection_id' => $collection->id,
+        ]);
+        Storage::disk('public')->assertExists($image->path);
+        $this->assertDatabaseHas('product_variants', [
+            'id' => $variant->id,
+            'size' => 'M',
+            'colour' => 'Emerald',
+        ]);
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $variant->id,
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 12,
+        ]);
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $variant->id,
+            'store_id' => $storeTwo->id,
+            'quantity_on_hand' => 8,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 2);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product.created',
+            'auditable_id' => $product->id,
+        ]);
+    }
+
+    public function test_product_update_can_remove_an_image_and_return_product_to_draft(): void
+    {
+        Storage::fake('public');
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->published()->create();
+        $image = ProductImage::factory()->for($product)->create(['path' => 'products/remove-me.jpg']);
+        [$storeOne, $storeTwo] = $this->createStores();
+        $variant = ProductVariant::factory()->for($product)->create(['size' => 'M', 'colour' => 'Red']);
+        Inventory::factory()->for($variant, 'variant')->for($storeOne)->create(['quantity_on_hand' => 5]);
+        Inventory::factory()->for($variant, 'variant')->for($storeTwo)->create(['quantity_on_hand' => 3]);
+        Storage::disk('public')->put($image->path, 'image data');
+
+        $response = $this->actingAs($manager)->put(route('admin.products.update', $product), [
+            'category_id' => $product->category_id,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'price' => $product->price,
+            'classification' => $product->classification->value,
+            'status' => ProductStatus::Draft->value,
+            'remove_image_ids' => [$image->id],
+            'inventory_note' => 'Corrected after a physical stock count.',
+            'variants' => [[
+                'id' => $variant->id,
+                'size' => 'M',
+                'colour' => 'Red',
+                'quantities' => [
+                    $storeOne->id => 7,
+                    $storeTwo->id => 3,
+                ],
+            ]],
+        ]);
+
+        $response->assertRedirectToRoute('admin.products.edit', $product);
+        $product->refresh();
+        $this->assertSame(ProductStatus::Draft, $product->status);
+        $this->assertNull($product->published_at);
+        $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
+        Storage::disk('public')->assertMissing($image->path);
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $variant->id,
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 7,
+        ]);
+        $this->assertDatabaseHas('stock_movements', [
+            'product_variant_id' => $variant->id,
+            'store_id' => $storeOne->id,
+            'quantity_change' => 2,
+            'reason_code' => 'catalogue_product_updated',
+        ]);
+    }
+
+    public function test_existing_quantity_change_requires_an_adjustment_note(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create();
+        [$storeOne, $storeTwo] = $this->createStores();
+        $variant = ProductVariant::factory()->for($product)->create(['size' => 'L', 'colour' => 'Blue']);
+        Inventory::factory()->for($variant, 'variant')->for($storeOne)->create(['quantity_on_hand' => 4]);
+        Inventory::factory()->for($variant, 'variant')->for($storeTwo)->create(['quantity_on_hand' => 2]);
+
+        $response = $this->actingAs($manager)->put(route('admin.products.update', $product), [
+            'category_id' => $product->category_id,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'price' => $product->price,
+            'classification' => $product->classification->value,
+            'status' => $product->status->value,
+            'variants' => [[
+                'id' => $variant->id,
+                'size' => 'L',
+                'colour' => 'Blue',
+                'quantities' => [
+                    $storeOne->id => 9,
+                    $storeTwo->id => 2,
+                ],
+            ]],
+        ]);
+
+        $response->assertSessionHasErrors('inventory_note');
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $variant->id,
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 4,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_product_form_displays_variant_and_store_quantity_fields(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $this->createStores();
+
+        $this->actingAs($manager)
+            ->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertSee('Sizes, colours, and quantities')
+            ->assertSee('Store 1 quantity')
+            ->assertSee('Store 2 quantity')
+            ->assertSee('Add variant');
+    }
+
+    public function test_category_with_products_cannot_be_deleted(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create();
+        Product::factory()->for($category)->create();
+
+        $response = $this->actingAs($manager)
+            ->delete(route('admin.categories.destroy', $category));
+
+        $response->assertRedirectToRoute('admin.categories.index');
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+    }
+
+    public function test_catalogue_output_escapes_product_names(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        Product::factory()->create(['name' => "Saree <script>alert('xss')</script>"]);
+
+        $response = $this->actingAs($manager)->get(route('admin.catalogue.index'));
+
+        $response->assertOk();
+        $response->assertSee('&lt;script&gt;', false);
+        $response->assertDontSee("<script>alert('xss')</script>", false);
+    }
+
+    /** @return array{Store, Store} */
+    private function createStores(): array
+    {
+        return [
+            Store::factory()->create(['code' => Store::STORE_ONE_CODE, 'name' => 'Store 1']),
+            Store::factory()->create(['code' => Store::STORE_TWO_CODE, 'name' => 'Store 2']),
+        ];
+    }
+}

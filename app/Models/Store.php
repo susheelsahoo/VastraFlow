@@ -24,6 +24,12 @@ class Store extends Model
         return $this->hasMany(User::class);
     }
 
+    /** @return HasMany<Inventory, $this> */
+    public function inventories(): HasMany
+    {
+        return $this->hasMany(Inventory::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
