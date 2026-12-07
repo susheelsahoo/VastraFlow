@@ -2,13 +2,13 @@
 
 **Status:** Pre-development foundation complete; requirements decisions and client access pending
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-07
 
 **Delivery clock:** Not started; the 45-calendar-day estimate begins after requirements and project access are confirmed
 
 ## Summary
 
-The commercial proposal and supporting project documentation are recorded, and a Laravel 13 application scaffold is operational. No business module should be considered implemented: authentication, store isolation, catalogue, inventory, barcode, POS, storefront, integrations, reporting, and production deployment remain to be built and accepted.
+The commercial proposal and supporting project documentation are recorded, and the Laravel application foundation is operational. Staff identity/access, the catalogue foundation, size/colour inventory balances, and the approved website-settings foundation are implemented; barcode, purchasing, POS, storefront, integrations, reporting, and production deployment remain incomplete or blocked by documented decisions.
 
 ## Completed
 
@@ -25,6 +25,7 @@ The commercial proposal and supporting project documentation are recorded, and a
 - Administrator authentication and access-control feature tests
 - Staff login and password reset, four fixed roles, explicit permissions, disabled-account enforcement, and cashier store-assignment foundations
 - Administrator staff-user management screens with audited access changes
+- Administrator-only website settings with business/storefront identity, display defaults, two-store contact/receipt details, protected pending-provider placeholders, validation, audit history, and tests
 
 ## In Progress
 
@@ -115,13 +116,15 @@ The remaining cross-store endpoint matrix stays open until inventory, sales, ret
 
 **Depends on:** Modules 2–3
 
-- [ ] Seed and protect exactly two physical store records.
+**Status:** In progress; approved non-secret settings are implemented, while tax, order, provider, label, and receipt-format decisions remain blocked.
+
+- [x] Seed and protect exactly two physical store records.
 - [x] Build the responsive administration layout, navigation, dashboard shell, and authorization-aware menus.
-- [ ] Manage business profile and store contact/receipt information.
+- [x] Manage business profile and store contact/receipt information.
 - [ ] Add settings for currency, timezone/display, taxes, low-stock defaults, and order behavior.
-- [ ] Add protected configuration placeholders for payment, shipping, mail, labels, and receipts.
-- [ ] Validate and audit sensitive setting changes.
-- [ ] Test Admin and Inventory Manager access and cashier restrictions.
+- [x] Add protected configuration placeholders for payment, shipping, mail, labels, and receipts.
+- [x] Validate and audit sensitive setting changes.
+- [x] Test Administrator access and Inventory Manager/Cashier restrictions.
 
 **Done when:** Authorized staff can manage the two stores and approved business settings without exposing secrets.
 

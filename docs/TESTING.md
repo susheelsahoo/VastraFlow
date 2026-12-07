@@ -161,4 +161,4 @@ Known failures require documented risk, owner, and explicit approval before rele
 
 ## Current Test-Suite Status
 
-The suite covers the welcome route plus staff authentication, password reset, account status, fixed permission policy, staff-user management, auditing, cashier store assignment, output escaping, and the administrator provisioning command. Placeholder example tests remain only as framework wiring checks and should be removed as later domain coverage replaces them.
+The suite covers the welcome route, staff authentication, password reset, account status, fixed permission policies, staff-user management, auditing, cashier store assignment, catalogue/variant/inventory foundations, website settings, output escaping, and the administrator provisioning command. Placeholder example tests remain only as framework wiring checks and should be removed as later domain coverage replaces them.

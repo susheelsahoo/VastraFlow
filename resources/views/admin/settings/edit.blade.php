@@ -1,0 +1,227 @@
+@extends('layouts.admin')
+
+@section('title', 'Website Settings')
+@section('page-title', 'Website Settings')
+@section('page-subtitle', 'Manage approved business, storefront, display, and two-store receipt information.')
+
+@section('page-actions')
+    <button type="submit" form="website-settings-form" class="btn btn-admin-primary">Save settings</button>
+@endsection
+
+@section('content')
+    <form id="website-settings-form" method="POST" action="{{ route('admin.settings.update') }}">
+        @csrf
+        @method('PUT')
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <section class="admin-card card mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-1">Business and storefront identity</h2>
+                        <p class="small text-admin-muted mb-4">Public-facing business details. Secrets and provider credentials are never stored here.</p>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label for="business_name" class="form-label fw-semibold">Business name</label>
+                                <input type="text" id="business_name" name="business_name" value="{{ old('business_name', $websiteSetting->business_name) }}" class="form-control @error('business_name') is-invalid @enderror" maxlength="255" required>
+                                @error('business_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="legal_name" class="form-label fw-semibold">Legal name</label>
+                                <input type="text" id="legal_name" name="legal_name" value="{{ old('legal_name', $websiteSetting->legal_name) }}" class="form-control @error('legal_name') is-invalid @enderror" maxlength="255">
+                                @error('legal_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="contact_email" class="form-label fw-semibold">Public contact email</label>
+                                <input type="email" id="contact_email" name="contact_email" value="{{ old('contact_email', $websiteSetting->contact_email) }}" class="form-control @error('contact_email') is-invalid @enderror" maxlength="255">
+                                @error('contact_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="contact_phone" class="form-label fw-semibold">Public contact phone</label>
+                                <input type="text" id="contact_phone" name="contact_phone" value="{{ old('contact_phone', $websiteSetting->contact_phone) }}" class="form-control @error('contact_phone') is-invalid @enderror" maxlength="30">
+                                @error('contact_phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="website_url" class="form-label fw-semibold">Canonical website URL</label>
+                                <input type="url" id="website_url" name="website_url" value="{{ old('website_url', $websiteSetting->website_url) }}" class="form-control @error('website_url') is-invalid @enderror" maxlength="255" placeholder="https://example.com">
+                                @error('website_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="address_line_1" class="form-label fw-semibold">Business address</label>
+                                <input type="text" id="address_line_1" name="address_line_1" value="{{ old('address_line_1', $websiteSetting->address_line_1) }}" class="form-control @error('address_line_1') is-invalid @enderror" maxlength="255">
+                                @error('address_line_1')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="address_line_2" class="form-label fw-semibold">Address line 2</label>
+                                <input type="text" id="address_line_2" name="address_line_2" value="{{ old('address_line_2', $websiteSetting->address_line_2) }}" class="form-control @error('address_line_2') is-invalid @enderror" maxlength="255">
+                                @error('address_line_2')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label for="city" class="form-label fw-semibold">City</label>
+                                <input type="text" id="city" name="city" value="{{ old('city', $websiteSetting->city) }}" class="form-control @error('city') is-invalid @enderror" maxlength="120">
+                                @error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label for="state" class="form-label fw-semibold">State</label>
+                                <input type="text" id="state" name="state" value="{{ old('state', $websiteSetting->state) }}" class="form-control @error('state') is-invalid @enderror" maxlength="120">
+                                @error('state')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label for="postal_code" class="form-label fw-semibold">Postal code</label>
+                                <input type="text" id="postal_code" name="postal_code" value="{{ old('postal_code', $websiteSetting->postal_code) }}" class="form-control @error('postal_code') is-invalid @enderror" maxlength="20">
+                                @error('postal_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label for="country" class="form-label fw-semibold">Country</label>
+                                <input type="text" id="country" name="country" value="{{ old('country', $websiteSetting->country) }}" class="form-control @error('country') is-invalid @enderror" maxlength="120" required>
+                                @error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-card card mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-1">Store contacts and receipts</h2>
+                        <p class="small text-admin-muted mb-4">Store codes and the two-store structure remain protected.</p>
+
+                        <div class="d-grid gap-4">
+                            @foreach ($stores as $index => $store)
+                                <fieldset class="border rounded p-3 p-md-4">
+                                    <legend class="float-none w-auto px-2 h6 fw-bold">{{ $store->code === App\Models\Store::STORE_ONE_CODE ? 'Store 1' : 'Store 2' }}</legend>
+                                    <input type="hidden" name="stores[{{ $index }}][id]" value="{{ $store->id }}">
+
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_name" class="form-label fw-semibold">Display name</label>
+                                            <input type="text" id="store_{{ $index }}_name" name="stores[{{ $index }}][name]" value="{{ old('stores.'.$index.'.name', $store->name) }}" class="form-control @error('stores.'.$index.'.name') is-invalid @enderror" maxlength="255" required>
+                                            @error('stores.'.$index.'.name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_email" class="form-label fw-semibold">Email</label>
+                                            <input type="email" id="store_{{ $index }}_email" name="stores[{{ $index }}][email]" value="{{ old('stores.'.$index.'.email', $store->email) }}" class="form-control @error('stores.'.$index.'.email') is-invalid @enderror" maxlength="255">
+                                            @error('stores.'.$index.'.email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_phone" class="form-label fw-semibold">Phone</label>
+                                            <input type="text" id="store_{{ $index }}_phone" name="stores[{{ $index }}][phone]" value="{{ old('stores.'.$index.'.phone', $store->phone) }}" class="form-control @error('stores.'.$index.'.phone') is-invalid @enderror" maxlength="30">
+                                            @error('stores.'.$index.'.phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="store_{{ $index }}_address_1" class="form-label fw-semibold">Address</label>
+                                            <input type="text" id="store_{{ $index }}_address_1" name="stores[{{ $index }}][address_line_1]" value="{{ old('stores.'.$index.'.address_line_1', $store->address_line_1) }}" class="form-control @error('stores.'.$index.'.address_line_1') is-invalid @enderror" maxlength="255">
+                                            @error('stores.'.$index.'.address_line_1')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="store_{{ $index }}_address_2" class="form-label fw-semibold">Address line 2</label>
+                                            <input type="text" id="store_{{ $index }}_address_2" name="stores[{{ $index }}][address_line_2]" value="{{ old('stores.'.$index.'.address_line_2', $store->address_line_2) }}" class="form-control @error('stores.'.$index.'.address_line_2') is-invalid @enderror" maxlength="255">
+                                            @error('stores.'.$index.'.address_line_2')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_city" class="form-label fw-semibold">City</label>
+                                            <input type="text" id="store_{{ $index }}_city" name="stores[{{ $index }}][city]" value="{{ old('stores.'.$index.'.city', $store->city) }}" class="form-control @error('stores.'.$index.'.city') is-invalid @enderror" maxlength="120">
+                                            @error('stores.'.$index.'.city')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_state" class="form-label fw-semibold">State</label>
+                                            <input type="text" id="store_{{ $index }}_state" name="stores[{{ $index }}][state]" value="{{ old('stores.'.$index.'.state', $store->state) }}" class="form-control @error('stores.'.$index.'.state') is-invalid @enderror" maxlength="120">
+                                            @error('stores.'.$index.'.state')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="store_{{ $index }}_postal" class="form-label fw-semibold">Postal code</label>
+                                            <input type="text" id="store_{{ $index }}_postal" name="stores[{{ $index }}][postal_code]" value="{{ old('stores.'.$index.'.postal_code', $store->postal_code) }}" class="form-control @error('stores.'.$index.'.postal_code') is-invalid @enderror" maxlength="20">
+                                            @error('stores.'.$index.'.postal_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="store_{{ $index }}_receipt_header" class="form-label fw-semibold">Receipt header</label>
+                                            <textarea id="store_{{ $index }}_receipt_header" name="stores[{{ $index }}][receipt_header]" rows="3" class="form-control @error('stores.'.$index.'.receipt_header') is-invalid @enderror" maxlength="500">{{ old('stores.'.$index.'.receipt_header', $store->receipt_header) }}</textarea>
+                                            @error('stores.'.$index.'.receipt_header')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="store_{{ $index }}_receipt_footer" class="form-label fw-semibold">Receipt footer</label>
+                                            <textarea id="store_{{ $index }}_receipt_footer" name="stores[{{ $index }}][receipt_footer]" rows="3" class="form-control @error('stores.'.$index.'.receipt_footer') is-invalid @enderror" maxlength="500">{{ old('stores.'.$index.'.receipt_footer', $store->receipt_footer) }}</textarea>
+                                            @error('stores.'.$index.'.receipt_footer')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                    </div>
+                                </fieldset>
+                            @endforeach
+                        </div>
+                        @error('stores')<div class="text-danger small mt-3">{{ $message }}</div>@enderror
+                    </div>
+                </section>
+
+                <section class="admin-card card">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-1">Storefront metadata</h2>
+                        <p class="small text-admin-muted mb-4">Safe defaults for the future public storefront.</p>
+                        <div class="mb-3">
+                            <label for="meta_title" class="form-label fw-semibold">Default page title</label>
+                            <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title', $websiteSetting->meta_title) }}" class="form-control @error('meta_title') is-invalid @enderror" maxlength="255">
+                            @error('meta_title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div>
+                            <label for="meta_description" class="form-label fw-semibold">Default meta description</label>
+                            <textarea id="meta_description" name="meta_description" rows="3" class="form-control @error('meta_description') is-invalid @enderror" maxlength="320">{{ old('meta_description', $websiteSetting->meta_description) }}</textarea>
+                            @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <section class="admin-card card mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">Display and stock defaults</h2>
+                        <div class="mb-3">
+                            <label for="currency" class="form-label fw-semibold">Currency</label>
+                            <select id="currency" name="currency" class="form-select @error('currency') is-invalid @enderror" required>
+                                <option value="INR" @selected(old('currency', $websiteSetting->currency) === 'INR')>INR — Indian Rupee</option>
+                            </select>
+                            @error('currency')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3">
+                            <label for="timezone" class="form-label fw-semibold">Display timezone</label>
+                            <select id="timezone" name="timezone" class="form-select @error('timezone') is-invalid @enderror" required>
+                                <option value="Asia/Kolkata" @selected(old('timezone', $websiteSetting->timezone) === 'Asia/Kolkata')>Asia/Kolkata</option>
+                                <option value="UTC" @selected(old('timezone', $websiteSetting->timezone) === 'UTC')>UTC</option>
+                            </select>
+                            @error('timezone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3">
+                            <label for="date_format" class="form-label fw-semibold">Date format</label>
+                            <select id="date_format" name="date_format" class="form-select @error('date_format') is-invalid @enderror" required>
+                                <option value="d M Y" @selected(old('date_format', $websiteSetting->date_format) === 'd M Y')>07 Dec 2026</option>
+                                <option value="d/m/Y" @selected(old('date_format', $websiteSetting->date_format) === 'd/m/Y')>07/12/2026</option>
+                                <option value="Y-m-d" @selected(old('date_format', $websiteSetting->date_format) === 'Y-m-d')>2026-12-07</option>
+                            </select>
+                            @error('date_format')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div>
+                            <label for="default_low_stock_threshold" class="form-label fw-semibold">Default low-stock threshold</label>
+                            <input type="number" id="default_low_stock_threshold" name="default_low_stock_threshold" value="{{ old('default_low_stock_threshold', $websiteSetting->default_low_stock_threshold) }}" class="form-control @error('default_low_stock_threshold') is-invalid @enderror" min="0" max="1000000" required>
+                            @error('default_low_stock_threshold')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text">Used as the default for future variant/store inventory records.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-card card mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">Pending configuration decisions</h2>
+                        @foreach (['Payment gateway', 'Shipping provider', 'Tax and rounding rules', 'Order fulfilment policy', 'Transactional email provider', 'Label and receipt hardware'] as $pendingSetting)
+                            <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
+                                <span class="small">{{ $pendingSetting }}</span>
+                                <span class="badge text-bg-warning">Pending approval</span>
+                            </div>
+                        @endforeach
+                        <p class="small text-admin-muted mt-3 mb-0">Provider secrets belong in environment configuration or an approved secret manager after selection.</p>
+                    </div>
+                </section>
+
+                <div class="alert alert-info" role="note">
+                    Every settings update is recorded in the protected audit log with safe before/after values.
+                </div>
+            </div>
+        </div>
+    </form>
+@endsection

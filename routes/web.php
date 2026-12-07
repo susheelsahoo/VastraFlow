@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PasswordResetLinkController;
 use App\Http\Controllers\Admin\ProductCollectionController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WebsiteSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,5 +38,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);
+        Route::get('/settings', [WebsiteSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
     });
 });

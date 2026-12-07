@@ -86,12 +86,23 @@
             <span class="nav-link disabled" aria-disabled="true">Point of Sale</span>
             <span class="nav-link disabled" aria-disabled="true">Online Orders</span>
 
+            @can('viewAny', App\Models\WebsiteSetting::class)
+                <span class="admin-sidebar-section mt-3">Administration</span>
+                <a
+                    href="{{ route('admin.settings.edit') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.settings.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.settings.')) aria-current="page" @endif
+                >
+                    Website Settings
+                </a>
+            @endcan
+
             <span class="admin-sidebar-section mt-3">Insights</span>
             <span class="nav-link disabled" aria-disabled="true">Reports</span>
         </nav>
 
         <div class="admin-sidebar-footer mt-auto pt-4">
-            <div class="small fw-semibold text-white">CMR Clothing</div>
+            <div class="small fw-semibold text-white">{{ $websiteBrandName }}</div>
             <div class="small text-white-50">Two-store commerce system</div>
         </div>
     </div>

@@ -8,7 +8,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'is_active'])]
+#[Fillable([
+    'code',
+    'name',
+    'email',
+    'phone',
+    'address_line_1',
+    'address_line_2',
+    'city',
+    'state',
+    'postal_code',
+    'receipt_header',
+    'receipt_footer',
+    'is_active',
+])]
 class Store extends Model
 {
     /** @use HasFactory<StoreFactory> */

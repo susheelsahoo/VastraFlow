@@ -28,6 +28,19 @@
             </article>
         </div>
 
+        @can('viewAny', App\Models\WebsiteSetting::class)
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-card card h-100">
+                    <div class="card-body p-4">
+                        <div class="admin-module-icon mb-3" aria-hidden="true">SET</div>
+                        <h2 class="h5 fw-bold">Website Settings</h2>
+                        <p class="text-admin-muted mb-3">Business identity, store contacts, receipts, display defaults, and storefront metadata.</p>
+                        <a href="{{ route('admin.settings.edit') }}" class="btn btn-sm btn-admin-primary">Manage settings</a>
+                    </div>
+                </article>
+            </div>
+        @endcan
+
         <div class="col-12 col-md-6 col-xl-4">
             <article class="admin-card card h-100">
                 <div class="card-body p-4">

@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Administrator-only website settings for business identity, storefront metadata, INR/display defaults, low-stock defaults, and the two protected stores' contact and receipt details.
+- Audited settings updates with strict allowlists and non-secret placeholders for unresolved payment, shipping, tax, fulfilment, email, label, and receipt decisions.
 - Size/colour product variants with separate Store 1 and Store 2 quantities, locked balance updates, and immutable opening/adjustment stock movements.
 - Catalogue management for categories, collections, stitched/unstitched products, INR pricing, draft/published status, and ordered product images.
 - Permission-aware catalogue navigation and the `/admin/catalogue` entry point.

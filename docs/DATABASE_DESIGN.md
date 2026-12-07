@@ -33,9 +33,11 @@ This is the proposal-aligned logical schema. It is not an approved physical sche
 | Post-sale | `returns`, `return_items`, `refunds` | Authorized return/refund records linked to source transactions |
 | Payments and shipping | `payments`, `payment_events`, `shipments` | Provider references, idempotent callbacks, and tracking |
 | Import | `imports`, `import_rows` | Initial catalogue/opening-stock batch status and row errors |
-| Operations | `settings`, `audit_logs`, notification and Laravel queue/cache tables | Configuration, audit, email, scheduling, and runtime support |
+| Operations | `website_settings`, `audit_logs`, notification and Laravel queue/cache tables | Non-secret business/display configuration, audit, email, scheduling, and runtime support |
 
 Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
+
+`website_settings` is a singleton record for approved public business identity, INR/display defaults, low-stock defaults, and storefront metadata. Contact/address/receipt presentation fields remain on the two protected `stores` records. Provider credentials and signing secrets must remain in environment configuration or an approved secret manager, never in these tables.
 
 The four approved staff roles and their permission matrix are fixed in typed PHP enums rather than editable role tables. This prevents administrators from creating unapproved roles or silently broadening cashier privileges. A cashier's nullable `users.store_id` foreign key is required by validation for cashier roles and prohibited for cross-store roles; server-side policies must still enforce the assignment for every store-scoped resource.
 
