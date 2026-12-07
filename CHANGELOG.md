@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Inventory dashboard with store, product, and stock-status filters; on-hand, reserved, available, and reorder-level visibility; and low/out-of-stock indicators.
+- Authorized, audited stock corrections and damaged-stock write-offs with mandatory reasons, row locking, reserved-stock protection, and immutable movement history.
+- Per-store/variant reorder-level management plus permission-aware Inventory navigation for current stock and movement history.
 - Administrator-only website settings for business identity, storefront metadata, INR/display defaults, low-stock defaults, and the two protected stores' contact and receipt details.
 - Audited settings updates with strict allowlists and non-secret placeholders for unresolved payment, shipping, tax, fulfilment, email, label, and receipt decisions.
 - Size/colour product variants with separate Store 1 and Store 2 quantities, locked balance updates, and immutable opening/adjustment stock movements.

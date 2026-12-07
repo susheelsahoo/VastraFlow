@@ -3,10 +3,14 @@
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InventoryAdjustmentController;
+use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\InventoryThresholdController;
 use App\Http\Controllers\Admin\NewPasswordController;
 use App\Http\Controllers\Admin\PasswordResetLinkController;
 use App\Http\Controllers\Admin\ProductCollectionController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +42,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);
+        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/{inventory}/adjust', [InventoryAdjustmentController::class, 'create'])
+            ->name('inventory.adjustments.create');
+        Route::post('/inventory/{inventory}/adjustments', [InventoryAdjustmentController::class, 'store'])
+            ->name('inventory.adjustments.store');
+        Route::put('/inventory/{inventory}/threshold', [InventoryThresholdController::class, 'update'])
+            ->name('inventory.threshold.update');
+        Route::get('/stock-movements', [StockMovementController::class, 'index'])
+            ->name('stock-movements.index');
         Route::get('/settings', [WebsiteSettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
     });

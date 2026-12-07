@@ -48,6 +48,8 @@ Every proposal requirement should map to automated coverage where practical and 
 - Approved transfer workflow if transfers enter scope
 - Concurrent reservation/POS attempts cannot oversell the final unit
 
+Current automated inventory coverage includes permission checks, current-stock filtering, output escaping, correction and damage movements, reserved-stock protection, threshold audits, movement filtering, and posted-movement immutability. Receiving, sales/reservations/returns, transfers, and concurrency tests remain tied to their future workflows.
+
 ### POS
 
 - Scan/manual barcode entry uses only the cashier's store

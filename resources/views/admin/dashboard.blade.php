@@ -62,7 +62,11 @@
                     <div class="admin-module-icon mb-3" aria-hidden="true">INV</div>
                     <h2 class="h5 fw-bold">Inventory</h2>
                     <p class="text-admin-muted mb-3">Two-store stock, receiving, adjustments, movements, and alerts.</p>
-                    <span class="badge text-bg-secondary">Planned</span>
+                    @can('viewAny', App\Models\Inventory::class)
+                        <a href="{{ route('admin.inventory.index') }}" class="btn btn-sm btn-admin-primary">Manage inventory</a>
+                    @else
+                        <span class="badge text-bg-secondary">Restricted</span>
+                    @endcan
                 </div>
             </article>
         </div>

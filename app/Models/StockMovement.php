@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 #[Fillable(['inventory_id', 'product_variant_id', 'store_id', 'actor_id', 'movement_type', 'quantity_change', 'quantity_before', 'quantity_after', 'reason_code', 'note', 'occurred_at'])]
 class StockMovement extends Model
@@ -51,5 +52,11 @@ class StockMovement extends Model
             'quantity_after' => 'integer',
             'occurred_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('Posted stock movements cannot be changed.'));
+        static::deleting(fn () => throw new LogicException('Posted stock movements cannot be deleted.'));
     }
 }

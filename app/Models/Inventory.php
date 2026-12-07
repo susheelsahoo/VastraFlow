@@ -33,6 +33,23 @@ class Inventory extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public function availableQuantity(): int
+    {
+        return max(0, $this->quantity_on_hand - $this->quantity_reserved);
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return $this->availableQuantity() === 0;
+    }
+
+    public function isLowStock(): bool
+    {
+        $availableQuantity = $this->availableQuantity();
+
+        return $availableQuantity > 0 && $availableQuantity <= $this->reorder_level;
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

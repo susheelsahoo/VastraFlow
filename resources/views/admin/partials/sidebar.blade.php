@@ -3,6 +3,8 @@
         || str_starts_with($currentRoute ?? '', 'admin.products.')
         || str_starts_with($currentRoute ?? '', 'admin.categories.')
         || str_starts_with($currentRoute ?? '', 'admin.collections.');
+    $inventoryIsActive = str_starts_with($currentRoute ?? '', 'admin.inventory.')
+        || str_starts_with($currentRoute ?? '', 'admin.stock-movements.');
 @endphp
 
 <aside
@@ -82,7 +84,37 @@
                     </nav>
                 </div>
             @endcan
-            <span class="nav-link disabled" aria-disabled="true">Inventory</span>
+            @can('viewAny', App\Models\Inventory::class)
+                <button
+                    type="button"
+                    @class(['nav-link', 'admin-sidebar-toggle', 'active' => $inventoryIsActive, 'collapsed' => ! $inventoryIsActive])
+                    data-bs-toggle="collapse"
+                    data-bs-target="#inventorySidebarMenu"
+                    aria-expanded="{{ $inventoryIsActive ? 'true' : 'false' }}"
+                    aria-controls="inventorySidebarMenu"
+                >
+                    <span>Inventory</span>
+                    <span class="admin-sidebar-chevron" aria-hidden="true"></span>
+                </button>
+                <div id="inventorySidebarMenu" @class(['collapse', 'show' => $inventoryIsActive])>
+                    <nav class="admin-sidebar-submenu" aria-label="Inventory navigation">
+                        <a
+                            href="{{ route('admin.inventory.index') }}"
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.inventory.')])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.inventory.')) aria-current="page" @endif
+                        >
+                            Current Stock
+                        </a>
+                        <a
+                            href="{{ route('admin.stock-movements.index') }}"
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.stock-movements.')])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.stock-movements.')) aria-current="page" @endif
+                        >
+                            Movement History
+                        </a>
+                    </nav>
+                </div>
+            @endcan
             <span class="nav-link disabled" aria-disabled="true">Point of Sale</span>
             <span class="nav-link disabled" aria-disabled="true">Online Orders</span>
 

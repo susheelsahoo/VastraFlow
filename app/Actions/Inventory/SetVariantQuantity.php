@@ -8,6 +8,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
+use App\Models\WebsiteSetting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +26,12 @@ class SetVariantQuantity
         return DB::transaction(function () use ($variant, $store, $quantity, $actor, $movementType, $reasonCode, $note): Inventory {
             $inventoryId = Inventory::query()->firstOrCreate(
                 ['product_variant_id' => $variant->id, 'store_id' => $store->id],
-                ['quantity_on_hand' => 0, 'quantity_reserved' => 0, 'reorder_level' => 0, 'version' => 0],
+                [
+                    'quantity_on_hand' => 0,
+                    'quantity_reserved' => 0,
+                    'reorder_level' => (int) (WebsiteSetting::query()->value('default_low_stock_threshold') ?? 5),
+                    'version' => 0,
+                ],
             )->id;
 
             $inventory = Inventory::query()->lockForUpdate()->findOrFail($inventoryId);

@@ -165,17 +165,19 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 2–6 and approved transfer decision
 
-- [ ] Implement one inventory balance per store and sellable variant/item.
-- [ ] Centralize all stock mutations in an inventory service/action layer.
-- [ ] Track on-hand, reserved, and available quantities consistently.
+- [x] Implement one inventory balance per store and sellable variant/item.
+- [x] Centralize implemented stock mutations in an inventory action layer.
+- [x] Track on-hand, reserved, and available quantities consistently.
 - [ ] Append movement records for opening stock, receiving, sale, reservation, release, return, damage, and adjustment.
-- [ ] Implement authorized stock adjustments with mandatory reason codes and notes.
-- [ ] Implement damaged-stock handling without deleting history.
-- [ ] Configure per-item/store reorder levels and low-stock alerts.
-- [ ] Build current-stock and movement-history screens with store/variant filters.
+- [x] Implement authorized stock adjustments with mandatory reason codes and notes.
+- [x] Implement damaged-stock handling without deleting history.
+- [x] Configure per-item/store reorder levels and low-stock indicators.
+- [x] Build current-stock and movement-history screens with store/variant filters.
 - [ ] If approved, implement requested, dispatched, received, rejected, and cancelled transfer states.
-- [ ] Use transactions and row locks/atomic updates to prevent negative or oversold stock.
+- [x] Use transactions and row locks for implemented opening-stock, adjustment, damage, and threshold workflows.
 - [ ] Test concurrent mutations, compensating movements, authorization, and store isolation.
+
+**Current status:** In progress. Current-stock visibility, low-stock indicators, corrections, damaged-stock handling, thresholds, and immutable history are implemented. Receiving, sales/reservations/returns, transfer decisions, and concurrency coverage remain dependent on their related modules.
 
 **Done when:** Every stock change is atomic, store-specific, explainable, and reproducible from its movement history.
 
