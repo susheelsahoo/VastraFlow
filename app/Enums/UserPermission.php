@@ -20,5 +20,7 @@ enum UserPermission: string
     case ViewReports = 'reports.view';
     case ExportReports = 'reports.export';
     case ManageUsers = 'users.manage';
+    case ViewCustomers = 'customers.view';
+    case ManageCustomers = 'customers.manage';
     case ManageSettings = 'settings.manage';
 }

@@ -28,6 +28,19 @@
             </article>
         </div>
 
+        @can('viewAny', App\Models\Customer::class)
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-card card h-100">
+                    <div class="card-body p-4">
+                        <div class="admin-module-icon mb-3" aria-hidden="true">CUS</div>
+                        <h2 class="h5 fw-bold">Customers</h2>
+                        <p class="text-admin-muted mb-3">Customer profiles, contact details, addresses, and access status.</p>
+                        <a href="{{ route('admin.customers.index') }}" class="btn btn-sm btn-admin-primary">Manage customers</a>
+                    </div>
+                </article>
+            </div>
+        @endcan
+
         @can('viewAny', App\Models\WebsiteSetting::class)
             <div class="col-12 col-md-6 col-xl-4">
                 <article class="admin-card card h-100">

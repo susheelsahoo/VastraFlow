@@ -45,7 +45,15 @@
                     Staff Users
                 </a>
             @endcan
-            <span class="nav-link disabled" aria-disabled="true">CRM Customers</span>
+            @can('viewAny', App\Models\Customer::class)
+                <a
+                    href="{{ route('admin.customers.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.customers.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.customers.')) aria-current="page" @endif
+                >
+                    CRM Customers
+                </a>
+            @endcan
             @can('viewAny', App\Models\Product::class)
                 <button
                     type="button"

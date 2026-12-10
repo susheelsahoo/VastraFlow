@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InventoryAdjustmentController;
 use App\Http\Controllers\Admin\InventoryController;
@@ -51,6 +52,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/catalogue', [ProductController::class, 'index'])->name('catalogue.index');
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
+        Route::resource('customers', CustomerController::class)->except('destroy');
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);

@@ -222,12 +222,16 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 - [ ] Implement customer registration, login, logout, password reset, and account status.
 - [ ] Support guest customer identity during checkout.
-- [ ] Implement customer profile and validated billing/shipping addresses.
-- [ ] Build authorized staff customer search and detail views.
+- [x] Implement administrator-managed customer profiles and validated billing/shipping addresses.
+- [ ] Implement customer self-service profile and address management.
+- [x] Build authorized staff customer search and detail views.
 - [ ] Restrict customer access to their own profile, addresses, and orders.
 - [ ] Define data retention/anonymization behavior without breaking transaction history.
-- [ ] Prevent sensitive customer fields from appearing in logs and unauthorized exports.
-- [ ] Test account security, address ownership, mass assignment, and data escaping.
+- [x] Exclude raw customer PII from customer-management audit payloads and keep customer exports unavailable.
+- [x] Test admin authorization, address ownership, mass assignment, and data escaping.
+- [ ] Test customer account security and self-service ownership after customer authentication is implemented.
+
+**Current status:** The Administrator-only CRM module supports customer search, detail, creation, editing, multiple validated addresses, active status, and privacy-safe auditing. Customer authentication, guest identity, order history, self-service ownership, exports, and retention/anonymization remain pending. Customer and stored-address deletion stays unavailable until the retention policy is approved.
 
 **Done when:** Registered and guest customers can be represented securely without exposing another customer's data.
 

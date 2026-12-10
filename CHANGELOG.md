@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Rerunnable catalogue demo seeder with design-matched categories, collections, products, trusted local images, variants, and audited opening inventory for both stores.
+- Administrator-only customer management with search/status filters, ULID public identifiers, validated customer profiles, multiple billing/shipping addresses, active-status control, privacy-safe audit records, retention-safe no-delete routing, and authorization/validation tests.
 - Dedicated POS staff login design with active-account authentication, cashier store-assignment enforcement, POS permission middleware, session-safe login/logout, audited access, and authenticated staff/store identity in the preview header.
 - Responsive, presentation-only Laravel POS preview with shared layout partials, barcode/search presentation, product filtering, browser-local basket interactions, payment-method presentation, and explicit non-persistence notices.
 - Laravel-rendered client-review storefront preview with responsive home, product-detail, cart, and checkout presentation pages based on the supplied Gurniwaz design; ordering, payment, and stock persistence remain intentionally disabled.
