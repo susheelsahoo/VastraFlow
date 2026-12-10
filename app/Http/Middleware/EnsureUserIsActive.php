@@ -21,7 +21,9 @@ class EnsureUserIsActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('admin.login')
+            $loginRoute = $request->routeIs('pos.*') ? 'pos.login' : 'admin.login';
+
+            return redirect()->route($loginRoute)
                 ->with('error', 'This staff account is disabled.');
         }
 

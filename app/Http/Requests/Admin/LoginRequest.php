@@ -43,7 +43,7 @@ class LoginRequest extends FormRequest
             'email' => $this->string('email')->toString(),
             'password' => $this->string('password')->toString(),
             'is_active' => true,
-            fn (Builder $query) => $query->whereNotNull('role'),
+            fn (Builder $query) => $this->constrainStaffQuery($query),
         ], $this->boolean('remember'));
 
         if (! $authenticated) {
@@ -55,7 +55,7 @@ class LoginRequest extends FormRequest
             );
 
             throw ValidationException::withMessages([
-                'email' => 'The provided credentials do not match an active staff account.',
+                'email' => $this->authenticationErrorMessage(),
             ]);
         }
 
@@ -72,6 +72,16 @@ class LoginRequest extends FormRequest
         $this->merge([
             'email' => Str::lower(trim($this->string('email')->toString())),
         ]);
+    }
+
+    protected function constrainStaffQuery(Builder $query): void
+    {
+        $query->whereNotNull('role');
+    }
+
+    protected function authenticationErrorMessage(): string
+    {
+        return 'The provided credentials do not match an active staff account.';
     }
 
     private function ensureIsNotRateLimited(): void

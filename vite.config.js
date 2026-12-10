@@ -11,6 +11,9 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/admin.css',
                 'resources/js/admin.js',
+                'resources/css/pos.css',
+                'resources/js/pos.js',
+                'resources/js/pos-auth.js',
             ],
             refresh: true,
             fonts: [

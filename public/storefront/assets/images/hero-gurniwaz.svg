@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 825" width="1200" height="825">
+
+  <defs>
+    <radialGradient id="boutiqueBg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#FCF9F4"/>
+      <stop offset="68%" stop-color="#F3ECE1"/>
+      <stop offset="100%" stop-color="#E7DDD0"/>
+    </radialGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1C1615" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#1C1615" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#1C1615" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldZari" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A87E31"/>
+      <stop offset="45%" stop-color="#E6C77A"/>
+      <stop offset="100%" stop-color="#9A7129"/>
+    </linearGradient>
+    <filter id="silkGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.03 0"/>
+    </filter>
+  </defs>
+
+
+  <defs>
+    <linearGradient id="sandWall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F0E6"/>
+      <stop offset="60%" stop-color="#EADFD0"/>
+      <stop offset="100%" stop-color="#DCCBB6"/>
+    </linearGradient>
+    <linearGradient id="maroonVelvet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8C2433"/>
+      <stop offset="50%" stop-color="#6B1824"/>
+      <stop offset="100%" stop-color="#4A0E17"/>
+    </linearGradient>
+    <linearGradient id="emeraldSilk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E4D3E"/>
+      <stop offset="55%" stop-color="#296351"/>
+      <stop offset="100%" stop-color="#16392E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="825" fill="url(#sandWall)"/>
+  <!-- Mughal-inspired Architectural Arch -->
+  <path d="M220,760 L220,300 Q220,115 600,85 Q980,115 980,300 L980,760 Z" fill="#FBF7F0" stroke="#D7C7B2" stroke-width="3"/>
+  <path d="M250,760 L250,310 Q250,145 600,115 Q950,145 950,310 L950,760 Z" fill="#F2E9DC"/>
+  <!-- Marble Plinth -->
+  <rect x="0" y="640" width="1200" height="185" fill="#E1D4C2"/>
+  <line x1="0" y1="640" x2="1200" y2="640" stroke="#F7F1E8" stroke-width="3"/>
+
+  <ellipse cx="600" cy="690" rx="220" ry="26" fill="url(#floorShadow)"/>
+  <ellipse cx="880" cy="672" rx="100" ry="18" fill="url(#floorShadow)"/>
+
+  <!-- Dressmaker Stand + Royal Velvet Anarkali -->
+  <g transform="translate(420, 150)">
+    <!-- Stand Pole & Base -->
+    <rect x="174" y="420" width="12" height="110" fill="url(#goldZari)"/>
+    <ellipse cx="180" cy="532" rx="58" ry="12" fill="#8C672A"/>
+    <!-- Neck & Shoulders -->
+    <rect x="166" y="26" width="28" height="36" rx="8" fill="#D5C4AD"/>
+    <ellipse cx="180" cy="22" rx="16" ry="8" fill="url(#goldZari)"/>
+    <!-- Sleeves -->
+    <path d="M118,86 L72,260 L108,270 L142,155 Z" fill="#5D141E"/>
+    <path d="M242,86 L288,260 L252,270 L218,155 Z" fill="#5D141E"/>
+    <!-- Bodice & Flared Skirt -->
+    <path d="M118,86 L160,64 L200,64 L242,86 L220,210 L140,210 Z" fill="url(#maroonVelvet)"/>
+    <path d="M140,210 L220,210 L315,505 Q180,535 45,505 Z" fill="url(#maroonVelvet)"/>
+    <!-- Zari Neckline & Hem Border -->
+    <path d="M158,68 L180,126 L202,68" fill="none" stroke="url(#goldZari)" stroke-width="5"/>
+    <path d="M52,482 Q180,512 308,482" fill="none" stroke="url(#goldZari)" stroke-width="10"/>
+    <path d="M58,466 Q180,496 302,466" fill="none" stroke="url(#goldZari)" stroke-width="3" stroke-dasharray="6 6"/>
+    <!-- Draped Organza Dupatta -->
+    <path d="M126,80 Q185,180 278,365 L322,348 Q228,150 156,74 Z" fill="#E8C688" opacity="0.58"/>
+  </g>
+
+  <!-- Folded Emerald Silk Suit Stack on Left -->
+  <g transform="translate(175, 535)">
+    <rect x="0" y="55" width="185" height="44" rx="8" fill="url(#emeraldSilk)"/>
+    <rect x="10" y="18" width="170" height="42" rx="8" fill="#D8B36D"/>
+    <rect x="18" y="-12" width="152" height="36" rx="8" fill="#8C2433"/>
+  </g>
+
+  <!-- Brass Lantern & Embroidered Potli on Right -->
+  <g transform="translate(815, 480)">
+    <!-- Potli Bag -->
+    <path d="M35,88 Q68,72 102,88 L114,175 Q68,195 22,175 Z" fill="#7A1F2B"/>
+    <path d="M44,86 Q68,54 92,86" fill="none" stroke="url(#goldZari)" stroke-width="4"/>
+    <rect x="42" y="102" width="52" height="4" fill="url(#goldZari)"/>
+    <circle cx="68" cy="140" r="14" fill="none" stroke="url(#goldZari)" stroke-width="2.5" stroke-dasharray="4 3"/>
+    <!-- Brass Lantern -->
+    <rect x="148" y="38" width="68" height="145" rx="8" fill="#FBF0D6" stroke="url(#goldZari)" stroke-width="5"/>
+    <polygon points="142,38 182,8 222,38" fill="url(#goldZari)"/>
+    <ellipse cx="182" cy="112" rx="18" ry="30" fill="#F5B951" opacity="0.65"/>
+  </g>
+
+  <rect width="1200" height="825" filter="url(#silkGrain)" pointer-events="none"/>
+</svg>
+

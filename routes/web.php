@@ -13,10 +13,22 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
+use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
+use App\Http\Controllers\Pos\PosPreviewController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::view('/', 'storefront.index')->name('storefront.home');
+Route::view('/storefront/index.html', 'storefront.index');
+Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
+Route::view('/storefront/checkout.html', 'storefront.checkout')->name('storefront.checkout');
+Route::prefix('pos')->name('pos.')->group(function (): void {
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/login', [PosAuthenticatedSessionController::class, 'create'])->name('login');
+        Route::post('/login', [PosAuthenticatedSessionController::class, 'store'])->name('login.store');
+    });
+
+    Route::middleware('auth')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::middleware(['auth', 'active', 'pos'])->get('/preview', PosPreviewController::class)->name('preview');
 });
 
 Route::prefix('admin')->name('admin.')->group(function (): void {

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+
+  <defs>
+    <radialGradient id="boutiqueBg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#FCF9F4"/>
+      <stop offset="68%" stop-color="#F3ECE1"/>
+      <stop offset="100%" stop-color="#E7DDD0"/>
+    </radialGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1C1615" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#1C1615" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#1C1615" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldZari" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A87E31"/>
+      <stop offset="45%" stop-color="#E6C77A"/>
+      <stop offset="100%" stop-color="#9A7129"/>
+    </linearGradient>
+    <filter id="silkGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.03 0"/>
+    </filter>
+  </defs>
+
+
+      <rect width="800" height="800" fill="url(#boutiqueBg)"/>
+      <ellipse cx="400" cy="665" rx="220" ry="28" fill="url(#floorShadow)"/>
+      <!-- Oak/Brass Hanger -->
+      <path d="M400,104 Q400,72 422,78 Q438,84 424,102 L400,126" fill="none" stroke="#B68B44" stroke-width="6" stroke-linecap="round"/>
+      <path d="M245,190 L400,126 L555,190" fill="none" stroke="#C49A45" stroke-width="14" stroke-linecap="round"/>
+      <!-- Sleeves -->
+      <path d="M285,180 L190,415 L248,432 L318,275 Z" fill="#2B4C65"/>
+      <path d="M515,180 L610,415 L552,432 L482,275 Z" fill="#2B4C65"/>
+      <!-- Bodice -->
+      <path d="M285,180 L355,152 L445,152 L515,180 L488,325 L312,325 Z" fill="#2B4C65"/>
+      <path d="M312,315 L488,315 L585,635 Q400,670 215,635 Z" fill="#2B4C65"/>
+      <!-- Zari Neckline Placket -->
+      <path d="M362,155 L400,235 L438,155" fill="none" stroke="#D9B467" stroke-width="6"/>
+      <rect x="386" y="198" width="28" height="92" rx="4" fill="none" stroke="#D9B467" stroke-width="3"/>
+      <!-- Hem Zari Border -->
+      <rect x="232" y="602" width="336" height="16" rx="4" fill="#D9B467" opacity="0.9"/>
+      <path d="M300,190 Q415,325 535,535 L580,515 Q465,300 342,175 Z" fill="#E8C688" opacity="0.72"/>
+      
+    
+  <rect width="800" height="800" filter="url(#silkGrain)" pointer-events="none"/>
+</svg>
+

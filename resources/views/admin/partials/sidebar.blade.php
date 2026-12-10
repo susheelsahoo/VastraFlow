@@ -115,7 +115,9 @@
                     </nav>
                 </div>
             @endcan
-            <span class="nav-link disabled" aria-disabled="true">Point of Sale</span>
+            @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
+                <a href="{{ route('pos.preview') }}" class="nav-link">Point of Sale Preview</a>
+            @endif
             <span class="nav-link disabled" aria-disabled="true">Online Orders</span>
 
             @can('viewAny', App\Models\WebsiteSetting::class)

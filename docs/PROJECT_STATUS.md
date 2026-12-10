@@ -30,7 +30,9 @@ The commercial proposal and supporting project documentation are recorded, and t
 ## In Progress
 
 - Client confirmation of business rules and integration/hardware choices
-- Initial storefront, administration, and POS interface design preparation
+- Client review of the Laravel-rendered storefront visual preview; catalogue, cart, checkout, payment, and order persistence remain future implementation work
+- Client review of the responsive Laravel POS visual preview; sale, payment, receipt, discount, tax, and inventory mutation logic remain future implementation work
+- Administration interface design preparation
 
 ## Module Completion Roadmap
 
@@ -260,6 +262,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Prevent double submission and duplicate sale finalization.
 - [ ] Test insufficient stock, payment mismatch, rollback, cross-store access, receipt totals, and concurrent final-unit sales.
 
+**Current status:** A presentation-only Laravel POS preview is available behind a dedicated, audited staff login for active Administrators and assigned Cashiers. It includes demo catalogue, barcode/search presentation, basket interactions, totals, and payment-method selection. It does not create sales, accept payments, print receipts, or change inventory and does not approve pending barcode, tax, discount, payment, or hardware rules.
+
 **Done when:** Each cashier can complete and receipt a sale only against the assigned store with consistent stock and totals.
 
 ### Module 13 — Responsive Online Storefront
@@ -274,6 +278,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Add accessible loading, empty, error, and out-of-stock states.
 - [ ] Add metadata, canonical URLs, and basic technical SEO appropriate to scope.
 - [ ] Test output escaping, responsive breakpoints, navigation, filters, and availability display.
+
+**Current status:** A presentation-only Laravel storefront preview is available for client review using demo catalogue and browser-local interactions. It is not connected to catalogue, inventory, customer, payment, or order records and does not approve any pending commerce rules.
 
 **Done when:** Customers can browse and select available products on approved mobile, tablet, and desktop layouts.
 

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680">
+
+  <defs>
+    <radialGradient id="boutiqueBg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#FCF9F4"/>
+      <stop offset="68%" stop-color="#F3ECE1"/>
+      <stop offset="100%" stop-color="#E7DDD0"/>
+    </radialGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1C1615" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#1C1615" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#1C1615" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldZari" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A87E31"/>
+      <stop offset="45%" stop-color="#E6C77A"/>
+      <stop offset="100%" stop-color="#9A7129"/>
+    </linearGradient>
+    <filter id="silkGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.03 0"/>
+    </filter>
+  </defs>
+
+
+  <rect width="900" height="680" fill="#EFE7DA"/>
+  <rect x="52" y="52" width="796" height="576" rx="22" fill="#FAF6EE" stroke="#DFD3C2" stroke-width="2"/>
+  <ellipse cx="320" cy="495" rx="165" ry="26" fill="url(#floorShadow)"/>
+  <ellipse cx="620" cy="470" rx="125" ry="22" fill="url(#floorShadow)"/>
+  <!-- Folded Bridal Velvet Suit -->
+  <rect x="145" y="185" width="350" height="295" rx="18" fill="#7A1F2B"/>
+  <rect x="165" y="205" width="310" height="255" rx="12" fill="none" stroke="url(#goldZari)" stroke-width="3" stroke-dasharray="7 5"/>
+  <rect x="145" y="390" width="350" height="32" fill="url(#goldZari)" opacity="0.85"/>
+  <!-- Draped Dupatta -->
+  <path d="M370,150 Q520,260 440,515 L560,515 Q635,260 485,150 Z" fill="#E3C48A" opacity="0.68"/>
+  <!-- Potli & Bangles -->
+  <path d="M585,265 Q640,245 695,265 L715,415 Q640,445 565,415 Z" fill="#1F4D3E"/>
+  <rect x="592" y="285" width="96" height="8" fill="url(#goldZari)"/>
+  <circle cx="640" cy="355" r="24" fill="none" stroke="url(#goldZari)" stroke-width="3"/>
+  <circle cx="630" cy="490" r="34" fill="none" stroke="url(#goldZari)" stroke-width="7"/>
+  <circle cx="676" cy="498" r="30" fill="none" stroke="#8C2433" stroke-width="6"/>
+
+  <rect width="900" height="680" filter="url(#silkGrain)" pointer-events="none"/>
+</svg>
+

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserCanUsePointOfSale;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
@@ -14,11 +15,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (): string => route('admin.login'));
-        $middleware->redirectUsersTo(fn (): string => route('admin.dashboard'));
+        $middleware->redirectGuestsTo(
+            fn (Request $request): string => $request->is('pos/*') ? route('pos.login') : route('admin.login'),
+        );
+        $middleware->redirectUsersTo(
+            fn (Request $request): string => $request->is('pos/*') ? route('pos.preview') : route('admin.dashboard'),
+        );
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active' => EnsureUserIsActive::class,
+            'pos' => EnsureUserCanUsePointOfSale::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

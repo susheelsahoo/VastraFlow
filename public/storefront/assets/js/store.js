@@ -1,0 +1,658 @@
+/* ==========================================================================
+   GURNIWAZ — Ethnic Couture & Designer Storefront State
+   ========================================================================== */
+
+const CATALOG = [
+  {
+    id: 'asmaira-velvet-suit',
+    name: 'Asmaira Velvet Embroidered Suit',
+    category: 'Stitched',
+    price: 3499,
+    compareAt: 4200,
+    badge: 'Bestseller',
+    badgeType: 'default',
+    rating: 4.9,
+    reviews: 194,
+    image: 'assets/images/gurniwaz-velvet-suit.svg',
+    swatches: [
+      { name: 'Royal Maroon', hex: '#7A1F2B' },
+      { name: 'Deep Emerald', hex: '#1F4D3E' },
+      { name: 'Midnight Plum', hex: '#4E2A4F' }
+    ],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    description: 'Plush micro-velvet stitched 3-piece kurta set accented with antique gold zari neckline embroidery and a sheer organza scalloped dupatta.',
+    materials: '9000-grade micro-silk velvet kurta & trousers with pure tissue-organza zari-bordered dupatta.',
+    dimensions: 'Kurta length 45" • Bottom 38" • Dupatta 2.4m • Dry clean only.',
+    shipping: 'Free shipping on prepaid orders across India. Dispatches within 24 hours from our Ludhiana & Delhi studio.'
+  },
+  {
+    id: 'noorani-phiran-potli',
+    name: 'Noorani Pakistani Phiran & Potli',
+    category: 'Pakistani Collection',
+    price: 3999,
+    compareAt: 4600,
+    badge: 'New Arrival',
+    badgeType: 'new',
+    rating: 4.9,
+    reviews: 128,
+    image: 'assets/images/gurniwaz-phiran-potli.svg',
+    swatches: [
+      { name: 'Emerald Zari', hex: '#1F4D3E' },
+      { name: 'Wine Velvet', hex: '#6B1824' }
+    ],
+    sizes: ['S', 'M', 'L', 'XL', 'Custom Fit'],
+    description: 'Relaxed Kashmiri-inspired Pakistani phiran silhouette with intricate resham and tilla work, paired with a complimentary matching embroidered potli bag.',
+    materials: 'Heavyweight viscose georgette with pure silk-cotton lining and hand-beaded potli pouch.',
+    dimensions: 'Relaxed festive drape • Kurta length 46" • Includes embroidered potli clutch.',
+    shipping: 'Complimentary prepaid express delivery + easy 7-day size exchange.'
+  },
+  {
+    id: 'meher-crepe-anarkali',
+    name: 'Meher Pure Crepe Anarkali',
+    category: 'Stitched',
+    price: 4499,
+    compareAt: null,
+    badge: 'Signature',
+    badgeType: 'default',
+    rating: 5.0,
+    reviews: 162,
+    image: 'assets/images/gurniwaz-anarkali.svg',
+    swatches: [
+      { name: 'Peacock Slate', hex: '#2B4C65' },
+      { name: 'Sindoor Maroon', hex: '#7A1F2B' },
+      { name: 'Champagne Gold', hex: '#C49A45' }
+    ],
+    sizes: ['XS', 'S', 'M', 'L', 'XL'],
+    description: 'Graceful 16-kali flared Anarkali tailored in fluid pure crepe silk, finished with antique gotta-patti hem detailing and an airy organza dupatta.',
+    materials: '100% pure viscose crepe with breathable mulmul lining and hand-finished zari lace.',
+    dimensions: 'Floor-skimming 52" flare • Model is 5\'6" wearing size S.',
+    shipping: 'Ready to ship in 24 hours with bespoke protective garment sleeve.'
+  },
+  {
+    id: 'aarina-kaftan-coord',
+    name: 'Aarina Woolen Kaftaan Co-ord Set',
+    category: 'Co-ord Sets',
+    price: 3299,
+    compareAt: 3750,
+    badge: 'Winter Edit',
+    badgeType: 'sale',
+    rating: 4.8,
+    reviews: 89,
+    image: 'assets/images/gurniwaz-kaftan-coord.svg',
+    swatches: [
+      { name: 'Rust Terracotta', hex: '#9E522B' },
+      { name: 'Charcoal Black', hex: '#262322' },
+      { name: 'Olive Moss', hex: '#4B5E4D' }
+    ],
+    sizes: ['S/M', 'L/XL', 'XXL'],
+    description: 'Effortless winter-luxe kaftan tunic paired with straight tailored trousers. Crafted in soft woven wool-blend jacquard with gold border trim.',
+    materials: 'Fine brushed pashmina-wool blend (warm, non-itch soft handfeel).',
+    dimensions: 'Free-flowing kaftan upper • Elasticated comfort-waist trousers (39").',
+    shipping: 'Free prepaid shipping across India & worldwide express DHL available.'
+  },
+  {
+    id: 'zoya-knitted-suit',
+    name: 'Zoya Knitted Winter Fabric Suit',
+    category: 'Unstitched Suits',
+    price: 4299,
+    compareAt: 4899,
+    badge: 'Save ₹600',
+    badgeType: 'sale',
+    rating: 4.9,
+    reviews: 141,
+    image: 'assets/images/gurniwaz-knitted-suit.svg',
+    swatches: [
+      { name: 'Mulberry Plum', hex: '#634257' },
+      { name: 'Warm Sand', hex: '#C9B396' }
+    ],
+    sizes: ['Unstitched 3-Piece (5m)'],
+    description: 'Premium unstitched 3-piece winter knitted jacquard suit fabric complete with woven zari border shawl and matching warm bottom fabric.',
+    materials: 'Heavyweight winter knitted wool-silk jacquard (Shirt 2.5m, Bottom 2.5m, Shawl 2.3m).',
+    dimensions: 'Generous unstitched yardage suitable for tailoring up to 4XL.',
+    shipping: 'Ships in Gurniwaz signature keepsake box within 24 hours.'
+  },
+  {
+    id: 'ruhani-cotton-chikankari',
+    name: 'Ruhani Cotton Chikankari Suit',
+    category: 'Unstitched Suits',
+    price: 2799,
+    compareAt: null,
+    badge: 'New Arrival',
+    badgeType: 'new',
+    rating: 4.9,
+    reviews: 218,
+    image: 'assets/images/gurniwaz-cotton-suit.svg',
+    swatches: [
+      { name: 'Sage Mist', hex: '#6E8574' },
+      { name: 'Ivory Cream', hex: '#EAE2D4' },
+      { name: 'Dusty Rose', hex: '#B98386' }
+    ],
+    sizes: ['Unstitched 3-Piece', 'Stitched (S–XL)'],
+    description: 'Breathable heritage Lucknowi-inspired floral chikankari on pure mulmul cotton with a featherlight Kota Doria embroidered dupatta.',
+    materials: '100% combed pure cotton kurta & salwar, hand-finished Kota Doria dupatta.',
+    dimensions: 'Kurta 2.5m • Bottom 2.5m • Dupatta 2.35m.',
+    shipping: 'Complimentary cotton storage pouch included.'
+  },
+  {
+    id: 'saira-velvet-dress',
+    name: 'Saira Velvet Dress with Handbag',
+    category: 'Stitched',
+    price: 3199,
+    compareAt: null,
+    badge: 'Party Edit',
+    badgeType: 'default',
+    rating: 4.8,
+    reviews: 74,
+    image: 'assets/images/gurniwaz-velvet-dress.svg',
+    swatches: [
+      { name: 'Aubergine Plum', hex: '#4E2A4F' },
+      { name: 'Crimson Wine', hex: '#7A1F2B' }
+    ],
+    sizes: ['XS', 'S', 'M', 'L', 'XL'],
+    description: 'Contemporary Indo-western belted velvet midi dress sculpted with a zari waist belt and accompanied by a matching structured velvet handbag.',
+    materials: 'Stretch silk-velvet shell, soft satin inner lining, brass-clasp structured mini handbag.',
+    dimensions: 'Dress length 46" • Bag 20 cm × 15 cm.',
+    shipping: 'Includes complimentary matching velvet evening handbag.'
+  },
+  {
+    id: 'hoor-bridal-organza',
+    name: 'Hoor Semi-Stitched Bridal Organza',
+    category: 'Unstitched Suits',
+    price: 4899,
+    compareAt: 5600,
+    badge: 'Trousseau',
+    badgeType: 'sale',
+    rating: 5.0,
+    reviews: 103,
+    image: 'assets/images/gurniwaz-organza-suit.svg',
+    swatches: [
+      { name: 'Sindoor Rust', hex: '#B85D43' },
+      { name: 'Rani Pink', hex: '#9E2A5B' }
+    ],
+    sizes: ['Semi-Stitched (Up to 46" Bust)'],
+    description: 'Opulent semi-stitched festive organza ensemble hand-embellished with scalloped gotta-patti, mirror accents, satin inner, and potli.',
+    materials: 'Pure silk-organza kurta, pure shantoon bottom & lining, scalloped embroidered dupatta.',
+    dimensions: 'Pre-embroidered bodice & flared panels ready for final custom tailoring.',
+    shipping: 'Priority insured courier delivery included.'
+  }
+];
+
+const CURRENCIES = {
+  INR: { symbol: '₹', rate: 1 },
+  USD: { symbol: '$', rate: 0.012 },
+  GBP: { symbol: '£', rate: 0.0095 },
+  AED: { symbol: 'AED ', rate: 0.044 }
+};
+
+const FREE_SHIPPING_THRESHOLD = 2999;
+
+const StoreState = {
+  cart: JSON.parse(localStorage.getItem('gurniwaz_cart') || '[]'),
+  wishlist: JSON.parse(localStorage.getItem('gurniwaz_wishlist') || '[]'),
+  currency: localStorage.getItem('gurniwaz_currency') || 'INR',
+  promo: localStorage.getItem('gurniwaz_promo') || '',
+  activeCategory: 'All',
+  sortBy: 'featured',
+  searchQuery: ''
+};
+
+function saveState() {
+  localStorage.setItem('gurniwaz_cart', JSON.stringify(StoreState.cart));
+  localStorage.setItem('gurniwaz_wishlist', JSON.stringify(StoreState.wishlist));
+  localStorage.setItem('gurniwaz_currency', StoreState.currency);
+  localStorage.setItem('gurniwaz_promo', StoreState.promo);
+}
+
+function formatPrice(inrAmount) {
+  const cfg = CURRENCIES[StoreState.currency] || CURRENCIES.INR;
+  const converted = Math.round(inrAmount * cfg.rate);
+  const locale = StoreState.currency === 'INR' ? 'en-IN' : 'en-US';
+  return `${cfg.symbol}${converted.toLocaleString(locale)}`;
+}
+
+function showToast(message) {
+  let toast = document.getElementById('toastNotification');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toastNotification';
+    toast.className = 'toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2600);
+}
+
+function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
+  const prod = CATALOG.find(p => p.id === productId);
+  if (!prod) return;
+  const chosenVariant = variantText || `${prod.swatches[0].name} • ${prod.sizes[0]}`;
+  const existing = StoreState.cart.find(item => item.id === productId && item.variant === chosenVariant);
+  if (existing) {
+    existing.qty += qty;
+  } else {
+    StoreState.cart.push({
+      id: prod.id,
+      name: prod.name,
+      price: prod.price,
+      image: prod.image,
+      variant: chosenVariant,
+      qty
+    });
+  }
+  saveState();
+  updateBadges();
+  renderCartDrawer();
+  showToast(`Added "${prod.name}" to your bag`);
+  if (openDrawer) openCartDrawer();
+}
+
+function updateCartQty(index, delta) {
+  if (!StoreState.cart[index]) return;
+  StoreState.cart[index].qty += delta;
+  if (StoreState.cart[index].qty <= 0) {
+    StoreState.cart.splice(index, 1);
+  }
+  saveState();
+  updateBadges();
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+}
+
+function removeFromCart(index) {
+  StoreState.cart.splice(index, 1);
+  saveState();
+  updateBadges();
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+}
+
+function toggleWishlist(productId) {
+  const idx = StoreState.wishlist.indexOf(productId);
+  const prod = CATALOG.find(p => p.id === productId);
+  if (idx >= 0) {
+    StoreState.wishlist.splice(idx, 1);
+    showToast(`Removed "${prod?.name || 'article'}" from saved`);
+  } else {
+    StoreState.wishlist.push(productId);
+    showToast(`Saved "${prod?.name || 'article'}" to wishlist`);
+  }
+  saveState();
+  updateBadges();
+  if (document.getElementById('productsGrid')) renderCatalog();
+}
+
+function getCartTotals() {
+  const subtotal = StoreState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const code = StoreState.promo.toUpperCase();
+  const discount = (code === 'GURNIWAZ10' || code === 'WELCOME10') ? Math.round(subtotal * 0.1) : 0;
+  const afterDiscount = Math.max(0, subtotal - discount);
+  const shipping = afterDiscount === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : 149;
+  return { subtotal, discount, shipping, total: afterDiscount + shipping };
+}
+
+function updateBadges() {
+  const totalQty = StoreState.cart.reduce((s, i) => s + i.qty, 0);
+  document.querySelectorAll('[data-cart-count]').forEach(el => {
+    el.textContent = totalQty;
+  });
+  const wishCount = StoreState.wishlist.length;
+  document.querySelectorAll('[data-wishlist-count]').forEach(el => {
+    el.textContent = wishCount;
+    el.classList.toggle('empty', wishCount === 0);
+  });
+}
+
+function openCartDrawer() {
+  document.getElementById('cartDrawerBackdrop')?.classList.add('open');
+  document.getElementById('cartDrawer')?.classList.add('open');
+}
+
+function closeCartDrawer() {
+  document.getElementById('cartDrawerBackdrop')?.classList.remove('open');
+  document.getElementById('cartDrawer')?.classList.remove('open');
+}
+
+function renderCartDrawer() {
+  const body = document.getElementById('cartDrawerBody');
+  const footer = document.getElementById('cartDrawerFooter');
+  const meterText = document.getElementById('shippingMeterText');
+  const meterFill = document.getElementById('shippingBarFill');
+  if (!body || !footer) return;
+
+  const { subtotal, discount, shipping, total } = getCartTotals();
+
+  if (meterText && meterFill) {
+    if (subtotal >= FREE_SHIPPING_THRESHOLD) {
+      meterText.innerHTML = '<strong>Free Prepaid Express Shipping</strong> unlocked!';
+      meterFill.style.width = '100%';
+    } else {
+      const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+      const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+      meterText.innerHTML = `Add <strong>${formatPrice(remaining)}</strong> more for free prepaid express shipping`;
+      meterFill.style.width = `${pct}%`;
+    }
+  }
+
+  if (StoreState.cart.length === 0) {
+    body.innerHTML = `
+      <div class="cart-empty">
+        <h4>Your bag is empty</h4>
+        <p>Explore our stitched velvet suits, Pakistani phirans, Anarkalis, and unstitched festive ensembles.</p>
+      </div>
+    `;
+    footer.style.display = 'none';
+    return;
+  }
+
+  footer.style.display = 'block';
+  body.innerHTML = StoreState.cart.map((item, idx) => `
+    <div class="cart-item">
+      <img src="${item.image}" alt="${item.name}">
+      <div class="cart-item-details">
+        <div>
+          <div class="cart-item-top">
+            <a href="product.html?id=${item.id}" class="cart-item-title">${item.name}</a>
+            <button class="cart-item-remove" onclick="removeFromCart(${idx})">Remove</button>
+          </div>
+          <div class="cart-item-variant">${item.variant}</div>
+        </div>
+        <div class="cart-item-bottom">
+          <div class="qty-stepper">
+            <button aria-label="Decrease quantity" onclick="updateCartQty(${idx}, -1)">−</button>
+            <span>${item.qty}</span>
+            <button aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)">+</button>
+          </div>
+          <strong>${formatPrice(item.price * item.qty)}</strong>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('drawerSubtotal').textContent = formatPrice(subtotal);
+  const discRow = document.getElementById('drawerDiscountRow');
+  if (discount > 0 && discRow) {
+    discRow.style.display = 'flex';
+    document.getElementById('drawerDiscount').textContent = `−${formatPrice(discount)}`;
+  } else if (discRow) {
+    discRow.style.display = 'none';
+  }
+  document.getElementById('drawerShipping').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
+  document.getElementById('drawerTotal').textContent = formatPrice(total);
+}
+
+function applyPromoCode(inputId = 'promoInput') {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const code = input.value.trim().toUpperCase();
+  if (code === 'GURNIWAZ10' || code === 'WELCOME10') {
+    StoreState.promo = code;
+    saveState();
+    renderCartDrawer();
+    if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+    showToast(`Promo code ${code} applied (10% off)`);
+  } else if (!code) {
+    StoreState.promo = '';
+    saveState();
+    renderCartDrawer();
+  } else {
+    showToast('Try code GURNIWAZ10 for 10% off');
+  }
+}
+
+/* ==========================================================================
+   Storefront Catalog & Quick View (index.html)
+   ========================================================================== */
+function getFilteredProducts() {
+  let list = CATALOG.filter(p => {
+    const matchCat = StoreState.activeCategory === 'All' || p.category === StoreState.activeCategory;
+    const q = StoreState.searchQuery.toLowerCase();
+    const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+
+  if (StoreState.sortBy === 'price-asc') {
+    list = [...list].sort((a, b) => a.price - b.price);
+  } else if (StoreState.sortBy === 'price-desc') {
+    list = [...list].sort((a, b) => b.price - a.price);
+  } else if (StoreState.sortBy === 'rating') {
+    list = [...list].sort((a, b) => b.reviews - a.reviews);
+  }
+  return list;
+}
+
+function renderCatalog() {
+  const grid = document.getElementById('productsGrid');
+  if (!grid) return;
+
+  const items = getFilteredProducts();
+  if (items.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align:center; padding: 48px 16px; color: var(--ink-muted);">
+        <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--ink-primary); margin-bottom: 8px;">No matching ensembles found</h3>
+        <p>Try clearing your search or switching back to All Collections.</p>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = items.map(prod => {
+    const saved = StoreState.wishlist.includes(prod.id);
+    const badgeClass = prod.badgeType === 'sale' ? 'sale' : prod.badgeType === 'new' ? 'new' : '';
+    return `
+      <article class="product-card" data-id="${prod.id}">
+        <div class="product-media">
+          ${prod.badge ? `<span class="product-badge ${badgeClass}">${prod.badge}</span>` : ''}
+          <button class="wishlist-btn ${saved ? 'saved' : ''}" aria-label="Save ${prod.name}" onclick="toggleWishlist('${prod.id}')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <a href="product.html?id=${prod.id}">
+            <img src="${prod.image}" alt="${prod.name}" loading="lazy">
+          </a>
+          <div class="product-hover-actions">
+            <button class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>
+            <button class="quick-view-btn" onclick="openQuickView('${prod.id}')">Quick View</button>
+          </div>
+        </div>
+        <div class="product-meta">
+          <span>${prod.category}</span>
+          <span class="product-rating">★ ${prod.rating} (${prod.reviews})</span>
+        </div>
+        <a href="product.html?id=${prod.id}" class="product-title">${prod.name}</a>
+        <div class="product-bottom-row">
+          <div class="product-price">
+            <span>${formatPrice(prod.price)}</span>
+            ${prod.compareAt ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}
+          </div>
+          <div class="swatch-row" aria-label="Color options">
+            ${prod.swatches.map((sw, i) => `
+              <button type="button" class="swatch-dot ${i === 0 ? 'active' : ''}" title="${sw.name}" style="background-color:${sw.hex}" onclick="selectCardSwatch(this)"></button>
+            `).join('')}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function selectCardSwatch(btn) {
+  const row = btn.closest('.swatch-row');
+  if (!row) return;
+  row.querySelectorAll('.swatch-dot').forEach(dot => dot.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setCategoryFilter(cat) {
+  StoreState.activeCategory = cat;
+  document.querySelectorAll('.filter-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.category === cat);
+  });
+  renderCatalog();
+}
+
+function openQuickView(productId) {
+  const prod = CATALOG.find(p => p.id === productId);
+  const modal = document.getElementById('quickViewModal');
+  if (!prod || !modal) return;
+
+  let selectedSwatch = prod.swatches[0].name;
+  let selectedSize = prod.sizes[0];
+  let qty = 1;
+
+  document.getElementById('qvImage').src = prod.image;
+  document.getElementById('qvImage').alt = prod.name;
+  document.getElementById('qvCategory').textContent = prod.category;
+  document.getElementById('qvTitle').textContent = prod.name;
+  document.getElementById('qvPrice').innerHTML = `${formatPrice(prod.price)} ${prod.compareAt ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}`;
+  document.getElementById('qvDesc').textContent = prod.description;
+  document.getElementById('qvFullLink').href = `product.html?id=${prod.id}`;
+
+  const swatchWrap = document.getElementById('qvSwatches');
+  swatchWrap.innerHTML = prod.swatches.map((s, i) => `
+    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${s.name}</button>
+  `).join('');
+  swatchWrap.querySelectorAll('button').forEach((b, i) => {
+    b.onclick = () => {
+      swatchWrap.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      selectedSwatch = prod.swatches[i].name;
+    };
+  });
+
+  const sizeWrap = document.getElementById('qvSizes');
+  sizeWrap.innerHTML = prod.sizes.map((sz, i) => `
+    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${sz}</button>
+  `).join('');
+  sizeWrap.querySelectorAll('button').forEach((b, i) => {
+    b.onclick = () => {
+      sizeWrap.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      selectedSize = prod.sizes[i];
+    };
+  });
+
+  const addBtn = document.getElementById('qvAddBtn');
+  addBtn.onclick = () => {
+    addToCart(prod.id, `${selectedSwatch} • ${selectedSize}`, qty, true);
+    closeQuickView();
+  };
+
+  modal.classList.add('open');
+}
+
+function closeQuickView() {
+  document.getElementById('quickViewModal')?.classList.remove('open');
+}
+
+function addTrousseauBundle() {
+  addToCart('asmaira-velvet-suit', 'Royal Maroon • M', 1, false);
+  addToCart('noorani-phiran-potli', 'Emerald Zari • M', 1, false);
+  addToCart('hoor-bridal-organza', 'Sindoor Rust • Semi-Stitched (Up to 46" Bust)', 1, true);
+  showToast('Added Festive Trousseau 3-Piece Edit to bag!');
+}
+
+/* ==========================================================================
+   Shared Page Initialization
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  updateBadges();
+  renderCartDrawer();
+
+  // Sticky Header Scroll Elevation
+  const header = document.querySelector('.site-header');
+  window.addEventListener('scroll', () => {
+    if (header) header.classList.toggle('scrolled', window.scrollY > 12);
+  });
+
+  // Mobile Nav Toggle & Auto-Close
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  const navLinks = document.getElementById('mainNavLinks');
+  const MENU_OPEN_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const MENU_CLOSED_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+
+  function setMobileMenu(isOpen) {
+    if (!navLinks || !mobileBtn) return;
+    navLinks.classList.toggle('mobile-open', isOpen);
+    mobileBtn.setAttribute('aria-expanded', String(isOpen));
+    mobileBtn.innerHTML = isOpen ? MENU_OPEN_ICON : MENU_CLOSED_ICON;
+  }
+
+  mobileBtn?.addEventListener('click', e => {
+    e.stopPropagation();
+    const isOpen = !navLinks?.classList.contains('mobile-open');
+    setMobileMenu(isOpen);
+  });
+
+  navLinks?.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => setMobileMenu(false));
+  });
+
+  document.addEventListener('click', e => {
+    if (navLinks?.classList.contains('mobile-open') && header && !header.contains(e.target)) {
+      setMobileMenu(false);
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      setMobileMenu(false);
+      closeCartDrawer();
+      closeQuickView();
+    }
+  });
+
+  // Search Toggle
+  const searchBtn = document.getElementById('searchToggleBtn');
+  const searchPanel = document.getElementById('searchBarPanel');
+  const searchInput = document.getElementById('catalogSearchInput');
+  searchBtn?.addEventListener('click', () => {
+    searchPanel?.classList.toggle('open');
+    if (searchPanel?.classList.contains('open')) searchInput?.focus();
+  });
+  searchInput?.addEventListener('input', e => {
+    StoreState.searchQuery = e.target.value;
+    renderCatalog();
+    document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Currency Switcher
+  const currSelect = document.getElementById('currencySelect');
+  if (currSelect) {
+    currSelect.value = StoreState.currency;
+    currSelect.addEventListener('change', e => {
+      StoreState.currency = e.target.value;
+      saveState();
+      renderCatalog();
+      renderCartDrawer();
+      if (typeof hydrateProductPage === 'function') hydrateProductPage();
+      if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+      showToast(`Currency switched to ${StoreState.currency}`);
+    });
+  }
+
+  // Sort Select
+  document.getElementById('catalogSort')?.addEventListener('change', e => {
+    StoreState.sortBy = e.target.value;
+    renderCatalog();
+  });
+
+  // Newsletter Form
+  document.getElementById('newsletterForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const emailInput = document.getElementById('newsletterEmail');
+    const feedback = document.getElementById('newsletterFeedback');
+    if (emailInput && feedback) {
+      feedback.textContent = `Welcome to Gurniwaz — your 10% privilege code GURNIWAZ10 has been sent to ${emailInput.value}.`;
+      emailInput.value = '';
+    }
+  });
+
+  // Render home catalog if present
+  if (document.getElementById('productsGrid')) {
+    renderCatalog();
+  }
+});
+

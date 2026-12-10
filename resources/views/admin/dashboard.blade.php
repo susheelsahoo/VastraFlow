@@ -77,7 +77,14 @@
                     <div class="admin-module-icon mb-3" aria-hidden="true">POS</div>
                     <h2 class="h5 fw-bold">Point of Sale</h2>
                     <p class="text-admin-muted mb-3">Barcode sales, cashier sessions, discounts, payments, and receipts.</p>
-                    <span class="badge text-bg-secondary">Planned</span>
+                    @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="{{ route('pos.preview') }}" class="btn btn-sm btn-admin-primary">Open preview</a>
+                            <span class="badge text-bg-warning">Client preview</span>
+                        </div>
+                    @else
+                        <span class="badge text-bg-secondary">Restricted</span>
+                    @endif
                 </div>
             </article>
         </div>
