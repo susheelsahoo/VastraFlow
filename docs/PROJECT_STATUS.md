@@ -2,13 +2,13 @@
 
 **Status:** Pre-development foundation complete; requirements decisions and client access pending
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-11
 
 **Delivery clock:** Not started; the 45-calendar-day estimate begins after requirements and project access are confirmed
 
 ## Summary
 
-The commercial proposal and supporting project documentation are recorded, and the Laravel application foundation is operational. Staff identity/access, the catalogue foundation, size/colour inventory balances, and the approved website-settings foundation are implemented; barcode, purchasing, POS, storefront, integrations, reporting, and production deployment remain incomplete or blocked by documented decisions.
+The commercial proposal and supporting project documentation are recorded, and the Laravel application foundation is operational. Staff identity/access, the catalogue foundation, size/colour inventory balances, variant-level SKU/barcode identity, and the approved website-settings foundation are implemented; barcode labels/hardware validation, purchasing, transactional POS, integrations, reporting, and production deployment remain incomplete or blocked by documented decisions.
 
 ## Completed
 
@@ -64,7 +64,7 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 **Status:** In progress and blocked by client decisions
 
-- [ ] Approve whether barcodes identify variants or individual physical items.
+- [x] Approve variant-level barcode identity for every sellable size/colour combination (approved 2026-12-11).
 - [ ] Approve product options, valid size/colour/design combinations, and stitched/unstitched rules.
 - [ ] Approve online-order fulfilment store selection and split-fulfilment policy.
 - [ ] Decide whether inter-store transfers are included in release one.
@@ -118,12 +118,12 @@ The remaining cross-store endpoint matrix stays open until inventory, sales, ret
 
 **Depends on:** Modules 2–3
 
-**Status:** In progress; approved non-secret settings are implemented, while tax, order, provider, label, and receipt-format decisions remain blocked.
+**Status:** In progress; approved non-secret settings and order stock lifecycle defaults are implemented, while GST rate/breakup, fulfilment allocation, provider, label, and receipt-format decisions remain blocked.
 
 - [x] Seed and protect exactly two physical store records.
 - [x] Build the responsive administration layout, navigation, dashboard shell, and authorization-aware menus.
 - [x] Manage business profile and store contact/receipt information.
-- [ ] Add settings for currency, timezone/display, taxes, low-stock defaults, and order behavior.
+- [x] Add settings for India/INR display, GST-inclusive product prices, low-stock default 5, and Pending → reserve → fulfil/cancel order stock behavior.
 - [x] Add protected configuration placeholders for payment, shipping, mail, labels, and receipts.
 - [x] Validate and audit sensitive setting changes.
 - [x] Test Administrator access and Inventory Manager/Cashier restrictions.
@@ -134,13 +134,13 @@ The remaining cross-store endpoint matrix stays open until inventory, sales, ret
 
 **Depends on:** Modules 1–4
 
-Size and colour combinations with per-store quantities were approved on 2026-12-06. Additional design options and barcode identity remain unresolved.
+Size and colour combinations with per-store quantities were approved on 2026-12-06. Variant-level barcode identity was approved on 2026-12-11. Additional design options remain unresolved.
 
 - [ ] Implement category management with ordering and active status.
 - [ ] Implement collection management, including new-arrival merchandising.
 - [ ] Implement product management with name, description, price, stitched/unstitched classification, and publication state.
 - [ ] Implement approved size, colour, design, and variant combinations.
-- [ ] Generate or validate globally unique SKUs.
+- [x] Require and validate globally unique variant SKUs and barcodes.
 - [ ] Upload, validate, order, replace, and remove product images safely.
 - [ ] Implement catalogue search, filtering, pagination, and admin bulk-status actions.
 - [ ] Prevent deletion that would break historical sale/order references.
@@ -204,10 +204,11 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 1, 5, and 7
 
-- [ ] Implement the approved variant-level or item-level barcode model.
-- [ ] Enforce barcode uniqueness in validation and the database.
+- [x] Implement the approved variant-level barcode model.
+- [x] Enforce SKU and barcode uniqueness in validation and the database.
 - [ ] Generate barcodes in the approved symbology and format.
-- [ ] Support barcode search and manual entry.
+- [x] Support barcode/SKU search and manual entry in catalogue administration.
+- [ ] Support barcode scan/manual lookup in the transactional POS.
 - [ ] Design label templates for approved paper/label dimensions.
 - [ ] Support single and batch label printing.
 - [ ] Include required product, variant, SKU, barcode, and price information on labels.
@@ -439,7 +440,6 @@ Every module must satisfy all applicable items before being marked complete:
 
 | Decision | Required before |
 |---|---|
-| Barcode identifies a variant or individual physical item | Final variant/inventory schema, import, labels, POS |
 | Additional design options and permitted combinations | Catalogue schema, UI, import |
 | Online fulfilment store and possible split allocation | Reservations, checkout, orders, returns |
 | Whether inter-store transfers are in release one | Transfer tables, permissions, workflow |

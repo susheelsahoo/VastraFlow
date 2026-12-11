@@ -1,8 +1,8 @@
-# CMR Clothing Inventory and E-commerce System
+# Gurniwaz Boutique Inventory and E-commerce System
 
 A web application for managing ladies' clothing inventory and sales across two physical stores and an online storefront. The system will provide product and variant management, barcode-based POS sales, store-specific inventory, online ordering, returns, discounts, customer records, and reporting.
 
-VastraFlow is being delivered for CMR Clothing as a responsive web application for mobile, tablet, and desktop. The two stores share one application while retaining separate stock, cashier access, sales, and reporting. Online orders use the same inventory records under a fulfilment and reservation policy that must be approved before implementation.
+Gurniwaz Boutique is being delivered for CMR Clothing as a responsive web application for mobile, tablet, and desktop. The two stores share one application while retaining separate stock, cashier access, sales, and reporting. Online orders use the same inventory records under a fulfilment and reservation policy that must be approved before implementation.
 
 ## Technology
 
@@ -51,7 +51,7 @@ The original commercial scope is recorded in [CMR_Clothing_Inventory_Ecommerce_P
 
 ## Decisions Required Before Feature Development
 
-- Barcode per product variant or per physical item
+- Barcode identity is approved at product-variant level.
 - Product options and permitted variant combinations
 - Online-order fulfilment and stock reservation rules
 - Whether first-release inter-store transfers are required
@@ -68,7 +68,7 @@ The original commercial scope is recorded in [CMR_Clothing_Inventory_Ecommerce_P
 - MySQL
 - Node.js and npm
 
-Create an empty MySQL database named `vastra_flow`, then run:
+Create an empty MySQL database named `gurniwaz_boutique`, then run:
 
 ```bash
 composer install
@@ -103,4 +103,4 @@ Laravel Boost is installed for AI-assisted development. Its project configuratio
 
 Read [AGENTS.md](AGENTS.md) before making changes. Update the relevant documentation and changelog whenever behavior or project scope changes.
 
-# VastraFlow
+# Gurniwaz Boutique

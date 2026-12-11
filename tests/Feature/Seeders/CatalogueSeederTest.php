@@ -36,6 +36,8 @@ class CatalogueSeederTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 24);
         $this->assertSame(ProductStatus::Published, $product->status);
         $this->assertSame('Stitched Suits & Anarkalis', $product->category->name);
+        $this->assertSame('GNB-AS-L-MR', $product->variants->first()->sku);
+        $this->assertSame('8901000000002', $product->variants->first()->barcode);
         $this->assertSame(3, $product->collections->count());
         $this->assertSame(2, $product->variants->count());
         $this->assertSame(4, $product->variants->sum(fn ($variant): int => $variant->inventories->count()));

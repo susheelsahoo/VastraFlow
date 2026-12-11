@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build VastraFlow, a responsive Laravel and MySQL system for CMR Clothing to manage ladies' clothing inventory and sales across exactly two physical stores and one online storefront.
+Build Gurniwaz Boutique, a responsive Laravel and MySQL system for CMR Clothing to manage ladies' clothing inventory and sales across exactly two physical stores and one online storefront.
 
 The system must provide a common catalogue and shared inventory model while preserving store-specific stock, cashier access, sales, returns, and reporting. The storefront may use [design.machine1](https://designmachine.in/) as a visual reference for collections, new arrivals, category browsing, product pages, and the cart, but must use original branding, content, design, and code.
 
@@ -43,7 +43,7 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 
 ### SKU, Barcode, and Labels
 
-- Assign a globally unique SKU and barcode to every sellable variant, unless the client approves per-physical-item barcoding.
+- Use variant-level barcode identity, approved on 2026-12-11: every sellable size/colour variant has one globally unique SKU and barcode shared by all physical units of that variant.
 - Enforce SKU and barcode uniqueness at both application and database levels.
 - Generate and print barcode labels in a format compatible with approved label hardware.
 - Find a sellable item by scanning or manually entering its barcode.
@@ -141,7 +141,6 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 
 | Decision | Affected areas |
 |---|---|
-| Barcode per variant or per physical item | Variants, inventory schema, labels, receiving, POS, returns, import |
 | Additional design options and permitted combinations beyond approved size/colour variants | Catalogue, variants, import, storefront, barcodes |
 | Online fulfilment-store selection and split fulfilment | Availability, reservations, orders, reporting, returns |
 | Whether first-release inter-store transfers are required | Inventory schema, permissions, movement workflow, testing |
@@ -151,3 +150,5 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 | Initial import template and source-data condition | Validation, mapping, deduplication, opening balances |
 
 These items are unresolved proposal assumptions, not implementation defaults. Record approval before finalizing the affected schema or workflow.
+
+Approved on 2026-12-11: product prices are displayed as GST-inclusive; the specific GST rate, invoice breakup, HSN treatment, and rounding rules remain unresolved. New online orders start as Pending, reserve stock when placed, deduct the reservation from on-hand stock on fulfilment, and release it on cancellation. Fulfilment-store selection, split fulfilment, reservation expiry, payment failure, and post-fulfilment cancellation rules remain unresolved.

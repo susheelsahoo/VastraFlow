@@ -3,7 +3,11 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="{{ route('storefront.home') }}" class="brand-logo" style="color: var(--ink-inverse);">
-                    Gurniwaz<span class="brand-dot"></span>
+                    @if ($websiteBrandLogoUrl)
+                        <img src="{{ $websiteBrandLogoUrl }}" alt="{{ $websiteBrandName }} logo" class="brand-logo-image brand-logo-image-footer">
+                    @else
+                        {{ $websiteBrandName }}<span class="brand-dot"></span>
+                    @endif
                 </a>
                 <p>Handcrafted Indian ethnic wear, royal velvet suits, Pakistani phirans, and unstitched heirloom fabrics. Ships across India &amp; worldwide.</p>
             </div>
@@ -40,13 +44,7 @@
         <div class="footer-bottom">
             <span>© 2026 Gurniwaz Couture (gurniwaz.in). Client Preview Storefront.</span>
             <div style="display:flex; align-items:center; gap: 12px;">
-                <label for="currencySelect" style="opacity:0.75;">Country/Currency:</label>
-                <select id="currencySelect" class="currency-select">
-                    <option value="INR">India (INR ₹)</option>
-                    <option value="USD">United States (USD $)</option>
-                    <option value="GBP">United Kingdom (GBP £)</option>
-                    <option value="AED">UAE (AED)</option>
-                </select>
+                <span style="opacity: 0.75;">India · INR ₹</span>
             </div>
         </div>
     </div>

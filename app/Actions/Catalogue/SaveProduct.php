@@ -129,6 +129,8 @@ class SaveProduct
             'image_paths' => $product->images->pluck('path')->all(),
             'variants' => $product->variants->map(fn (ProductVariant $variant): array => [
                 'id' => $variant->id,
+                'sku' => $variant->sku,
+                'barcode' => $variant->barcode,
                 'size' => $variant->size,
                 'colour' => $variant->colour,
                 'quantities' => $variant->inventories->pluck('quantity_on_hand', 'store_id')->all(),
@@ -149,6 +151,8 @@ class SaveProduct
             $isNew = empty($variantAttributes['id']);
             $variant = $isNew
                 ? $product->variants()->create([
+                    'sku' => $variantAttributes['sku'],
+                    'barcode' => $variantAttributes['barcode'],
                     'size' => $variantAttributes['size'],
                     'colour' => $variantAttributes['colour'],
                     'is_active' => true,
@@ -156,7 +160,7 @@ class SaveProduct
                 : $product->variants()->findOrFail((int) $variantAttributes['id']);
 
             if (! $isNew) {
-                $variant->update(Arr::only($variantAttributes, ['size', 'colour']));
+                $variant->update(Arr::only($variantAttributes, ['sku', 'barcode', 'size', 'colour']));
             }
 
             foreach ($variantAttributes['quantities'] as $storeId => $quantity) {

@@ -24,7 +24,7 @@ class PosPreviewTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('pos.index');
-        $response->assertSee('VastraFlow POS');
+        $response->assertSee('Gurniwaz Boutique POS');
         $response->assertSee('Preview Administrator');
         $response->assertSee('All stores');
         $response->assertSee('Client preview');

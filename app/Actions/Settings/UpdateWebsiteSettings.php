@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use LogicException;
+use RuntimeException;
+use Throwable;
 
 class UpdateWebsiteSettings
 {
@@ -21,33 +24,71 @@ class UpdateWebsiteSettings
         User $actor,
         Request $request,
     ): WebsiteSetting {
-        return DB::transaction(function () use ($websiteSetting, $attributes, $actor, $request): WebsiteSetting {
-            $stores = $this->protectedStores();
-            $oldValues = $this->auditValues($websiteSetting, $stores);
+        $storedLogoPath = null;
+        if ($request->hasFile('logo')) {
+            $storedLogoPath = $request->file('logo')?->store('website', 'public');
+            if (! is_string($storedLogoPath)) {
+                throw new RuntimeException('The website logo could not be stored.');
+            }
+        }
+        $oldLogoPath = $websiteSetting->logo_path;
+        $removeLogo = (bool) ($attributes['remove_logo'] ?? false);
 
-            $websiteSetting->update(Arr::except($attributes, ['stores']));
-            foreach ($attributes['stores'] as $storeAttributes) {
-                $store = $stores->firstWhere('id', (int) $storeAttributes['id']);
-                if (! $store instanceof Store) {
-                    throw new LogicException('A protected store is missing from the settings update.');
+        try {
+            $websiteSetting = DB::transaction(function () use (
+                $websiteSetting,
+                $attributes,
+                $actor,
+                $request,
+                $storedLogoPath,
+                $removeLogo,
+            ): WebsiteSetting {
+                $stores = $this->protectedStores();
+                $oldValues = $this->auditValues($websiteSetting, $stores);
+
+                $websiteAttributes = Arr::except($attributes, ['stores', 'logo', 'remove_logo']);
+                if ($storedLogoPath !== null) {
+                    $websiteAttributes['logo_path'] = $storedLogoPath;
+                } elseif ($removeLogo) {
+                    $websiteAttributes['logo_path'] = null;
                 }
 
-                $store->update(Arr::except($storeAttributes, ['id']));
+                $websiteSetting->update($websiteAttributes);
+                foreach ($attributes['stores'] as $storeAttributes) {
+                    $store = $stores->firstWhere('id', (int) $storeAttributes['id']);
+                    if (! $store instanceof Store) {
+                        throw new LogicException('A protected store is missing from the settings update.');
+                    }
+
+                    $store->update(Arr::except($storeAttributes, ['id']));
+                }
+
+                $websiteSetting->refresh();
+                $stores = $this->protectedStores();
+                AuditLog::record(
+                    event: 'website_settings.updated',
+                    actor: $actor,
+                    auditable: $websiteSetting,
+                    oldValues: $oldValues,
+                    newValues: $this->auditValues($websiteSetting, $stores),
+                    request: $request,
+                );
+
+                return $websiteSetting;
+            });
+        } catch (Throwable $exception) {
+            if ($storedLogoPath !== null) {
+                Storage::disk('public')->delete($storedLogoPath);
             }
 
-            $websiteSetting->refresh();
-            $stores = $this->protectedStores();
-            AuditLog::record(
-                event: 'website_settings.updated',
-                actor: $actor,
-                auditable: $websiteSetting,
-                oldValues: $oldValues,
-                newValues: $this->auditValues($websiteSetting, $stores),
-                request: $request,
-            );
+            throw $exception;
+        }
 
-            return $websiteSetting;
-        });
+        if ($oldLogoPath !== null && $oldLogoPath !== $websiteSetting->logo_path) {
+            Storage::disk('public')->delete($oldLogoPath);
+        }
+
+        return $websiteSetting;
     }
 
     /** @return Collection<int, Store> */

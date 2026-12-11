@@ -8,7 +8,7 @@
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 <body>
-    @include('admin.partials.header', ['user' => auth()->user()])
+    @include('admin.partials.header', ['user' => auth()->user(), 'websiteBrandName' => $websiteBrandName, 'websiteBrandLogoUrl' => $websiteBrandLogoUrl])
     @include('admin.partials.sidebar', ['currentRoute' => request()->route()?->getName(), 'websiteBrandName' => $websiteBrandName])
     @include('admin.partials.content')
 </body>

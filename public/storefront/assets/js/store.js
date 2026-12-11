@@ -178,10 +178,7 @@ const CATALOG = [
 ];
 
 const CURRENCIES = {
-  INR: { symbol: '₹', rate: 1 },
-  USD: { symbol: '$', rate: 0.012 },
-  GBP: { symbol: '£', rate: 0.0095 },
-  AED: { symbol: 'AED ', rate: 0.044 }
+  INR: { symbol: '₹', rate: 1 }
 };
 
 const FREE_SHIPPING_THRESHOLD = 2999;
@@ -189,7 +186,7 @@ const FREE_SHIPPING_THRESHOLD = 2999;
 const StoreState = {
   cart: JSON.parse(localStorage.getItem('gurniwaz_cart') || '[]'),
   wishlist: JSON.parse(localStorage.getItem('gurniwaz_wishlist') || '[]'),
-  currency: localStorage.getItem('gurniwaz_currency') || 'INR',
+  currency: 'INR',
   promo: localStorage.getItem('gurniwaz_promo') || '',
   activeCategory: 'All',
   sortBy: 'featured',
@@ -199,15 +196,13 @@ const StoreState = {
 function saveState() {
   localStorage.setItem('gurniwaz_cart', JSON.stringify(StoreState.cart));
   localStorage.setItem('gurniwaz_wishlist', JSON.stringify(StoreState.wishlist));
-  localStorage.setItem('gurniwaz_currency', StoreState.currency);
   localStorage.setItem('gurniwaz_promo', StoreState.promo);
 }
 
 function formatPrice(inrAmount) {
   const cfg = CURRENCIES[StoreState.currency] || CURRENCIES.INR;
   const converted = Math.round(inrAmount * cfg.rate);
-  const locale = StoreState.currency === 'INR' ? 'en-IN' : 'en-US';
-  return `${cfg.symbol}${converted.toLocaleString(locale)}`;
+  return `${cfg.symbol}${converted.toLocaleString('en-IN')}`;
 }
 
 function showToast(message) {
@@ -617,21 +612,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCatalog();
     document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-
-  // Currency Switcher
-  const currSelect = document.getElementById('currencySelect');
-  if (currSelect) {
-    currSelect.value = StoreState.currency;
-    currSelect.addEventListener('change', e => {
-      StoreState.currency = e.target.value;
-      saveState();
-      renderCatalog();
-      renderCartDrawer();
-      if (typeof hydrateProductPage === 'function') hydrateProductPage();
-      if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
-      showToast(`Currency switched to ${StoreState.currency}`);
-    });
-  }
 
   // Sort Select
   document.getElementById('catalogSort')?.addEventListener('change', e => {

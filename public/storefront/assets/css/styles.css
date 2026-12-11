@@ -240,7 +240,7 @@ ul {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 76px;
+  height: 96px;
   gap: 20px;
 }
 
@@ -264,6 +264,26 @@ ul {
   background-color: var(--accent-terracotta);
   display: inline-block;
   margin-bottom: 2px;
+}
+
+.brand-logo-image {
+  display: block;
+  height: 82px;
+  max-width: 150px;
+  object-fit: contain;
+  width: auto;
+}
+
+.brand-logo-image-footer {
+  background-color: rgba(255, 255, 255, 0.96);
+  border-radius: var(--radius-sm);
+  height: 92px;
+  padding: 6px;
+}
+
+.brand-logo:has(.brand-logo-image) {
+  align-items: center;
+  line-height: 0;
 }
 
 .nav-links {
@@ -1704,6 +1724,33 @@ ul {
   object-fit: cover;
 }
 
+.pdp-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pdp-thumbnail {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-card-img);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pdp-thumbnail.active,
+.pdp-thumbnail:hover {
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 1px var(--ink-primary);
+}
+
+.pdp-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .pdp-info {
   position: sticky;
   top: 104px;
@@ -1766,6 +1813,12 @@ ul {
   border-color: var(--ink-primary);
   background-color: var(--ink-primary);
   color: var(--ink-inverse);
+}
+
+.variant-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  text-decoration: line-through;
 }
 
 .pdp-actions {
@@ -1944,8 +1997,13 @@ ul {
 
 @media (max-width: 960px) {
   .header-inner {
-    height: 68px;
+    height: 80px;
     gap: 12px;
+  }
+
+  .brand-logo-image {
+    height: 68px;
+    max-width: 125px;
   }
 
   .brand-logo {
@@ -2030,13 +2088,18 @@ ul {
   }
 
   .header-inner {
-    height: 62px;
+    height: 68px;
     gap: 8px;
   }
 
   .brand-logo {
     font-size: 1.22rem;
     letter-spacing: 0.06em;
+  }
+
+  .brand-logo-image {
+    height: 56px;
+    max-width: 96px;
   }
 
   .header-actions {

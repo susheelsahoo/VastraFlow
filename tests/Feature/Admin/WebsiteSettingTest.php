@@ -6,11 +6,29 @@ use App\Models\Store;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class WebsiteSettingTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_default_website_brand_is_gurniwaz_boutique(): void
+    {
+        $websiteSetting = WebsiteSetting::current();
+
+        $this->assertSame('Gurniwaz Boutique', $websiteSetting->business_name);
+        $this->assertSame('INR', $websiteSetting->currency);
+        $this->assertSame('Asia/Kolkata', $websiteSetting->timezone);
+        $this->assertSame(5, $websiteSetting->default_low_stock_threshold);
+        $this->assertTrue($websiteSetting->prices_include_gst);
+        $this->assertSame(WebsiteSetting::DEFAULT_ORDER_STATUS, $websiteSetting->default_order_status);
+        $this->assertTrue($websiteSetting->reserve_stock_on_order);
+        $this->assertTrue($websiteSetting->deduct_stock_on_fulfilment);
+        $this->assertTrue($websiteSetting->release_stock_on_cancellation);
+        $this->assertSame('Gurniwaz Boutique', config('app.name'));
+    }
 
     public function test_guest_is_redirected_to_staff_login(): void
     {
@@ -42,12 +60,15 @@ class WebsiteSettingTest extends TestCase
         $response->assertSee('&lt;script&gt;', false);
         $response->assertDontSee("<script>alert('xss')</script>", false);
         $response->assertSee('Payment gateway');
+        $response->assertSee('Product prices include GST');
+        $response->assertSee('Pending order with stock reservation');
         $response->assertSee('Pending approval');
         $response->assertDontSee('api_secret');
     }
 
     public function test_administrator_updates_website_and_both_protected_stores_with_an_audit_record(): void
     {
+        Storage::fake('public');
         $administrator = User::factory()->admin()->create();
         $stores = $this->createProtectedStores();
         $websiteSetting = WebsiteSetting::factory()->create();
@@ -57,6 +78,7 @@ class WebsiteSettingTest extends TestCase
             $this->validPayload($stores, [
                 'business_name' => 'CMR Vastra',
                 'contact_email' => 'SUPPORT@CMRVASTRA.EXAMPLE',
+                'logo' => UploadedFile::fake()->image('gurniwaz-logo.png', 500, 300),
                 'default_low_stock_threshold' => 9,
                 'singleton_key' => 'unexpected-key',
                 'payment_secret' => 'must-not-be-stored',
@@ -64,14 +86,23 @@ class WebsiteSettingTest extends TestCase
         );
 
         $response->assertRedirectToRoute('admin.settings.edit');
+        $websiteSetting->refresh();
         $this->assertDatabaseHas('website_settings', [
             'id' => $websiteSetting->id,
             'singleton_key' => WebsiteSetting::SINGLETON_KEY,
             'business_name' => 'CMR Vastra',
             'contact_email' => 'support@cmrvastra.example',
             'currency' => 'INR',
+            'timezone' => 'Asia/Kolkata',
             'default_low_stock_threshold' => 9,
+            'prices_include_gst' => true,
+            'default_order_status' => WebsiteSetting::DEFAULT_ORDER_STATUS,
+            'reserve_stock_on_order' => true,
+            'deduct_stock_on_fulfilment' => true,
+            'release_stock_on_cancellation' => true,
         ]);
+        $this->assertNotNull($websiteSetting->logo_path);
+        Storage::disk('public')->assertExists($websiteSetting->logo_path);
         $this->assertDatabaseHas('stores', [
             'id' => $stores[0]->id,
             'code' => Store::STORE_ONE_CODE,
@@ -94,6 +125,11 @@ class WebsiteSettingTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('CMR Vastra');
+
+        $this->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee('<meta name="application-name" content="CMR Vastra">', false)
+            ->assertSee(Storage::disk('public')->url($websiteSetting->logo_path), false);
     }
 
     public function test_update_rejects_unapproved_currency_and_incomplete_store_scope_without_changes(): void
@@ -104,12 +140,23 @@ class WebsiteSettingTest extends TestCase
         $payload = $this->validPayload($stores, [
             'business_name' => 'Changed Name',
             'currency' => 'USD',
+            'timezone' => 'UTC',
+            'country' => 'United States',
+            'prices_include_gst' => '0',
+            'default_order_status' => 'confirmed',
         ]);
         $payload['stores'] = [$payload['stores'][0]];
 
         $response = $this->actingAs($administrator)->put(route('admin.settings.update'), $payload);
 
-        $response->assertSessionHasErrors(['currency', 'stores']);
+        $response->assertSessionHasErrors([
+            'country',
+            'currency',
+            'timezone',
+            'prices_include_gst',
+            'default_order_status',
+            'stores',
+        ]);
         $this->assertDatabaseHas('website_settings', [
             'id' => $websiteSetting->id,
             'business_name' => 'Original Name',
@@ -150,6 +197,11 @@ class WebsiteSettingTest extends TestCase
             'timezone' => 'Asia/Kolkata',
             'date_format' => 'd M Y',
             'default_low_stock_threshold' => 5,
+            'prices_include_gst' => '1',
+            'default_order_status' => WebsiteSetting::DEFAULT_ORDER_STATUS,
+            'reserve_stock_on_order' => '1',
+            'deduct_stock_on_fulfilment' => '1',
+            'release_stock_on_cancellation' => '1',
             'meta_title' => 'CMR Clothing',
             'meta_description' => 'Ladies clothing from CMR Clothing.',
             'stores' => [

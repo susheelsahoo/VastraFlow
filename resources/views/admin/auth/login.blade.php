@@ -12,7 +12,7 @@
         <section class="admin-login-card card w-100">
             <div class="card-body p-4 p-sm-5">
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    <span class="admin-brand-mark" aria-hidden="true">VF</span>
+                    <span class="admin-brand-mark" aria-hidden="true">GB</span>
                     <div>
                         <div class="fw-semibold fs-5">{{ config('app.name') }}</div>
                         <div class="small text-admin-muted">Staff administration</div>

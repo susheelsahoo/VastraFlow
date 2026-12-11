@@ -17,6 +17,8 @@ trait ValidatesProductVariants
             'variants.*.id' => $updating
                 ? ['nullable', 'integer', 'distinct', 'exists:product_variants,id']
                 : ['prohibited'],
+            'variants.*.sku' => ['required', 'string', 'max:80', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/', 'distinct:ignore_case'],
+            'variants.*.barcode' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/', 'distinct:ignore_case'],
             'variants.*.size' => ['required', 'string', 'max:50'],
             'variants.*.colour' => ['required', 'string', 'max:80'],
             'variants.*.quantities' => ['required', 'array'],
@@ -32,6 +34,13 @@ trait ValidatesProductVariants
         }
 
         $variants = $this->input('variants', []);
+        $conflictingVariants = ProductVariant::query()
+            ->select(['id', 'sku', 'barcode'])
+            ->where(function ($query) use ($variants): void {
+                $query->whereIn('sku', collect($variants)->pluck('sku'))
+                    ->orWhereIn('barcode', collect($variants)->pluck('barcode'));
+            })
+            ->get();
         $storeIds = Store::query()
             ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
             ->where('is_active', true)
@@ -50,6 +59,23 @@ trait ValidatesProductVariants
         $combinations = [];
         $submittedVariantIds = [];
         foreach ($variants as $index => $variant) {
+            $variantId = (int) ($variant['id'] ?? 0);
+            $skuConflict = $conflictingVariants->first(
+                fn (ProductVariant $existingVariant): bool => $existingVariant->id !== $variantId
+                    && mb_strtolower($existingVariant->sku) === mb_strtolower($variant['sku']),
+            );
+            if ($skuConflict !== null) {
+                $validator->errors()->add("variants.{$index}.sku", 'This SKU is already assigned to another variant.');
+            }
+
+            $barcodeConflict = $conflictingVariants->first(
+                fn (ProductVariant $existingVariant): bool => $existingVariant->id !== $variantId
+                    && mb_strtolower($existingVariant->barcode) === mb_strtolower($variant['barcode']),
+            );
+            if ($barcodeConflict !== null) {
+                $validator->errors()->add("variants.{$index}.barcode", 'This barcode is already assigned to another variant.');
+            }
+
             $combination = mb_strtolower(trim((string) ($variant['size'] ?? ''))).'|'.mb_strtolower(trim((string) ($variant['colour'] ?? '')));
             if (isset($combinations[$combination])) {
                 $validator->errors()->add("variants.{$index}.colour", 'Each size and colour combination must be unique.');
@@ -114,6 +140,8 @@ trait ValidatesProductVariants
     {
         $variants = collect($this->input('variants', []))->map(function ($variant): array {
             $variant = is_array($variant) ? $variant : [];
+            $variant['sku'] = mb_strtoupper(trim((string) ($variant['sku'] ?? '')));
+            $variant['barcode'] = mb_strtoupper(trim((string) ($variant['barcode'] ?? '')));
             $variant['size'] = trim((string) ($variant['size'] ?? ''));
             $variant['colour'] = trim((string) ($variant['colour'] ?? ''));
 

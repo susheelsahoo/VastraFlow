@@ -20,6 +20,8 @@ class ProductVariantFactory extends Factory
     {
         return [
             'product_id' => Product::factory(),
+            'sku' => strtoupper(fake()->unique()->bothify('GNB-###-???')),
+            'barcode' => fake()->unique()->numerify('890##########'),
             'size' => fake()->randomElement(['XS', 'S', 'M', 'L', 'XL']),
             'colour' => fake()->safeColorName(),
             'is_active' => true,

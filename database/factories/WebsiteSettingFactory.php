@@ -19,7 +19,8 @@ class WebsiteSettingFactory extends Factory
     {
         return [
             'singleton_key' => WebsiteSetting::SINGLETON_KEY,
-            'business_name' => 'CMR Clothing',
+            'business_name' => 'Gurniwaz Boutique',
+            'logo_path' => null,
             'legal_name' => 'CMR Clothing Private Limited',
             'contact_email' => fake()->companyEmail(),
             'contact_phone' => fake()->phoneNumber(),
@@ -34,7 +35,12 @@ class WebsiteSettingFactory extends Factory
             'timezone' => 'Asia/Kolkata',
             'date_format' => 'd M Y',
             'default_low_stock_threshold' => 5,
-            'meta_title' => 'CMR Clothing',
+            'prices_include_gst' => true,
+            'default_order_status' => WebsiteSetting::DEFAULT_ORDER_STATUS,
+            'reserve_stock_on_order' => true,
+            'deduct_stock_on_fulfilment' => true,
+            'release_stock_on_cancellation' => true,
+            'meta_title' => 'Gurniwaz Boutique',
             'meta_description' => fake()->sentence(),
         ];
     }

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
 class StorefrontPreviewTest extends TestCase
 {
+    use LazilyRefreshDatabase;
+
     public function test_client_can_view_storefront_preview(): void
     {
         $response = $this->get('/');

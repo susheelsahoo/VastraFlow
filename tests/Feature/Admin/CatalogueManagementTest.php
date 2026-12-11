@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CatalogueManagementTest extends TestCase
@@ -115,6 +116,8 @@ class CatalogueManagementTest extends TestCase
             'status' => ProductStatus::Published->value,
             'collection_ids' => [$collection->id],
             'variants' => [[
+                'sku' => 'GNB-EM-M-GR',
+                'barcode' => '8902000000001',
                 'size' => 'M',
                 'colour' => 'Emerald',
                 'quantities' => [
@@ -140,6 +143,8 @@ class CatalogueManagementTest extends TestCase
         Storage::disk('public')->assertExists($image->path);
         $this->assertDatabaseHas('product_variants', [
             'id' => $variant->id,
+            'sku' => 'GNB-EM-M-GR',
+            'barcode' => '8902000000001',
             'size' => 'M',
             'colour' => 'Emerald',
         ]);
@@ -185,6 +190,8 @@ class CatalogueManagementTest extends TestCase
             'inventory_note' => 'Corrected after a physical stock count.',
             'variants' => [[
                 'id' => $variant->id,
+                'sku' => $variant->sku,
+                'barcode' => $variant->barcode,
                 'size' => 'M',
                 'colour' => 'Red',
                 'quantities' => [
@@ -232,6 +239,8 @@ class CatalogueManagementTest extends TestCase
             'status' => $product->status->value,
             'variants' => [[
                 'id' => $variant->id,
+                'sku' => $variant->sku,
+                'barcode' => $variant->barcode,
                 'size' => 'L',
                 'colour' => 'Blue',
                 'quantities' => [
@@ -259,9 +268,77 @@ class CatalogueManagementTest extends TestCase
             ->get(route('admin.products.create'))
             ->assertOk()
             ->assertSee('Sizes, colours, and quantities')
+            ->assertSee('SKU')
+            ->assertSee('Barcode value')
             ->assertSee('Store 1 quantity')
             ->assertSee('Store 2 quantity')
-            ->assertSee('Add variant');
+            ->assertSee('Available colours')
+            ->assertSee('Available sizes')
+            ->assertSee('Generate')
+            ->assertSee('Add one variant');
+    }
+
+    public function test_duplicate_variant_sku_and_barcode_are_rejected(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create();
+        $existingVariant = ProductVariant::factory()->create([
+            'sku' => 'GNB-DP-M-BL',
+            'barcode' => '8902999999999',
+        ]);
+        [$storeOne, $storeTwo] = $this->createStores();
+
+        $response = $this->actingAs($manager)->post(route('admin.products.store'), [
+            'category_id' => $category->id,
+            'name' => 'Duplicate Identity Product',
+            'slug' => '',
+            'description' => 'A product with duplicate identifiers.',
+            'price' => '1999.00',
+            'classification' => ProductClassification::Stitched->value,
+            'status' => ProductStatus::Draft->value,
+            'variants' => [[
+                'sku' => mb_strtolower($existingVariant->sku),
+                'barcode' => $existingVariant->barcode,
+                'size' => 'M',
+                'colour' => 'Blue',
+                'quantities' => [
+                    $storeOne->id => 2,
+                    $storeTwo->id => 2,
+                ],
+            ]],
+        ]);
+
+        $response->assertSessionHasErrors([
+            'variants.0.sku' => 'This SKU is already assigned to another variant.',
+            'variants.0.barcode' => 'This barcode is already assigned to another variant.',
+        ]);
+        $this->assertDatabaseMissing('products', ['slug' => 'duplicate-identity-product']);
+    }
+
+    #[DataProvider('variantSearchTerms')]
+    public function test_catalogue_can_be_searched_by_variant_identity(string $searchTerm): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create(['name' => 'Searchable Velvet Suit']);
+        ProductVariant::factory()->for($product)->create([
+            'sku' => 'GNB-SR-M-BK',
+            'barcode' => '8902888888888',
+        ]);
+        Product::factory()->create(['name' => 'Unrelated Product']);
+
+        $this->actingAs($manager)->get(route('admin.catalogue.index', ['search' => $searchTerm]))
+            ->assertOk()
+            ->assertSee('Searchable Velvet Suit')
+            ->assertDontSee('Unrelated Product');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function variantSearchTerms(): array
+    {
+        return [
+            'SKU' => ['GNB-SR-M-BK'],
+            'barcode' => ['8902888888888'],
+        ];
     }
 
     public function test_category_with_products_cannot_be_deleted(): void

@@ -7,6 +7,8 @@
         $variantRows = $editing && $product->variants->isNotEmpty()
             ? $product->variants->map(fn ($variant) => [
                 'id' => $variant->id,
+                'sku' => $variant->sku,
+                'barcode' => $variant->barcode,
                 'size' => $variant->size,
                 'colour' => $variant->colour,
                 'quantities' => $variant->inventories->pluck('quantity_on_hand', 'store_id')->all() + $emptyQuantities,
@@ -26,7 +28,7 @@
                         @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-12 col-md-4">
-                        <label for="price" class="form-label fw-semibold">Price (INR)</label>
+                        <label for="price" class="form-label fw-semibold">Price (INR, GST included)</label>
                         <div class="input-group">
                             <span class="input-group-text">₹</span>
                             <input type="number" id="price" name="price" value="{{ old('price', $product->price ?? '') }}" class="form-control @error('price') is-invalid @enderror" min="0" max="9999999999.99" step="0.01" required>
@@ -97,7 +99,25 @@
                                 <h2 class="h5 fw-bold mb-1">Sizes, colours, and quantities</h2>
                                 <p class="small text-admin-muted mb-0">Create each sellable size and colour combination, then enter stock separately for both stores.</p>
                             </div>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-add-variant>Add variant</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-add-variant>Add one variant</button>
+                        </div>
+
+                        <div class="border rounded bg-light p-3 mb-3">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12 col-md-5">
+                                    <label for="variant_colours" class="form-label fw-semibold">Available colours</label>
+                                    <input type="text" id="variant_colours" class="form-control" placeholder="Wine, Black, Emerald" data-variant-colours>
+                                </div>
+                                <div class="col-12 col-md-5">
+                                    <label for="variant_sizes" class="form-label fw-semibold">Available sizes</label>
+                                    <input type="text" id="variant_sizes" class="form-control" placeholder="S, M, L, XL" data-variant-sizes>
+                                </div>
+                                <div class="col-12 col-md-2 d-grid">
+                                    <button type="button" class="btn btn-outline-primary" data-generate-variants>Generate</button>
+                                </div>
+                            </div>
+                            <p class="small text-admin-muted mb-0 mt-2">Enter comma-separated values. Generate creates every missing colour and size combination; then add its unique SKU, barcode, and store quantities.</p>
+                            <div class="small mt-2" data-variant-generator-feedback aria-live="polite"></div>
                         </div>
 
                         <div class="d-grid gap-3" data-variant-list data-next-index="{{ count($variantRows) }}">
@@ -109,7 +129,7 @@
 
                         <template data-variant-template>
                             @include('admin.catalogue.products.partials.variant-row', [
-                                'variant' => ['id' => null, 'size' => '', 'colour' => '', 'quantities' => $emptyQuantities],
+                                'variant' => ['id' => null, 'sku' => '', 'barcode' => '', 'size' => '', 'colour' => '', 'quantities' => $emptyQuantities],
                                 'index' => '__INDEX__',
                             ])
                         </template>

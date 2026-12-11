@@ -3,9 +3,9 @@
         <div class="d-flex align-items-center justify-content-between gap-3 py-3">
             <div class="d-flex align-items-center gap-3">
                 <a href="{{ route('pos.preview') }}" class="pos-brand text-decoration-none">
-                    <span class="pos-brand-mark" aria-hidden="true">VF</span>
+                    <span class="pos-brand-mark" aria-hidden="true">GB</span>
                     <span>
-                        <strong class="d-block lh-sm">VastraFlow POS</strong>
+                        <strong class="d-block lh-sm">Gurniwaz Boutique POS</strong>
                         <small class="d-none d-sm-block">Fast counter checkout</small>
                     </span>
                 </a>

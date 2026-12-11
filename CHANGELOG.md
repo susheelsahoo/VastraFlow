@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Approved variant-level barcode identity with required globally unique SKU/barcode fields, database backfill and constraints, catalogue entry/search/display, seeded identifiers, and validation coverage.
 - Rerunnable catalogue demo seeder with design-matched categories, collections, products, trusted local images, variants, and audited opening inventory for both stores.
 - Administrator-only customer management with search/status filters, ULID public identifiers, validated customer profiles, multiple billing/shipping addresses, active-status control, privacy-safe audit records, retention-safe no-delete routing, and authorization/validation tests.
 - Dedicated POS staff login design with active-account authentication, cashier store-assignment enforcement, POS permission middleware, session-safe login/logout, audited access, and authenticated staff/store identity in the preview header.
@@ -43,6 +44,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Renamed the application and visible administration/POS branding to Gurniwaz Boutique, with `GB` brand marks and the concise `GNB-{product}-{size}-{colour}` SKU convention.
+- Added an authenticated storefront preview for real catalogue products, available from the Admin product list.
+- Added website logo upload and storefront metadata output, India-only INR/timezone display defaults, GST-inclusive product pricing, low-stock default 5, and the approved Pending order stock-reservation policy.
+- Added real colour/size combination selection with per-variant availability to product previews and a colour × size combination generator to Admin product creation.
 - Expanded the administration login and dashboard from administrator-only access to role-aware active staff access; staff-user management remains Administrator-only.
 - Replaced the provisional generic cashier role with the approved Cashier 1 (Store 1) and Cashier 2 (Store 2) roles.
 - Confirmed the administration UI on the latest stable Bootstrap release, version 5.3.9.

@@ -13,7 +13,7 @@
 @section('content')
 
     <div class="alert alert-info border-0" role="status">
-        Size and colour variants use store-specific quantities. SKU and barcode setup remains pending the approved barcode-granularity decision.
+        Each size and colour variant has its own globally unique SKU and barcode. Quantities remain separate for Store 1 and Store 2.
     </div>
 
     <div class="admin-card card mb-4">
@@ -21,7 +21,7 @@
             <form method="GET" action="{{ route('admin.products.index') }}" class="row g-3 align-items-end">
                 <div class="col-12 col-lg-4">
                     <label for="search" class="form-label fw-semibold">Search</label>
-                    <input type="search" id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Product name or slug">
+                    <input type="search" id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Product, SKU, or barcode">
                 </div>
                 <div class="col-12 col-sm-6 col-lg-2">
                     <label for="category_id" class="form-label fw-semibold">Category</label>
@@ -94,7 +94,10 @@
                             <td>{{ $product->classification->label() }}</td>
                             <td>
                                 @forelse ($product->variants as $variant)
-                                    <span class="badge text-bg-light border">{{ $variant->size }} / {{ $variant->colour }}</span>
+                                    <span class="d-inline-flex flex-column badge text-bg-light border text-start mb-1">
+                                        <span>{{ $variant->size }} / {{ $variant->colour }}</span>
+                                        <span class="fw-normal">{{ $variant->sku }} · {{ $variant->barcode }}</span>
+                                    </span>
                                 @empty
                                     <span class="text-admin-muted">None</span>
                                 @endforelse
@@ -107,6 +110,9 @@
                                 </span>
                             </td>
                             <td class="text-end pe-4">
+                                @can('view', $product)
+                                    <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">View</a>
+                                @endcan
                                 @can('update', $product)
                                     <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                 @endcan

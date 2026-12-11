@@ -2,7 +2,7 @@
 
 ## Overview
 
-VastraFlow is a modular Laravel 13 monolith backed by MySQL. The online storefront, administration area, and two store POS interfaces run in one application and share catalogue, customer, authorization, inventory, sales, and reporting services.
+Gurniwaz Boutique is a modular Laravel 13 monolith backed by MySQL. The online storefront, administration area, and two store POS interfaces run in one application and share catalogue, customer, authorization, inventory, sales, and reporting services.
 
 A modular monolith keeps the 45-day, two-developer delivery practical while providing clear domain boundaries that can be extracted later if scale requires it. The first deployment needs one web application, MySQL, a queue worker, a scheduler, and persistent product-image storage.
 
@@ -72,7 +72,7 @@ Use a single inventory application service for all stock mutations. Each mutatio
 5. Append one or more stock movements referencing the source.
 6. Commit before emitting downstream events.
 
-Available stock is normally `quantity_on_hand - quantity_reserved`. Reservation allocation, expiry, split fulfilment, and return-to-store rules remain configurable design decisions until approved.
+Available stock is `quantity_on_hand - quantity_reserved`. An approved online order starts as Pending and reserves stock; fulfilment deducts the reservation from on-hand stock, while cancellation releases it. Reservation allocation, expiry, split fulfilment, payment-failure handling, and return-to-store rules remain design decisions until approved.
 
 ## POS Finalization
 
@@ -108,7 +108,6 @@ Application nodes should remain stateless so additional instances can later sit 
 
 ## Architecture Decisions Still Open
 
-- Variant-level versus item-level barcode and inventory identity
 - Product option model
 - Online fulfilment and reservation policy
 - Inter-store transfer workflow
@@ -116,3 +115,5 @@ Application nodes should remain stateless so additional instances can later sit 
 - Exact printing and scanner compatibility targets
 
 Record approved decisions before implementing dependent modules; do not hide them as code defaults.
+
+Variant-level barcode and inventory identity was approved on 2026-12-11. `product_variants` is the sellable identity boundary; individual physical units are not serialized.

@@ -73,7 +73,11 @@ class CatalogueSeeder extends Seeder
                             'size' => $variantData['size'],
                             'colour' => $variantData['colour'],
                         ],
-                        ['is_active' => true],
+                        [
+                            'sku' => $variantData['sku'],
+                            'barcode' => $variantData['barcode'],
+                            'is_active' => true,
+                        ],
                     );
 
                     foreach ($variantData['quantities'] as $storeCode => $quantity) {
@@ -130,7 +134,7 @@ class CatalogueSeeder extends Seeder
         $collections = [
             'new-arrivals' => [
                 'name' => 'New Arrivals',
-                'description' => 'The latest additions to the VastraFlow catalogue.',
+                'description' => 'The latest additions to the Gurniwaz Boutique catalogue.',
                 'is_new_arrival' => true,
                 'sort_order' => 1,
             ],
@@ -218,7 +222,7 @@ class CatalogueSeeder extends Seeder
      *     category: string,
      *     collections: list<string>,
      *     image: string,
-     *     variants: list<array{size: string, colour: string, quantities: array<string, int>}>
+     *     variants: list<array{sku: string, barcode: string, size: string, colour: string, quantities: array<string, int>}>
      * }>
      */
     private function products(): array
@@ -234,8 +238,8 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['new-arrivals', 'winter-edit', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-velvet-suit.svg',
                 'variants' => [
-                    ['size' => 'M', 'colour' => 'Maroon', 'quantities' => ['store-1' => 12, 'store-2' => 8]],
-                    ['size' => 'L', 'colour' => 'Maroon', 'quantities' => ['store-1' => 9, 'store-2' => 6]],
+                    ['sku' => 'GNB-AS-M-MR', 'barcode' => '8901000000001', 'size' => 'M', 'colour' => 'Maroon', 'quantities' => ['store-1' => 12, 'store-2' => 8]],
+                    ['sku' => 'GNB-AS-L-MR', 'barcode' => '8901000000002', 'size' => 'L', 'colour' => 'Maroon', 'quantities' => ['store-1' => 9, 'store-2' => 6]],
                 ],
             ],
             [
@@ -248,7 +252,7 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['new-arrivals', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-organza-suit.svg',
                 'variants' => [
-                    ['size' => 'Unstitched', 'colour' => 'Ivory', 'quantities' => ['store-1' => 14, 'store-2' => 10]],
+                    ['sku' => 'GNB-ZR-US-IV', 'barcode' => '8901000000003', 'size' => 'Unstitched', 'colour' => 'Ivory', 'quantities' => ['store-1' => 14, 'store-2' => 10]],
                 ],
             ],
             [
@@ -261,8 +265,8 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['new-arrivals', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-anarkali.svg',
                 'variants' => [
-                    ['size' => 'S', 'colour' => 'Rose', 'quantities' => ['store-1' => 8, 'store-2' => 7]],
-                    ['size' => 'M', 'colour' => 'Rose', 'quantities' => ['store-1' => 11, 'store-2' => 9]],
+                    ['sku' => 'GNB-MH-S-RS', 'barcode' => '8901000000004', 'size' => 'S', 'colour' => 'Rose', 'quantities' => ['store-1' => 8, 'store-2' => 7]],
+                    ['sku' => 'GNB-MH-M-RS', 'barcode' => '8901000000005', 'size' => 'M', 'colour' => 'Rose', 'quantities' => ['store-1' => 11, 'store-2' => 9]],
                 ],
             ],
             [
@@ -275,7 +279,7 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['winter-edit', 'everyday-elegance'],
                 'image' => 'products/demo/gurniwaz-knitted-suit.svg',
                 'variants' => [
-                    ['size' => 'Unstitched', 'colour' => 'Charcoal', 'quantities' => ['store-1' => 16, 'store-2' => 12]],
+                    ['sku' => 'GNB-RM-US-CH', 'barcode' => '8901000000006', 'size' => 'Unstitched', 'colour' => 'Charcoal', 'quantities' => ['store-1' => 16, 'store-2' => 12]],
                 ],
             ],
             [
@@ -288,8 +292,8 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['winter-edit', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-velvet-dress.svg',
                 'variants' => [
-                    ['size' => 'M', 'colour' => 'Wine', 'quantities' => ['store-1' => 7, 'store-2' => 5]],
-                    ['size' => 'L', 'colour' => 'Wine', 'quantities' => ['store-1' => 6, 'store-2' => 4]],
+                    ['sku' => 'GNB-NZ-M-WN', 'barcode' => '8901000000007', 'size' => 'M', 'colour' => 'Wine', 'quantities' => ['store-1' => 7, 'store-2' => 5]],
+                    ['sku' => 'GNB-NZ-L-WN', 'barcode' => '8901000000008', 'size' => 'L', 'colour' => 'Wine', 'quantities' => ['store-1' => 6, 'store-2' => 4]],
                 ],
             ],
             [
@@ -302,7 +306,7 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['new-arrivals', 'everyday-elegance'],
                 'image' => 'products/demo/gurniwaz-kaftan-coord.svg',
                 'variants' => [
-                    ['size' => 'Free Size', 'colour' => 'Teal', 'quantities' => ['store-1' => 10, 'store-2' => 8]],
+                    ['sku' => 'GNB-AF-FS-TL', 'barcode' => '8901000000009', 'size' => 'Free Size', 'colour' => 'Teal', 'quantities' => ['store-1' => 10, 'store-2' => 8]],
                 ],
             ],
             [
@@ -315,7 +319,7 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['everyday-elegance'],
                 'image' => 'products/demo/gurniwaz-cotton-suit.svg',
                 'variants' => [
-                    ['size' => 'Unstitched', 'colour' => 'Indigo', 'quantities' => ['store-1' => 20, 'store-2' => 15]],
+                    ['sku' => 'GNB-RH-US-IN', 'barcode' => '8901000000010', 'size' => 'Unstitched', 'colour' => 'Indigo', 'quantities' => ['store-1' => 20, 'store-2' => 15]],
                 ],
             ],
             [
@@ -328,8 +332,8 @@ class CatalogueSeeder extends Seeder
                 'collections' => ['winter-edit', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-phiran-potli.svg',
                 'variants' => [
-                    ['size' => 'M', 'colour' => 'Emerald', 'quantities' => ['store-1' => 9, 'store-2' => 7]],
-                    ['size' => 'L', 'colour' => 'Emerald', 'quantities' => ['store-1' => 7, 'store-2' => 5]],
+                    ['sku' => 'GNB-NR-M-EM', 'barcode' => '8901000000011', 'size' => 'M', 'colour' => 'Emerald', 'quantities' => ['store-1' => 9, 'store-2' => 7]],
+                    ['sku' => 'GNB-NR-L-EM', 'barcode' => '8901000000012', 'size' => 'L', 'colour' => 'Emerald', 'quantities' => ['store-1' => 7, 'store-2' => 5]],
                 ],
             ],
         ];

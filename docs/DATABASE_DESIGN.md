@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the proposal-aligned logical schema. It is not an approved physical schema until the barcode, variant, fulfilment, transfer, tax, return/refund, and import decisions in `REQUIREMENTS.md` are confirmed.
+This is the proposal-aligned logical schema. Variant-level barcode identity, GST-inclusive displayed prices, and the Pending → reserve → fulfil/cancel stock lifecycle were approved on 2026-12-11; the remaining variant-option, fulfilment allocation, transfer, GST rate/breakup, return/refund, and import decisions in `REQUIREMENTS.md` still require confirmation.
 
 ## Principles
 
@@ -37,7 +37,7 @@ This is the proposal-aligned logical schema. It is not an approved physical sche
 
 Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
 
-`website_settings` is a singleton record for approved public business identity, INR/display defaults, low-stock defaults, and storefront metadata. Contact/address/receipt presentation fields remain on the two protected `stores` records. Provider credentials and signing secrets must remain in environment configuration or an approved secret manager, never in these tables.
+`website_settings` is a singleton record for approved public business identity and logo, India/INR display defaults, low-stock defaults, GST-inclusive price presentation, the approved order stock lifecycle, and storefront metadata. Contact/address/receipt presentation fields remain on the two protected `stores` records. Provider credentials and signing secrets must remain in environment configuration or an approved secret manager, never in these tables.
 
 The four approved staff roles and their permission matrix are fixed in typed PHP enums rather than editable role tables. This prevents administrators from creating unapproved roles or silently broadening cashier privileges. A cashier's nullable `users.store_id` foreign key is required by validation for cashier roles and prohibited for cross-store roles; server-side policies must still enforce the assignment for every store-scoped resource.
 
@@ -46,7 +46,7 @@ The four approved staff roles and their permission matrix are fixed in typed PHP
 - A product belongs to a category and may belong to many collections.
 - A staff user has one fixed role; cashier roles belong to exactly one store while Admin and Inventory Manager access both stores through policy.
 - A product has one or more sellable variants.
-- A variant has a globally unique SKU and barcode under the current variant-level assumption.
+- A variant has a globally unique SKU and barcode under the approved variant-level identity model.
 - Each inventory row belongs to one store and one variant and is unique for that pair.
 - A reservation belongs to a store, variant, order/cart source, quantity, status, and expiry.
 - Every stock movement belongs to a store and variant and references its source record polymorphically or through explicit nullable foreign keys.
@@ -55,7 +55,7 @@ The four approved staff roles and their permission matrix are fixed in typed PHP
 - An order belongs to a registered customer or contains a guest snapshot and has one or more explicit store allocations.
 - A return/refund references the original sale or order and never deletes or rewrites it.
 
-If item-level barcoding is approved, introduce an inventory-item/serial table instead of overloading `product_variants.barcode`.
+Individual physical units are not serialized. Inventory quantities remain aggregated by variant and store.
 
 ## Inventory Representation
 

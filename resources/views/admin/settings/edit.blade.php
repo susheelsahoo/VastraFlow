@@ -9,7 +9,7 @@
 @endsection
 
 @section('content')
-    <form id="website-settings-form" method="POST" action="{{ route('admin.settings.update') }}">
+    <form id="website-settings-form" method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -21,6 +21,26 @@
                         <p class="small text-admin-muted mb-4">Public-facing business details. Secrets and provider credentials are never stored here.</p>
 
                         <div class="row g-3">
+                            <div class="col-12">
+                                <label for="logo" class="form-label fw-semibold">Website logo</label>
+                                <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+                                    @if ($websiteSetting->logo_path)
+                                        <img src="{{ Storage::disk('public')->url($websiteSetting->logo_path) }}" alt="Current website logo" class="border rounded bg-white p-2" style="width: 7rem; height: 5rem; object-fit: contain;">
+                                    @endif
+                                    <div class="flex-grow-1">
+                                        <input type="file" id="logo" name="logo" class="form-control @error('logo') is-invalid @enderror" accept="image/jpeg,image/png,image/webp">
+                                        @error('logo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        <div class="form-text">JPG, PNG, or WebP up to 2 MB. Used in the Admin header, storefront header, and website metadata.</div>
+                                        @if ($websiteSetting->logo_path)
+                                            <div class="form-check mt-2">
+                                                <input type="hidden" name="remove_logo" value="0">
+                                                <input type="checkbox" id="remove_logo" name="remove_logo" value="1" class="form-check-input" @checked(old('remove_logo'))>
+                                                <label for="remove_logo" class="form-check-label">Remove the current logo</label>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-12 col-md-6">
                                 <label for="business_name" class="form-label fw-semibold">Business name</label>
                                 <input type="text" id="business_name" name="business_name" value="{{ old('business_name', $websiteSetting->business_name) }}" class="form-control @error('business_name') is-invalid @enderror" maxlength="255" required>
@@ -73,7 +93,7 @@
                             </div>
                             <div class="col-12 col-md-3">
                                 <label for="country" class="form-label fw-semibold">Country</label>
-                                <input type="text" id="country" name="country" value="{{ old('country', $websiteSetting->country) }}" class="form-control @error('country') is-invalid @enderror" maxlength="120" required>
+                                <input type="text" id="country" name="country" value="India" class="form-control @error('country') is-invalid @enderror" readonly required>
                                 @error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                         </div>
@@ -182,8 +202,7 @@
                         <div class="mb-3">
                             <label for="timezone" class="form-label fw-semibold">Display timezone</label>
                             <select id="timezone" name="timezone" class="form-select @error('timezone') is-invalid @enderror" required>
-                                <option value="Asia/Kolkata" @selected(old('timezone', $websiteSetting->timezone) === 'Asia/Kolkata')>Asia/Kolkata</option>
-                                <option value="UTC" @selected(old('timezone', $websiteSetting->timezone) === 'UTC')>UTC</option>
+                                <option value="Asia/Kolkata">India — Asia/Kolkata</option>
                             </select>
                             @error('timezone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
@@ -192,7 +211,6 @@
                             <select id="date_format" name="date_format" class="form-select @error('date_format') is-invalid @enderror" required>
                                 <option value="d M Y" @selected(old('date_format', $websiteSetting->date_format) === 'd M Y')>07 Dec 2026</option>
                                 <option value="d/m/Y" @selected(old('date_format', $websiteSetting->date_format) === 'd/m/Y')>07/12/2026</option>
-                                <option value="Y-m-d" @selected(old('date_format', $websiteSetting->date_format) === 'Y-m-d')>2026-12-07</option>
                             </select>
                             @error('date_format')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
@@ -207,8 +225,42 @@
 
                 <section class="admin-card card mb-4">
                     <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-1">Tax and order behavior</h2>
+                        <p class="small text-admin-muted mb-4">Approved first-release behavior. GST rates and invoice breakup remain pending tax-rule approval.</p>
+
+                        <input type="hidden" name="prices_include_gst" value="1">
+                        <input type="hidden" name="default_order_status" value="pending">
+                        <input type="hidden" name="reserve_stock_on_order" value="1">
+                        <input type="hidden" name="deduct_stock_on_fulfilment" value="1">
+                        <input type="hidden" name="release_stock_on_cancellation" value="1">
+
+                        <div class="d-grid gap-3">
+                            <div class="border rounded p-3">
+                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                    <strong>Product prices include GST</strong>
+                                    <span class="badge text-bg-success">Approved</span>
+                                </div>
+                                <p class="small text-admin-muted mb-0 mt-2">The displayed product price is the customer total before shipping or discounts. GST is not added again at checkout.</p>
+                            </div>
+                            <div class="border rounded p-3">
+                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                    <strong>Pending order with stock reservation</strong>
+                                    <span class="badge text-bg-success">Approved</span>
+                                </div>
+                                <ol class="small text-admin-muted mb-0 mt-2 ps-3">
+                                    <li>New orders start as Pending and reserve stock.</li>
+                                    <li>Reserved stock is deducted from on-hand quantity on fulfilment.</li>
+                                    <li>Cancelling the order releases its reservation.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-card card mb-4">
+                    <div class="card-body p-4">
                         <h2 class="h5 fw-bold mb-3">Pending configuration decisions</h2>
-                        @foreach (['Payment gateway', 'Shipping provider', 'Tax and rounding rules', 'Order fulfilment policy', 'Transactional email provider', 'Label and receipt hardware'] as $pendingSetting)
+                        @foreach (['Payment gateway', 'Shipping provider', 'GST rate, breakup, and rounding rules', 'Order fulfilment-store allocation', 'Transactional email provider', 'Label and receipt hardware'] as $pendingSetting)
                             <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
                                 <span class="small">{{ $pendingSetting }}</span>
                                 <span class="badge text-bg-warning">Pending approval</span>

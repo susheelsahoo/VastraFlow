@@ -7,9 +7,9 @@
         <section class="pos-login-visual" aria-labelledby="posLoginWelcome">
             <div class="pos-login-visual-content">
                 <a href="{{ route('storefront.home') }}" class="pos-login-brand">
-                    <span class="pos-brand-mark" aria-hidden="true">VF</span>
+                    <span class="pos-brand-mark" aria-hidden="true">GB</span>
                     <span>
-                        <strong>VastraFlow</strong>
+                        <strong>Gurniwaz Boutique</strong>
                         <small>Retail operations</small>
                     </span>
                 </a>
@@ -31,8 +31,8 @@
         <section class="pos-login-form-panel">
             <div class="pos-login-form-wrap">
                 <div class="pos-login-mobile-brand">
-                    <span class="pos-brand-mark" aria-hidden="true">VF</span>
-                    <strong>VastraFlow POS</strong>
+                    <span class="pos-brand-mark" aria-hidden="true">GB</span>
+                    <strong>Gurniwaz Boutique POS</strong>
                 </div>
 
                 <span class="pos-eyebrow">Secure staff access</span>
@@ -55,7 +55,7 @@
                             value="{{ old('email') }}"
                             class="form-control form-control-lg @error('email') is-invalid @enderror"
                             autocomplete="username"
-                            placeholder="cashier@vastraflow.test"
+                            placeholder="cashier@gurniwaz.test"
                             autofocus
                             required
                         >

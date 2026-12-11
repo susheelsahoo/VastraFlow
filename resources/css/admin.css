@@ -45,6 +45,16 @@ body {
     width: 2.75rem;
 }
 
+.admin-brand-logo {
+    background: #fff;
+    border: 1px solid var(--admin-border);
+    border-radius: 0.8rem;
+    height: 2.75rem;
+    object-fit: contain;
+    padding: 0.2rem;
+    width: 2.75rem;
+}
+
 .btn-admin-primary {
     --bs-btn-bg: var(--admin-primary);
     --bs-btn-border-color: var(--admin-primary);

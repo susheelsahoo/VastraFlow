@@ -5,7 +5,11 @@
         </button>
 
         <a href="{{ route('storefront.home') }}" class="brand-logo">
-            Gurniwaz<span class="brand-dot"></span>
+            @if ($websiteBrandLogoUrl)
+                <img src="{{ $websiteBrandLogoUrl }}" alt="{{ $websiteBrandName }} logo" class="brand-logo-image">
+            @else
+                {{ $websiteBrandName }}<span class="brand-dot"></span>
+            @endif
         </a>
 
         <nav class="nav-links" id="mainNavLinks" aria-label="Main navigation">

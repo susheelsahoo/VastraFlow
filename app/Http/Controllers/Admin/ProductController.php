@@ -37,7 +37,11 @@ class ProductController extends Controller
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->whereLike('name', "%{$search}%")
-                        ->orWhereLike('slug', "%{$search}%");
+                        ->orWhereLike('slug', "%{$search}%")
+                        ->orWhereHas('variants', function ($query) use ($search): void {
+                            $query->whereLike('sku', "%{$search}%")
+                                ->orWhereLike('barcode', "%{$search}%");
+                        });
                 });
             })
             ->when($status, fn ($query) => $query->where('status', $status->value))

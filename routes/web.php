@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\NewPasswordController;
 use App\Http\Controllers\Admin\PasswordResetLinkController;
 use App\Http\Controllers\Admin\ProductCollectionController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductPreviewController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
@@ -55,6 +56,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('customers', CustomerController::class)->except('destroy');
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
+        Route::get('/products/{product}/preview', ProductPreviewController::class)
+            ->name('products.preview');
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::get('/inventory/{inventory}/adjust', [InventoryAdjustmentController::class, 'create'])

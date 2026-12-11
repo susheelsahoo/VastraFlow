@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,11 +24,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.admin', function ($view): void {
-            $view->with(
-                'websiteBrandName',
-                WebsiteSetting::query()->value('business_name') ?? config('app.name'),
-            );
+        View::composer(['layouts.admin', 'layouts.storefront'], function ($view): void {
+            $websiteSetting = WebsiteSetting::query()->first();
+
+            $view->with([
+                'websiteBrandName' => $websiteSetting?->business_name ?? config('app.name'),
+                'websiteBrandLogoUrl' => $websiteSetting?->logo_path
+                    ? Storage::disk('public')->url($websiteSetting->logo_path)
+                    : null,
+                'websiteMetaTitle' => $websiteSetting?->meta_title,
+                'websiteMetaDescription' => $websiteSetting?->meta_description,
+            ]);
         });
 
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => route('admin.password.reset', [

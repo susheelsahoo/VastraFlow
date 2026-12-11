@@ -12,9 +12,13 @@
         </button>
 
         <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
-            <span class="admin-brand-mark" aria-hidden="true">VF</span>
+            @if ($websiteBrandLogoUrl)
+                <img src="{{ $websiteBrandLogoUrl }}" alt="{{ $websiteBrandName }} logo" class="admin-brand-logo">
+            @else
+                <span class="admin-brand-mark" aria-hidden="true">GB</span>
+            @endif
             <span>
-                <span class="d-block fw-bold lh-sm">{{ config('app.name') }}</span>
+                <span class="d-block fw-bold lh-sm">{{ $websiteBrandName }}</span>
                 <span class="d-none d-sm-block small text-admin-muted lh-sm">Administration Panel</span>
             </span>
         </a>

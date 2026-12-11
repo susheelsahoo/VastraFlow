@@ -88,7 +88,7 @@
         <div class="summary-line"><span>Subtotal</span><span id="coSubtotal">₹0</span></div>
         <div class="summary-line" id="coDiscountRow" style="display:none; color: var(--accent-sage);"><span>Promo (10% Off)</span><span id="coDiscount">-₹0</span></div>
         <div class="summary-line"><span>Prepaid Shipping</span><span id="coShipping">Free</span></div>
-        <div class="summary-line"><span>GST (Included / 5%)</span><span id="coTax">₹0</span></div>
+        <div class="summary-line"><span>GST</span><span id="coTax">Included in prices</span></div>
         <div class="summary-line total" style="border-top: 1px solid var(--border-medium); padding-top: 12px;">
           <span>Total</span>
           <span id="coTotal">₹0</span>
@@ -139,7 +139,6 @@
       }
 
       const { subtotal, discount, shipping, total } = getCartTotals();
-      const tax = Math.round((subtotal - discount) * 0.05);
       document.getElementById('coSubtotal').textContent = formatPrice(subtotal);
       const dRow = document.getElementById('coDiscountRow');
       if (discount > 0) {
@@ -150,8 +149,8 @@
       }
       document.getElementById('coShipping').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
       document.getElementById('expressCostLabel').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
-      document.getElementById('coTax').textContent = formatPrice(tax);
-      document.getElementById('coTotal').textContent = formatPrice(total + tax);
+      document.getElementById('coTax').textContent = 'Included in prices';
+      document.getElementById('coTotal').textContent = formatPrice(total);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
