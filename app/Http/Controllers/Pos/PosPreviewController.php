@@ -25,10 +25,17 @@ class PosPreviewController extends Controller
             ->whereHas('variants', fn (Builder $query): Builder => $query->where('is_active', true))
             ->with([
                 'images',
-                'variants' => fn (HasMany $query): HasMany => $query
-                    ->where('is_active', true)
-                    ->with(['inventories' => fn (Builder $inventoryQuery): Builder => $inventoryQuery
-                        ->when($storeId !== null, fn (Builder $query): Builder => $query->where('store_id', $storeId))]),
+                'variants' => function (HasMany $variants) use ($storeId): void {
+                    $variants->where('is_active', true)
+                        ->with([
+                            'inventories' => function (HasMany $inventories) use ($storeId): void {
+                                $inventories->when(
+                                    $storeId !== null,
+                                    fn (Builder $query): Builder => $query->where('store_id', $storeId),
+                                );
+                            },
+                        ]);
+                },
             ])
             ->latest('published_at')
             ->get();

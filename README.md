@@ -1,8 +1,8 @@
 # Gurniwaz Boutique Inventory and E-commerce System
 
-A web application for managing ladies' clothing inventory and sales across two physical stores and an online storefront. The system will provide product and variant management, barcode-based POS sales, store-specific inventory, online ordering, returns, discounts, customer records, and reporting.
+A web application for managing ladies' clothing inventory and sales across two physical stores and an online storefront. The approved target scope includes product and variant management, barcode-based POS sales, store-specific inventory, online ordering, returns, discounts, customer records, and reporting.
 
-Gurniwaz Boutique is being delivered for CMR Clothing as a responsive web application for mobile, tablet, and desktop. The two stores share one application while retaining separate stock, cashier access, sales, and reporting. Online orders use the same inventory records under a fulfilment and reservation policy that must be approved before implementation.
+Gurniwaz Boutique is being delivered for CMR Clothing as a responsive web application for mobile, tablet, and desktop. The two stores share one application while retaining separate stock, cashier access, sales, and reporting. The approved online-order policy reserves stock when an order is placed, deducts it on fulfilment, and releases it on cancellation; fulfilment-store allocation and related exception rules remain pending.
 
 ## Technology
 
@@ -23,6 +23,12 @@ Gurniwaz Boutique is being delivered for CMR Clothing as a responsive web applic
 - Discounts, coupons, returns, and refunds
 - Customer, user, role, and permission management
 - Sales and inventory reports
+
+## Current Implementation
+
+The local Laravel application currently includes staff access and role controls, an interactive Admin dashboard, catalogue management for categories, collections, products and variants, store-specific stock visibility and corrections, customer administration, and website settings. Product previews, the home page and `/shop` use published catalogue data; the home page shows eight newest products and links to the full shop page. A dedicated staff login and POS screen are available as a preview.
+
+The storefront cart and checkout and POS basket remain presentation-only. They do not create carts, orders, sales, payments, reservations, receipts, or inventory writes. Purchasing, imports, provider integrations, returns/refunds, and transactional reporting remain future work. Production deployment and client acceptance are not recorded. See [Project status](docs/PROJECT_STATUS.md) for progress and remaining decisions.
 
 ## Delivery Scope
 
@@ -49,15 +55,23 @@ The proposal estimates 45 calendar days after requirements and access are confir
 
 The original commercial scope is recorded in [CMR_Clothing_Inventory_Ecommerce_Proposal.md](CMR_Clothing_Inventory_Ecommerce_Proposal.md).
 
-## Decisions Required Before Feature Development
+## Approved Decisions
 
-- Barcode identity is approved at product-variant level.
-- Product options and permitted variant combinations
-- Online-order fulfilment and stock reservation rules
+- Size/colour combinations are the sellable variants, with quantities kept separately per store.
+- Each sellable variant has a globally unique SKU and barcode; the compact SKU format is `GNB-{product}-{size}-{colour}`.
+- Product prices are GST-inclusive, but no GST rate is configured until HSN/product tax rules are confirmed.
+- Storefront currency is INR, display timezone is India, and the default low-stock threshold is 5.
+- New online orders start as Pending, reserve stock when placed, deduct reserved stock on fulfilment, and release it on cancellation. Fulfilment-store allocation and exception rules remain pending.
+
+## Decisions Required Before Dependent Features
+
+- Additional product design options and permitted combinations beyond size/colour
+- Fulfilment-store selection, split allocations, reservation expiry, payment failure, and post-fulfilment cancellation behavior
 - Whether first-release inter-store transfers are required
-- Payment gateway, shipping provider, tax, return, and refund rules
+- Payment gateway, shipping provider, exact GST/HSN rules, discount, cancellation, return, and refund rules
 - Barcode scanner, label printer, and receipt printer models
 - Initial catalogue and opening-stock import format and data quality
+- Production hosting, domain, and operational access
 
 ## Local Setup
 
@@ -75,6 +89,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link
 php artisan admin:create
 npm install
 npm run build

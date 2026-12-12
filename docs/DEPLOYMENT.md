@@ -12,6 +12,10 @@ The proposal includes deployment assistance, basic staff training, and handover.
 
 Use separate credentials, databases, storage, mail, payment, and shipping configuration in each environment. Never copy production customer/payment data into local or routine test environments.
 
+## Current Deployment Readiness
+
+The application is currently developed against a local Laravel/MySQL environment. No staging or production deployment, production domain, CI workflow, provider credentials, or client release acceptance is recorded. The local schema includes catalogue, store inventory, customer administration, audit, and website-settings foundations; transactional checkout/POS and external integrations are not release-ready. Do not use this preview as a live sales system.
+
 ## Runtime Prerequisites
 
 - PHP 8.3 or newer with Laravel 13 extensions

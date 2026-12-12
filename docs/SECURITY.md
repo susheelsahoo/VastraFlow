@@ -8,6 +8,10 @@
 - Prevent overselling, duplicate provider callbacks, and unauthorized discounts/refunds.
 - Keep production credentials and personal data out of source control and non-production fixtures.
 
+## Current Implemented Controls
+
+The local application uses server-side staff authentication, role policies, cashier store assignment, Form Request validation, escaped Blade output, audited catalogue/settings/customer and inventory writes, rate-limited staff authentication, and disabled-account checks. Product and category image uploads validate image content, supported JPG/PNG/WebP types, and a 5 MB size limit, and use generated paths on the public storage disk. These controls cover implemented modules only; a complete production security review, infrastructure hardening, and transactional payment/order protections remain pending.
+
 ## Identity and Access Control
 
 - Use Laravel authentication and server-side policies/gates for every protected action.

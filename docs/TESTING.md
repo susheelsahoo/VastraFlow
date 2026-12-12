@@ -163,4 +163,6 @@ Known failures require documented risk, owner, and explicit approval before rele
 
 ## Current Test-Suite Status
 
-The suite covers the welcome route, staff authentication, password reset, account status, fixed permission policies, staff-user management, auditing, cashier store assignment, catalogue/variant/inventory foundations, website settings, output escaping, and the administrator provisioning command. Placeholder example tests remain only as framework wiring checks and should be removed as later domain coverage replaces them.
+Feature and policy tests currently cover staff authentication/password reset/account status, role and store policies, staff-user management, customer administration, catalogue and variants, product preview, inventory adjustments and movement history, website settings, the Admin dashboard, POS login/preview, storefront home/product/checkout previews, catalogue seeding, output escaping, and administrator provisioning. The test suite has not been run as part of this documentation update.
+
+Dedicated tests for category image upload/replacement/removal and the new full `/shop` page and eight-product home-page limit are not yet present. Transactional POS sales, checkout persistence, orders/reservations, providers, returns/refunds, importing, purchasing, concurrency, and hardware behavior remain unimplemented and therefore lack workflow coverage. The two `ExampleTest` files are framework placeholders.

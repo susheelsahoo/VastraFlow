@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the proposal-aligned logical schema. Variant-level barcode identity, GST-inclusive displayed prices, and the Pending → reserve → fulfil/cancel stock lifecycle were approved on 2026-12-11; the remaining variant-option, fulfilment allocation, transfer, GST rate/breakup, return/refund, and import decisions in `REQUIREMENTS.md` still require confirmation.
+This document describes both the implemented local schema and the proposal-aligned target schema. Variant-level barcode identity, size/colour variants, GST-inclusive displayed prices, and the Pending → reserve → fulfil/cancel stock lifecycle are approved. The app currently implements the catalogue, customer, website-settings, store-inventory, stock-movement, and staff foundations; transactional sale/order/payment tables are still planned. Remaining design options, fulfilment allocation, transfers, GST rate/breakup, return/refund, and import decisions are tracked in `REQUIREMENTS.md`.
 
 ## Principles
 
@@ -22,9 +22,7 @@ This is the proposal-aligned logical schema. Variant-level barcode identity, GST
 | Staff identity | `users`, typed role/permission enums, `audit_logs` | Authentication, fixed least-privilege staff access, account status, and access-change history |
 | Stores | `stores`, nullable `users.store_id` | Exactly two stores and one mandatory assignment for each cashier |
 | Customers | `customers`, `customer_addresses` | Registered/guest contact and address records |
-| Catalogue | `categories`, `collections`, `collection_product`, `products`, `product_variants`, `product_images` | Products, merchandising, images, prices, SKUs, and barcodes |
-
-`products.original_price` stores the original/MRP price; `products.price` is the GST-inclusive selling price. Existing products are backfilled with equal values, and the storefront only displays the original price when it exceeds the selling price.
+| Catalogue | `categories`, `product_collections`, `product_collection_product`, `products`, `product_variants`, `product_images` | Products, merchandising, images, prices, SKUs, and barcodes |
 | Purchasing | `suppliers`, `purchases`, `purchase_items`, `goods_receipts`, `goods_receipt_items` | Supplier and receiving records from the Week 4 milestone |
 | Inventory | `inventories`, `inventory_reservations`, `stock_movements` | Store balances, online reservations, and auditable changes |
 | Optional transfers | `stock_transfers`, `stock_transfer_items` | Inter-store workflow only if approved |
@@ -37,7 +35,9 @@ This is the proposal-aligned logical schema. Variant-level barcode identity, GST
 | Import | `imports`, `import_rows` | Initial catalogue/opening-stock batch status and row errors |
 | Operations | `website_settings`, `audit_logs`, notification and Laravel queue/cache tables | Non-secret business/display configuration, audit, email, scheduling, and runtime support |
 
-Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
+`products.original_price` stores the original/MRP price; `products.price` is the GST-inclusive selling price. Existing products are backfilled with equal values, and the storefront only displays the original price when it exceeds the selling price.
+
+The implemented schema currently includes `users`, `stores`, `audit_logs`, `categories`, `product_collections`, `product_collection_product`, `products`, `product_variants`, `product_images`, `inventories`, `stock_movements`, `customers`, `customer_addresses`, and `website_settings`, in addition to Laravel runtime tables. `sales`, `orders`, reservations, purchases/receipts, payments, returns/refunds, imports, transfers, and report/export tables remain planned. Separate staff `users` and storefront `customers` are used because their authorization and data lifecycles differ.
 
 `categories.image_path` stores the optional public-disk image used for the storefront's Shop by Category cards. Active categories are displayed in `sort_order`; when a category image is unset, its first published product image is used as the home-page fallback.
 

@@ -48,6 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Updated the Admin catalogue so a product's name opens its storefront preview without a separate View button; reconciled implementation boundaries, approved decisions, and remaining work across the project documentation.
 - Limited the storefront home page's latest arrivals section to eight published products and added a dedicated shop page for the full published catalogue.
 - Redesigned the Admin category manager with image-led category cards, summary counts, responsive filtering, and a structured category editor; added category image uploads, replacement, removal, and dynamic home page category cards.
 - Added an original/MRP price alongside selling price for products, including backfill, validation, Admin entry, and crossed-out pricing in product previews.

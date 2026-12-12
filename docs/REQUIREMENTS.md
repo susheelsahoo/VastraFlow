@@ -6,6 +6,18 @@ Build Gurniwaz Boutique, a responsive Laravel and MySQL system for CMR Clothing 
 
 The system must provide a common catalogue and shared inventory model while preserving store-specific stock, cashier access, sales, returns, and reporting. The storefront may use [design.machine1](https://designmachine.in/) as a visual reference for collections, new arrivals, category browsing, product pages, and the cart, but must use original branding, content, design, and code.
 
+## Approved Decisions and Current Implementation Boundary
+
+- Size and colour form each sellable variant, with separate inventory quantities for each of the two stores.
+- Each sellable variant has a globally unique barcode and SKU. The compact SKU convention is `GNB-{product}-{size}-{colour}`.
+- Customer-facing prices include GST. The applicable GST percentage, HSN mapping, invoice breakup, and rounding rules remain unset pending confirmation.
+- Storefront currency is INR, display timezone is India, and the default low-stock threshold is 5.
+- New online orders start as Pending, reserve stock when placed, deduct the reservation on fulfilment, and release it on cancellation. Store allocation, split fulfilment, reservation expiry, and payment-failure behavior remain unresolved.
+- The local app provides a database-backed home page and `/shop` page. The home page shows the eight newest published products; the shop page lists the full published catalogue. These pages are browsing previews; the cart and checkout do not persist transactions.
+- Admin product, category, collection, inventory, customer-management, settings, dashboard, product-preview, and POS-preview screens are implemented locally. The POS preview does not finalize sales or write stock.
+
+Project Status records implementation progress, verification, and delivery acceptance separately from these target requirements.
+
 ## Confirmed Users and Access
 
 | Actor | Required access |
@@ -65,6 +77,8 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 ### Online Store and Orders
 
 - Provide a mobile-friendly home page, catalogue, search, category and collection browsing, new arrivals, product details, and cart.
+- Show category cover images on home-page category cards; display four cards at a time on desktop with controls to browse additional active categories.
+- Limit home-page latest arrivals to eight published products and link to a shop page containing the full published catalogue.
 - Support registered-customer and guest checkout.
 - Capture validated billing, shipping, and customer contact information appropriate to the chosen providers.
 - Calculate approved prices, coupons, discounts, taxes, shipping, and totals.

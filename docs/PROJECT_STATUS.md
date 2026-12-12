@@ -1,16 +1,20 @@
 # Project Status
 
-**Status:** Pre-development foundation complete; requirements decisions and client access pending
+**Status:** Core Admin, catalogue, customer-management, inventory, and settings modules are implemented locally; storefront and POS previews are available; transactional sales and e-commerce remain in progress
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
-**Delivery clock:** Not started; the 45-calendar-day estimate begins after requirements and project access are confirmed
+**Delivery clock:** Start date and client milestone acceptance are not recorded; revalidate the 45-calendar-day estimate against remaining decisions and access requirements
 
 ## Summary
 
-The commercial proposal and supporting project documentation are recorded, and the Laravel application foundation is operational. Staff identity/access, the catalogue foundation, size/colour inventory balances, variant-level SKU/barcode identity, and the approved website-settings foundation are implemented; barcode labels/hardware validation, purchasing, transactional POS, integrations, reporting, and production deployment remain incomplete or blocked by documented decisions.
+The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes, inventory corrections and movement history, customer administration, and website settings. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. A staff-authenticated POS preview is available and displays live published products and store-scoped stock for cashiers.
 
-## Completed
+The storefront checkout and POS basket are presentation-only; neither records transactions or changes stock. Supplier purchasing, initial import, transactional sales and online orders, payments, returns/refunds, provider integrations, formal operational reports, production deployment, and client acceptance remain open. Approved decisions (size/colour variants, variant-level barcode identity, INR/India display, GST-inclusive customer prices, low-stock default 5, and the Pending/reserve/fulfil/cancel order policy) and unresolved decisions are listed in `REQUIREMENTS.md`.
+
+## Implemented Locally
+
+Implementation status here does not imply staging deployment or client acceptance.
 
 - Commercial proposal covering scope, timeline, team, budget, exclusions, and support
 - Proposal-aligned requirements, architecture, logical database design, security, testing, deployment, and project-status documentation
@@ -26,13 +30,17 @@ The commercial proposal and supporting project documentation are recorded, and t
 - Staff login and password reset, four fixed roles, explicit permissions, disabled-account enforcement, and cashier store-assignment foundations
 - Administrator staff-user management screens with audited access changes
 - Administrator-only website settings with business/storefront identity, display defaults, two-store contact/receipt details, protected pending-provider placeholders, validation, audit history, and tests
+- Admin category image uploads with home-page category cards, ordered category browsing, and an image-led category editor
+- Storefront latest arrivals limited to eight published products plus a database-backed `/shop` page for the full published catalogue
+- Dynamic Admin and customer product previews with saved product images, size/colour variants, original/MRP and selling prices
+- Published-product POS preview with SKU/barcode search and assigned-store stock visibility for cashiers
 
-## In Progress
+## In Progress / Not Yet Delivered
 
 - Client confirmation of business rules and integration/hardware choices
-- Client review of the Laravel-rendered storefront visual preview; catalogue, cart, checkout, payment, and order persistence remain future implementation work
-- Client review of the responsive Laravel POS visual preview; sale, payment, receipt, discount, tax, and inventory mutation logic remain future implementation work
-- Administration interface design preparation
+- Client acceptance of the implemented Admin, storefront, and POS preview screens is not recorded
+- Transactional POS sales, online carts/orders, payments, receipts, purchase receiving, returns/refunds, and stock reservation writes
+- Remaining policy decisions, provider/hardware selection, import readiness, CI, staging/production deployment, training, and handover
 
 ## Module Completion Roadmap
 
@@ -40,14 +48,14 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 ### Status Legend
 
-- `[x]` Completed and verified
+- `[x]` Implemented in the local application; automated verification and client acceptance are recorded separately
 - `[ ]` Not completed
 - **Blocked:** Cannot finish until a listed decision or external dependency is supplied
 - **In progress:** Implementation has started but the module is not accepted
 
 ### Module 0 — Project Foundation
 
-**Status:** In progress; application scaffold is ready, source control and CI remain pending
+**Status:** Local application foundation and Git remote are in place; CI and release setup remain pending
 
 - [x] Install Laravel 13 and lock Composer dependencies.
 - [x] Configure the MySQL connection and application environment.
@@ -55,17 +63,18 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Install npm dependencies and build the initial Vite assets.
 - [x] Configure PHPUnit, Laravel Pint, Laravel Boost, and project instructions.
 - [x] Create requirements, architecture, database, security, testing, deployment, and status documentation.
-- [ ] Initialize or connect the agreed source-control repository and branch workflow.
+- [x] Connect the Git repository to the configured `origin` remote and use the current `master` branch.
 - [ ] Configure continuous integration for formatting, tests, builds, and dependency audits.
 
 **Done when:** A new developer can install dependencies, connect MySQL, run migrations, build assets, execute tests, and follow the documented workflow.
 
 ### Module 1 — Requirements Decisions and UI/UX
 
-**Status:** In progress and blocked by client decisions
+**Status:** Partially approved; implementation-screen acceptance and dependent workflow decisions remain open
 
 - [x] Approve variant-level barcode identity for every sellable size/colour combination (approved 2026-12-11).
-- [ ] Approve product options, valid size/colour/design combinations, and stitched/unstitched rules.
+- [x] Approve size/colour combinations with quantities tracked per store and stitched/unstitched product classification.
+- [ ] Approve additional design options and permitted combinations beyond size/colour.
 - [ ] Approve online-order fulfilment store selection and split-fulfilment policy.
 - [ ] Decide whether inter-store transfers are included in release one.
 - [ ] Select payment gateway, shipping provider, and transactional email provider.
@@ -80,15 +89,18 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 ### Module 2 — Core Domain Schema and Shared Conventions
 
+**Status:** Catalogue, staff, customer, settings, inventory, and movement schema foundations are implemented; transaction schema remains planned
+
 **Depends on:** Module 1 decisions affecting variants, barcodes, transfers, and fulfilment
 
-- [ ] Define enums/statuses for products, purchases, stock movements, reservations, sales, orders, payments, shipments, returns, refunds, transfers, and imports.
-- [ ] Create domain migrations with foreign keys, unique constraints, indexes, money precision, and timestamps.
-- [ ] Create Eloquent models, relationships, casts, and guarded/fillable attributes.
-- [ ] Create factories for every domain model used in tests.
-- [ ] Create safe seeders for roles, permissions, exactly two stores, and development fixtures.
+- [x] Define enums/statuses for implemented product, staff-role, stock-adjustment, and stock-movement workflows.
+- [ ] Define remaining statuses for purchases, reservations, sales, orders, payments, shipments, returns, refunds, transfers, and imports.
+- [x] Create migrations with keys/indexes for implemented staff, stores, catalogue, customer, settings, inventory, and movement tables.
+- [ ] Create transaction, purchasing, reservation, import, transfer, and reporting schema after dependent decisions.
+- [x] Create Eloquent models, relationships, casts, factories, and guarded/fillable attributes for implemented domains.
+- [x] Seed the two protected stores, website settings, and development catalogue fixtures.
 - [ ] Establish human-readable unique number generation for purchases, receipts, sales, orders, returns, and refunds.
-- [ ] Establish immutable transaction snapshot and audit conventions.
+- [ ] Establish immutable sale/order snapshot conventions when those transaction modules are implemented; current audit records cover implemented sensitive writes.
 - [ ] Test fresh migration, rollback where safe, and migration against MySQL.
 
 **Done when:** The approved logical design is represented by reversible migrations, models, factories, seeders, constraints, and schema tests.
@@ -108,17 +120,18 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Derive cashier store scope from the authenticated user rather than request input.
 - [x] Build staff-user administration and role/store assignment screens.
 - [x] Audit login-sensitive and role/permission changes.
-- [ ] Test the full role matrix and cross-store access attempts.
+- [x] Add policy and feature tests for the currently implemented staff, catalogue, inventory, settings, customer, and POS-preview routes.
+- [ ] Extend cross-store authorization tests to future sales, orders, returns, refunds, and reports when those resources exist.
 
 **Done when:** Staff can authenticate and every cashier request is restricted to the assigned store on the server.
 
-The remaining cross-store endpoint matrix stays open until inventory, sales, returns, refunds, and report resources exist.
+The remaining cross-store endpoint matrix stays open for future sales, orders, returns/refunds, and report resources.
 
 ### Module 4 — Stores, Business Settings, and Administration Shell
 
 **Depends on:** Modules 2–3
 
-**Status:** In progress; approved non-secret settings and order stock lifecycle defaults are implemented, while GST rate/breakup, fulfilment allocation, provider, label, and receipt-format decisions remain blocked.
+**Status:** Implemented locally; GST rate/breakup, fulfilment allocation, provider, label, and receipt-format decisions remain blocked.
 
 - [x] Seed and protect exactly two physical store records.
 - [x] Build the responsive administration layout, navigation, dashboard shell, and authorization-aware menus.
@@ -134,17 +147,23 @@ The remaining cross-store endpoint matrix stays open until inventory, sales, ret
 
 **Depends on:** Modules 1–4
 
+**Status:** Core Admin catalogue and preview workflows are implemented locally; additional design options and transaction snapshots remain future work.
+
 Size and colour combinations with per-store quantities were approved on 2026-12-06. Variant-level barcode identity was approved on 2026-12-11. Additional design options remain unresolved.
 
-- [ ] Implement category management with ordering and active status.
-- [ ] Implement collection management, including new-arrival merchandising.
-- [ ] Implement product management with name, description, price, stitched/unstitched classification, and publication state.
-- [ ] Implement approved size, colour, design, and variant combinations.
+- [x] Implement category management with ordering, active status, image upload, and home-page display.
+- [x] Implement collection management, including new-arrival merchandising.
+- [x] Implement product management with name, description, original/MRP and selling prices, stitched/unstitched classification, and publication state.
+- [x] Implement approved size/colour variant combinations with store-specific quantities.
+- [ ] Add additional design options after approval.
 - [x] Require and validate globally unique variant SKUs and barcodes.
-- [ ] Upload, validate, order, replace, and remove product images safely.
-- [ ] Implement catalogue search, filtering, pagination, and admin bulk-status actions.
-- [ ] Prevent deletion that would break historical sale/order references.
-- [ ] Add catalogue policies, validation, factories, seed data, and feature tests.
+- [x] Upload, validate, order, replace, and remove product images safely.
+- [x] Implement catalogue search, filtering, and pagination; bulk-status actions remain future work.
+- [x] Prevent product/category deletion through routes where it would invalidate existing catalogue references.
+- [x] Add catalogue policies, validation, factories, seed data, and feature tests for current workflows.
+- [ ] Add dedicated automated coverage for category image upload/replacement/removal and full shop-page behavior.
+
+**Current status:** Admin category, collection, product, pricing, image, and variant workflows are implemented. The storefront preview renders published records, but cart/checkout and immutable transaction snapshots are not implemented.
 
 **Done when:** Authorized staff can manage a complete sellable catalogue and historical references remain stable.
 
@@ -170,7 +189,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Implement one inventory balance per store and sellable variant/item.
 - [x] Centralize implemented stock mutations in an inventory action layer.
 - [x] Track on-hand, reserved, and available quantities consistently.
-- [ ] Append movement records for opening stock, receiving, sale, reservation, release, return, damage, and adjustment.
+- [x] Append movement records for opening stock, damage, and adjustments in implemented workflows.
+- [ ] Append movement records for receiving, sale, reservation, release, and return when those modules are implemented.
 - [x] Implement authorized stock adjustments with mandatory reason codes and notes.
 - [x] Implement damaged-stock handling without deleting history.
 - [x] Configure per-item/store reorder levels and low-stock indicators.
@@ -179,7 +199,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Use transactions and row locks for implemented opening-stock, adjustment, damage, and threshold workflows.
 - [ ] Test concurrent mutations, compensating movements, authorization, and store isolation.
 
-**Current status:** In progress. Current-stock visibility, low-stock indicators, corrections, damaged-stock handling, thresholds, and immutable history are implemented. Receiving, sales/reservations/returns, transfer decisions, and concurrency coverage remain dependent on their related modules.
+**Current status:** Current-stock visibility, low-stock indicators, corrections, damaged-stock handling, thresholds, and immutable movement history are implemented. Receiving, sales/reservations/returns, transfers, and concurrency coverage remain dependent on their related modules.
 
 **Done when:** Every stock change is atomic, store-specific, explainable, and reproducible from its movement history.
 
@@ -208,7 +228,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Enforce SKU and barcode uniqueness in validation and the database.
 - [ ] Generate barcodes in the approved symbology and format.
 - [x] Support barcode/SKU search and manual entry in catalogue administration.
-- [ ] Support barcode scan/manual lookup in the transactional POS.
+- [x] Add SKU/barcode search to the authenticated POS preview.
+- [ ] Support barcode lookup and sale finalization in the transactional POS.
 - [ ] Design label templates for approved paper/label dimensions.
 - [ ] Support single and batch label printing.
 - [ ] Include required product, variant, SKU, barcode, and price information on labels.
@@ -267,7 +288,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Prevent double submission and duplicate sale finalization.
 - [ ] Test insufficient stock, payment mismatch, rollback, cross-store access, receipt totals, and concurrent final-unit sales.
 
-**Current status:** A presentation-only Laravel POS preview is available behind a dedicated, audited staff login for active Administrators and assigned Cashiers. It includes demo catalogue, barcode/search presentation, basket interactions, totals, and payment-method selection. It does not create sales, accept payments, print receipts, or change inventory and does not approve pending barcode, tax, discount, payment, or hardware rules.
+**Current status:** A presentation-only Laravel POS preview is available behind a dedicated, audited staff login for active Administrators and assigned Cashiers. It shows published Admin products, active variants, store-scoped stock for cashiers, SKU/barcode search, basket interactions, totals, and payment-method selection. It does not create sales, accept payments, print receipts, or change inventory. Barcode label and hardware decisions remain pending.
 
 **Done when:** Each cashier can complete and receipt a sale only against the assigned store with consistent stock and totals.
 
@@ -275,22 +296,27 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 4–5 and inventory availability from Module 7
 
-- [ ] Build the original branded responsive storefront layout.
-- [ ] Implement home page, navigation, featured collections, and new arrivals.
-- [ ] Implement category/collection listings with search, filters, sorting, and pagination.
-- [ ] Implement product detail pages with images, variants, price, and availability.
-- [ ] Ensure unpublished/inactive products and variants cannot be purchased.
-- [ ] Add accessible loading, empty, error, and out-of-stock states.
-- [ ] Add metadata, canonical URLs, and basic technical SEO appropriate to scope.
-- [ ] Test output escaping, responsive breakpoints, navigation, filters, and availability display.
+**Status:** Database-backed browsing and product previews are implemented locally; cart/order/payment persistence remains future work
 
-**Current status:** A presentation-only Laravel storefront preview is available for client review using demo catalogue and browser-local interactions. It is not connected to catalogue, inventory, customer, payment, or order records and does not approve any pending commerce rules.
+- [x] Build the original branded responsive storefront layout and metadata.
+- [x] Implement the home page, navigation, active category cards/images, category carousel, and latest arrivals (eight newest published products).
+- [x] Implement the database-backed `/shop` page with category filtering and sorting for the published catalogue.
+- [x] Implement product detail and Admin preview pages with images, variants, selling/MRP prices, and preview availability.
+- [ ] Ensure unpublished/inactive products and variants cannot be purchased.
+- [x] Add empty and unavailable-variant presentation states in previews.
+- [x] Add website metadata and brand identity to storefront pages.
+- [ ] Add remaining technical SEO and canonical URL behavior.
+- [ ] Add automated coverage for the full shop page, category image cards, and eight-item home-page limit.
+
+**Current status:** Browsing is connected to real published catalogue records and stored images. The storefront cart and checkout remain presentation-only; no orders, customer accounts, payments, or inventory reservations are written.
 
 **Done when:** Customers can browse and select available products on approved mobile, tablet, and desktop layouts.
 
 ### Module 14 — Cart and Checkout
 
 **Depends on:** Modules 7, 10, 11, and 13
+
+**Status:** Visual cart and checkout previews only; no persistent cart or checkout flow is implemented
 
 - [ ] Implement guest and authenticated carts with variant quantities.
 - [ ] Merge or preserve carts safely through customer login as approved.
@@ -300,6 +326,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Calculate server-authoritative totals and display a final review.
 - [ ] Prevent duplicate checkout submission.
 - [ ] Expire abandoned carts according to the approved policy.
+- [x] Keep a client-review cart/checkout presentation with clear non-persistence disclosure.
 - [ ] Test guest/account carts, invalid quantities, price changes, coupon failure, address validation, and concurrent stock loss.
 
 **Done when:** A valid guest or registered customer can produce a verified checkout ready for order/payment creation.
@@ -356,11 +383,14 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Transaction modules 6–17
 
+**Status:** Admin dashboard summaries and audit activity are implemented; transaction reports and exports remain pending
+
 - [ ] Implement sales reports by date, product, store, cashier, and channel.
 - [ ] Implement current-stock and low-stock reports by store.
 - [ ] Implement stock-movement, receiving, adjustment, and optional transfer reports.
 - [ ] Implement order, payment, return, refund, and daily cashier-total reports.
-- [ ] Build role-aware dashboard summaries without leaking other-store data.
+- [x] Build an interactive Admin dashboard with current catalogue, customer, store inventory, low-stock, movement, and audit summaries.
+- [ ] Build operational dashboard summaries from future transactional modules and validate cashier-store scoping for those reports.
 - [ ] Add validated filters, sorting, pagination, and export limits.
 - [ ] Prevent spreadsheet-formula injection in CSV/Excel-compatible exports.
 - [ ] Implement searchable protected audit-log views.
@@ -372,6 +402,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 ### Module 19 — Security, Performance, and Operational Hardening
 
 **Depends on:** All implemented modules; apply continuously
+
+**Status:** Security controls are present in implemented modules; full production hardening and review remain pending
 
 - [ ] Review every route for authentication, authorization, validation, rate limiting, and store scope.
 - [ ] Review mass assignment, output escaping, uploads, import files, and dynamic query inputs.
@@ -390,6 +422,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Tests are written with every module; final acceptance follows Modules 1–19
 
+**Status:** Feature and policy coverage exists for implemented foundations and previews; full suite results, future workflow tests, UAT, and hardware acceptance remain pending
+
 - [ ] Replace the placeholder unit test with business-value tests.
 - [ ] Add feature tests for every request behavior, validation path, and write side effect.
 - [ ] Add policy tests for the complete role/store permission matrix.
@@ -406,6 +440,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 ### Module 21 — Deployment, Training, Handover, and Support Start
 
 **Depends on:** Modules 1–20 and production access
+
+**Status:** Not started; local development only, with no recorded staging/production deployment or client acceptance
 
 - [ ] Provision staging and production with separate secrets and least-privilege credentials.
 - [ ] Configure web server, HTTPS, database, storage, queue workers, scheduler, mail, payment, shipping, logs, and monitoring.
@@ -455,13 +491,13 @@ The schedule assumes timely consolidated feedback and on-time delivery of produc
 
 | Milestone | Planned work | Deliverable | Status |
 |---|---|---|---|
-| Week 1, Days 1–7 | Confirm roles, variants, stock rules, barcode approach, fulfilment, and UI/UX | Approved requirements and initial screen designs | Pending confirmations |
-| Week 2, Days 8–14 | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue | Working foundation and product setup | Scaffold only; business work not started |
-| Week 3, Days 15–21 | Two-store inventory, receiving, adjustments, SKU, and barcode generation | Inventory and barcode demonstration | Not started |
-| Week 4, Days 22–28 | Labels, movement history, low-stock alerts, suppliers, and purchase records | Inventory/receiving milestone review | Not started |
-| Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores | Not started |
-| Week 6, Days 36–42 | Responsive storefront, cart, checkout, orders, and shared-inventory rules | Online ordering/shared inventory demonstration | Not started |
-| Week 7, Days 43–45 | Final fixes, client review, staff guidance, deployment, and handover | Final delivery and launch | Not started |
+| Week 1, Days 1–7 | Confirm roles, variants, stock rules, barcode approach, fulfilment, and UI/UX | Approved requirements and initial screen designs | Partially implemented decisions; remaining approvals and acceptance unrecorded |
+| Week 2, Days 8–14 | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue | Working foundation and product setup | Implemented locally; CI and client acceptance pending |
+| Week 3, Days 15–21 | Two-store inventory, receiving, adjustments, SKU, and barcode generation | Inventory and barcode demonstration | Inventory balances, adjustments, movement history, and unique variant identifiers implemented; receiving and barcode labels pending |
+| Week 4, Days 22–28 | Labels, movement history, low-stock alerts, suppliers, and purchase records | Inventory/receiving milestone review | Movement/low-stock screens implemented; purchasing, receiving, labels, and hardware review pending |
+| Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores | Authenticated POS preview implemented; transaction workflows remain pending |
+| Week 6, Days 36–42 | Responsive storefront, cart, checkout, orders, and shared-inventory rules | Online ordering/shared inventory demonstration | Database-backed browsing previews implemented; cart/checkout persistence, orders, and fulfilment remain pending |
+| Week 7, Days 43–45 | Final fixes, client review, staff guidance, deployment, and handover | Final delivery and launch | Not started; start date and acceptance not recorded |
 
 Each milestone requires a client demonstration and prompt consolidated feedback.
 
@@ -506,12 +542,12 @@ If a GST invoice is required, applicable GST is added. Payment state must be con
 
 ## Next Milestone
 
-1. Obtain written decisions for the blocking items.
-2. Confirm project access, product content/images, initial data, and provider/hardware availability.
-3. Approve initial storefront, admin, and POS screen direction.
-4. Initialize/connect source control and configure continuous integration.
-5. Complete the approved domain schema, role/permission seeds, and exactly two store seeds.
-6. Begin authentication, permissions, store isolation, categories, and products.
+1. Review and accept the implemented Admin catalogue, customer, inventory, settings, dashboard, storefront, and POS preview modules.
+2. Confirm the remaining product design options, fulfilment allocation, tax/HSN, payment/shipping/email providers, returns/refunds, transfers, and hardware decisions.
+3. Approve the initial data/import format and prepare product and opening-stock data.
+4. Configure CI and arrange staging/production access, ownership, backups, and provider credentials.
+5. Continue with transactional POS sales, purchasing/receiving, import, online checkout/orders/reservations, payments, and reporting in dependency order.
+6. Complete test coverage, responsive/client acceptance, deployment, training, and handover.
 
 ## Risks
 

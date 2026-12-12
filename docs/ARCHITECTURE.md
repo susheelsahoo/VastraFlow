@@ -4,6 +4,12 @@
 
 Gurniwaz Boutique is a modular Laravel 13 monolith backed by MySQL. The online storefront, administration area, and two store POS interfaces run in one application and share catalogue, customer, authorization, inventory, sales, and reporting services.
 
+## Current Implementation Boundary
+
+The local app has working staff authentication/permissions, Admin catalogue and customer management, website settings, inventory balances and adjustment history, a live Admin dashboard, and database-backed product previews. The storefront home page and `/shop` render published products; the home page shows eight latest products. Product detail pages display saved images, variants, prices, and preview availability. The POS preview requires staff login and scopes cashier availability to the assigned store.
+
+The storefront cart and checkout and the POS basket are presentation-only interactions. They do not create carts, orders, sales, payments, reservations, receipts, or inventory writes. Purchasing, imports, provider integrations, returns/refunds, and transactional reporting remain future work. The conceptual boundaries below describe the approved target system; they do not mean every module is implemented.
+
 A modular monolith keeps the 45-day, two-developer delivery practical while providing clear domain boundaries that can be extracted later if scale requires it. The first deployment needs one web application, MySQL, a queue worker, a scheduler, and persistent product-image storage.
 
 ## System Context
