@@ -22,6 +22,46 @@
         ?? $variantOptions->first();
     $colours = $variantOptions->pluck('colour')->unique()->values();
     $sizes = $variantOptions->pluck('size')->unique()->values();
+    $colourSwatchPalette = [
+        'peacock' => '#277a83',
+        'terracotta' => '#b75f43',
+        'aubergine' => '#54294d',
+        'emerald' => '#14745b',
+        'mulberry' => '#702c4e',
+        'plum' => '#693a70',
+        'wine' => '#722f45',
+        'maroon' => '#762c3e',
+        'navy' => '#263957',
+        'slate' => '#65747d',
+        'sage' => '#8b9b7d',
+        'rust' => '#a54e35',
+        'cream' => '#e8ddc5',
+        'beige' => '#c8b79b',
+        'gold' => '#c3a04d',
+        'yellow' => '#e0bf46',
+        'orange' => '#d47a35',
+        'brown' => '#79533d',
+        'black' => '#262326',
+        'white' => '#f7f5f1',
+        'grey' => '#929294',
+        'gray' => '#929294',
+        'blue' => '#3d6f9c',
+        'green' => '#4d8054',
+        'pink' => '#d58a9f',
+        'purple' => '#805b9b',
+        'red' => '#b43d46',
+    ];
+    $colourSwatch = function (string $colour) use ($colourSwatchPalette): string {
+        $normalizedColour = mb_strtolower($colour);
+
+        foreach ($colourSwatchPalette as $colourName => $hexValue) {
+            if (str_contains($normalizedColour, $colourName)) {
+                return $hexValue;
+            }
+        }
+
+        return '#b9a9a0';
+    };
 @endphp
 
 @section('content')
@@ -55,13 +95,16 @@
             <h1 class="pdp-title">{{ $product->name }}</h1>
 
             <div class="pdp-price-row">
+                @if ((float) $product->original_price > (float) $product->price)
+                    <del class="pdp-original-price">₹{{ number_format((float) $product->original_price, 2) }}</del>
+                @endif
                 <span>₹{{ number_format((float) $product->price, 2) }}</span>
                 <span class="product-rating" style="font-size: 0.88rem; margin-left: auto;">GST included</span>
             </div>
 
             <div class="stock-pill" id="variantAvailability">
                 <span class="hero-pill-dot"></span>
-                <span id="variantAvailabilityText">{{ ($selectedVariant['availableQuantity'] ?? 0) > 0 ? $selectedVariant['availableQuantity'].' available across our boutiques' : 'Currently out of stock' }}</span>
+                <span id="variantAvailabilityText">{{ ($selectedVariant['availableQuantity'] ?? 0) > 0 ? (($publicPreview ?? false) ? 'In stock' : $selectedVariant['availableQuantity'].' available across our boutiques') : 'Currently out of stock' }}</span>
             </div>
 
             <p style="color: var(--ink-secondary); line-height: 1.7;">{{ $product->description }}</p>
@@ -71,7 +114,9 @@
                     <label>Shade / Colour: <span id="selectedColour">{{ $selectedVariant['colour'] ?? '' }}</span></label>
                     <div class="variant-pills">
                         @foreach ($colours as $colour)
-                            <button type="button" class="variant-pill @if ($colour === ($selectedVariant['colour'] ?? null)) active @endif" data-variant-colour="{{ $colour }}">{{ $colour }}</button>
+                            <button type="button" class="variant-pill variant-colour-pill @if ($colour === ($selectedVariant['colour'] ?? null)) active @endif" data-variant-colour="{{ $colour }}" aria-label="{{ $colour }}" title="{{ $colour }}">
+                                <span class="variant-colour-swatch" style="--variant-swatch: {{ $colourSwatch($colour) }}" aria-hidden="true"></span>
+                            </button>
                         @endforeach
                     </div>
                 </div>
@@ -139,13 +184,18 @@
                     @php($relatedImage = $relatedProduct->images->first())
                     <article class="product-card">
                         <div class="product-media">
-                            <a href="{{ route('admin.products.preview', $relatedProduct) }}">
+                            <a href="{{ route('storefront.products.show', ['product' => $relatedProduct->slug]) }}">
                                 <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('storefront/assets/images/gurniwaz-velvet-suit.svg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
                             </a>
                         </div>
                         <div class="product-meta"><span>{{ $relatedProduct->category->name }}</span></div>
-                        <a href="{{ route('admin.products.preview', $relatedProduct) }}" class="product-title">{{ $relatedProduct->name }}</a>
-                        <div class="product-price"><span>₹{{ number_format((float) $relatedProduct->price, 2) }}</span></div>
+                        <a href="{{ route('storefront.products.show', ['product' => $relatedProduct->slug]) }}" class="product-title">{{ $relatedProduct->name }}</a>
+                        <div class="product-price">
+                            <span>₹{{ number_format((float) $relatedProduct->price, 2) }}</span>
+                            @if ((float) $relatedProduct->original_price > (float) $relatedProduct->price)
+                                <span class="price-compare">₹{{ number_format((float) $relatedProduct->original_price, 2) }}</span>
+                            @endif
+                        </div>
                     </article>
                 @endforeach
             </div>
@@ -159,6 +209,7 @@
     const previewSizes = {{ Illuminate\Support\Js::from($sizes) }};
     let selectedColour = {{ Illuminate\Support\Js::from($selectedVariant['colour'] ?? null) }};
     let selectedSize = {{ Illuminate\Support\Js::from($selectedVariant['size'] ?? null) }};
+    const showExactAvailability = {{ Illuminate\Support\Js::from(! ($publicPreview ?? false)) }};
 
     function selectedPreviewVariant() {
         return previewVariants.find((variant) => (
@@ -183,7 +234,7 @@
         const quantity = variant?.availableQuantity || 0;
         document.getElementById('selectedColour').textContent = selectedColour || '';
         document.getElementById('variantAvailabilityText').textContent = quantity > 0
-            ? `${quantity} available across our boutiques`
+            ? (showExactAvailability ? `${quantity} available across our boutiques` : 'In stock')
             : 'Currently out of stock';
         const summary = document.getElementById('selectedVariantSummary');
         if (summary) {

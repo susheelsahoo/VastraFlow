@@ -23,6 +23,8 @@ This is the proposal-aligned logical schema. Variant-level barcode identity, GST
 | Stores | `stores`, nullable `users.store_id` | Exactly two stores and one mandatory assignment for each cashier |
 | Customers | `customers`, `customer_addresses` | Registered/guest contact and address records |
 | Catalogue | `categories`, `collections`, `collection_product`, `products`, `product_variants`, `product_images` | Products, merchandising, images, prices, SKUs, and barcodes |
+
+`products.original_price` stores the original/MRP price; `products.price` is the GST-inclusive selling price. Existing products are backfilled with equal values, and the storefront only displays the original price when it exceeds the selling price.
 | Purchasing | `suppliers`, `purchases`, `purchase_items`, `goods_receipts`, `goods_receipt_items` | Supplier and receiving records from the Week 4 milestone |
 | Inventory | `inventories`, `inventory_reservations`, `stock_movements` | Store balances, online reservations, and auditable changes |
 | Optional transfers | `stock_transfers`, `stock_transfer_items` | Inter-store workflow only if approved |
@@ -36,6 +38,8 @@ This is the proposal-aligned logical schema. Variant-level barcode identity, GST
 | Operations | `website_settings`, `audit_logs`, notification and Laravel queue/cache tables | Non-secret business/display configuration, audit, email, scheduling, and runtime support |
 
 Table names may be refined during implementation. Separate staff `users` and storefront `customers` are shown because their authorization and data lifecycles differ; a unified identity model is acceptable only after its security implications are reviewed.
+
+`categories.image_path` stores the optional public-disk image used for the storefront's Shop by Category cards. Active categories are displayed in `sort_order`; when a category image is unset, its first published product image is used as the home-page fallback.
 
 `website_settings` is a singleton record for approved public business identity and logo, India/INR display defaults, low-stock defaults, GST-inclusive price presentation, the approved order stock lifecycle, and storefront metadata. Contact/address/receipt presentation fields remain on the two protected `stores` records. Provider credentials and signing secrets must remain in environment configuration or an approved secret manager, never in these tables.
 

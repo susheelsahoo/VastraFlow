@@ -519,6 +519,10 @@ input {
     color: var(--pos-warning);
 }
 
+.pos-stock-badge.is-out {
+    color: var(--pos-danger, #b02a37);
+}
+
 .pos-product-body {
     padding: 0.8rem;
 }
@@ -547,6 +551,22 @@ input {
     white-space: nowrap;
 }
 
+.pos-product-identifier {
+    color: var(--pos-muted);
+    display: block;
+    font-size: 0.61rem;
+    margin: -0.45rem 0 0.7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pos-add-button:disabled {
+    background: #f1edef;
+    color: #a79ba1;
+    cursor: not-allowed;
+}
+
 .pos-add-button {
     align-items: center;
     background: rgb(124 45 77 / 10%);
@@ -559,6 +579,19 @@ input {
     justify-content: center;
     padding: 0;
     width: 2rem;
+}
+
+.pos-product-pricing {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.pos-product-pricing small {
+    color: var(--pos-muted);
+    font-size: 0.67rem;
+    text-decoration: line-through;
 }
 
 .pos-cart {

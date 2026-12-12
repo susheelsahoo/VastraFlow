@@ -13,7 +13,7 @@
         </a>
 
         <nav class="nav-links" id="mainNavLinks" aria-label="Main navigation">
-            <a href="{{ route('storefront.home') }}#collection">All Collection</a>
+            <a href="{{ route('storefront.shop') }}">All Collection</a>
             <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Stitched')">Stitched</a>
             <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</a>
             <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Pakistani Collection')">Pakistani Edit</a>

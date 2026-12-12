@@ -40,6 +40,7 @@ class UpdateProductRequest extends FormRequest
             'slug' => ['required', 'string', 'max:220', Rule::unique(Product::class)->ignore($this->route('product'))],
             'description' => ['nullable', 'string', 'max:20000'],
             'price' => ['required', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'original_price' => ['required', 'decimal:0,2', 'gte:price', 'max:9999999999.99'],
             'currency' => ['required', Rule::in(['INR'])],
             'classification' => ['required', Rule::enum(ProductClassification::class)],
             'status' => ['required', Rule::enum(ProductStatus::class)],

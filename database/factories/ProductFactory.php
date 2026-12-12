@@ -22,13 +22,15 @@ class ProductFactory extends Factory
     public function definition(): array
     {
         $name = fake()->unique()->words(3, true);
+        $price = fake()->randomFloat(2, 100, 25000);
 
         return [
             'category_id' => Category::factory(),
             'name' => Str::title($name),
             'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(1, 999999),
             'description' => fake()->paragraph(),
-            'price' => fake()->randomFloat(2, 100, 25000),
+            'price' => $price,
+            'original_price' => $price,
             'currency' => 'INR',
             'classification' => fake()->randomElement(ProductClassification::cases()),
             'status' => ProductStatus::Draft,

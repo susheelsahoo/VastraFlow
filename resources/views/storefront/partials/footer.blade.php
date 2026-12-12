@@ -14,7 +14,7 @@
             <div class="footer-col">
                 <h4>Collections</h4>
                 <ul>
-                    <li><a href="{{ route('storefront.home') }}#collection">All Collection</a></li>
+                    <li><a href="{{ route('storefront.shop') }}">All Collection</a></li>
                     <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Stitched')">Stitched Suits &amp; Anarkali</a></li>
                     <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</a></li>
                     <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Pakistani Collection')">Pakistani Collection</a></li>

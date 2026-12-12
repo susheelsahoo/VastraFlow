@@ -48,6 +48,7 @@ class CatalogueSeeder extends Seeder
                         'name' => $productData['name'],
                         'description' => $productData['description'],
                         'price' => $productData['price'],
+                        'original_price' => $productData['original_price'] ?? $productData['price'],
                         'currency' => 'INR',
                         'classification' => $productData['classification'],
                         'status' => ProductStatus::Published,

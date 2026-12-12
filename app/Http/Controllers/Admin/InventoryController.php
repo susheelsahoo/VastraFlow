@@ -21,12 +21,14 @@ class InventoryController extends Controller
         $query = Inventory::query()
             ->with([
                 'store:id,code,name',
-                'variant:id,product_id,size,colour',
+                'variant:id,product_id,sku,barcode,size,colour',
                 'variant.product:id,name,slug',
             ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->whereHas('variant', function ($query) use ($search): void {
-                    $query->whereLike('size', "%{$search}%")
+                    $query->whereLike('sku', "%{$search}%")
+                        ->orWhereLike('barcode', "%{$search}%")
+                        ->orWhereLike('size', "%{$search}%")
                         ->orWhereLike('colour', "%{$search}%")
                         ->orWhereHas('product', fn ($query) => $query
                             ->whereLike('name', "%{$search}%")

@@ -29,6 +29,8 @@ class StoreCategoryRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'slug' => ['required', 'string', 'max:170', Rule::unique(Category::class)],
             'description' => ['nullable', 'string', 'max:5000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_image' => ['nullable', 'boolean'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'is_active' => ['required', 'boolean'],
         ];

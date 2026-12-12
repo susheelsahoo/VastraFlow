@@ -21,7 +21,7 @@ The commercial proposal and supporting project documentation are recorded, and t
 - Local MySQL connection and Laravel framework migrations for users, sessions, cache, and queues
 - Ordered module implementation roadmap with dependencies and definitions of done
 - Secure administrator login/logout, typed role foundation, admin middleware, and rate limiting
-- Responsive Bootstrap administrator dashboard shell and secure interactive admin-creation command
+- Responsive Bootstrap administration shell plus an interactive, permission-aware dashboard with live catalogue, customer, two-store inventory, stock-alert, movement, and audit summaries
 - Administrator authentication and access-control feature tests
 - Staff login and password reset, four fixed roles, explicit permissions, disabled-account enforcement, and cashier store-assignment foundations
 - Administrator staff-user management screens with audited access changes

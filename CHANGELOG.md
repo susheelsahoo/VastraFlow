@@ -8,10 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Switched Admin pagination to Bootstrap 5 markup and added responsive, brand-aligned pagination controls.
 - Restored the dark desktop admin sidebar background overridden by Bootstrap's responsive offcanvas styles.
 
 ### Added
 
+- Connected the POS preview to published Admin products and active variant inventory, showing store-scoped stock for cashiers, live SKU/barcode search, variant cards, and current catalogue pricing.
+- Published Admin catalogue products dynamically on the storefront collection, with database-backed product cards, images, categories, variant swatches, MRP/selling prices, and public published-only product detail pages.
+- Interactive, permission-aware Admin dashboard with live catalogue/customer metrics, two-store stock summaries, low-stock and movement filters, recent products and audit activity, quick actions, and clear module-readiness states.
 - Approved variant-level barcode identity with required globally unique SKU/barcode fields, database backfill and constraints, catalogue entry/search/display, seeded identifiers, and validation coverage.
 - Rerunnable catalogue demo seeder with design-matched categories, collections, products, trusted local images, variants, and audited opening inventory for both stores.
 - Administrator-only customer management with search/status filters, ULID public identifiers, validated customer profiles, multiple billing/shipping addresses, active-status control, privacy-safe audit records, retention-safe no-delete routing, and authorization/validation tests.
@@ -44,6 +48,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Limited the storefront home page's latest arrivals section to eight published products and added a dedicated shop page for the full published catalogue.
+- Redesigned the Admin category manager with image-led category cards, summary counts, responsive filtering, and a structured category editor; added category image uploads, replacement, removal, and dynamic home page category cards.
+- Added an original/MRP price alongside selling price for products, including backfill, validation, Admin entry, and crossed-out pricing in product previews.
+- Made variant Size and Colour fields more compact, reserving more width for SKU and barcode values.
+- Replaced product-preview colour-name pills with accessible visual colour swatches and shade-aware palette mapping.
+- Replaced product variant generator colour and size text inputs with multi-select dropdowns, including custom values and preselected values on edit; made the customer product preview directly accessible from the edit summary.
+- Redesigned the Admin product editor with a clearer edit summary, grouped product details and variant setup, an image upload panel, existing gallery controls, and sticky save actions.
+- Redesigned the Admin Catalogue landing page with section navigation, live product/publishing/variant totals, clearer product filters, image-led rows, variant summaries, available stock, price/status hierarchy, and improved empty states.
+- Restyled Stock Movements as a readable inventory ledger with clearer quantity changes, before/after balances, movement type, store, reason, staff attribution, responsive filters, and SKU/barcode search.
+- Redesigned the Admin inventory overview with clearer summary cards, identifier-aware search, stock-health filters, richer variant rows, responsive navigation, and improved empty states.
 - Renamed the application and visible administration/POS branding to Gurniwaz Boutique, with `GB` brand marks and the concise `GNB-{product}-{size}-{colour}` SKU convention.
 - Added an authenticated storefront preview for real catalogue products, available from the Admin product list.
 - Added website logo upload and storefront metadata output, India-only INR/timezone display defaults, GST-inclusive product pricing, low-stock default 5, and the approved Pending order stock-reservation policy.

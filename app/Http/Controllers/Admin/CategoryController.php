@@ -8,10 +8,15 @@ use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\AuditLog;
 use App\Models\Category;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class CategoryController extends Controller
 {
@@ -24,16 +29,27 @@ class CategoryController extends Controller
 
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
+        $categorySummary = [
+            'total' => Category::query()->count(),
+            'active' => Category::query()->where('is_active', true)->count(),
+            'withImages' => Category::query()->whereNotNull('image_path')->count(),
+        ];
         $categories = Category::query()
             ->withCount('products')
-            ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
+            ->when($request->boolean('has_image'), fn (Builder $query): Builder => $query->whereNotNull('image_path'))
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(fn (Builder $categoryQuery): Builder => $categoryQuery
+                ->whereLike('name', "%{$search}%")
+                ->orWhereLike('slug', "%{$search}%")))
             ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('is_active', $status === 'active'))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.catalogue.categories.index', ['categories' => $categories]);
+        return view('admin.catalogue.categories.index', [
+            'categories' => $categories,
+            'categorySummary' => $categorySummary,
+        ]);
     }
 
     /**
@@ -51,12 +67,29 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): RedirectResponse
     {
-        $category = DB::transaction(function () use ($request): Category {
-            $category = Category::query()->create($request->validated());
-            AuditLog::record('catalogue.category.created', $request->user(), $category, newValues: $category->getAttributes(), request: $request);
+        $attributes = $request->validated();
+        $imagePath = $request->file('image')?->store('categories', 'public');
 
-            return $category;
-        });
+        if ($request->hasFile('image') && ! is_string($imagePath)) {
+            throw new RuntimeException('The category image could not be stored.');
+        }
+
+        try {
+            $category = DB::transaction(function () use ($request, $attributes, $imagePath): Category {
+                $categoryAttributes = Arr::except($attributes, ['image', 'remove_image']);
+                $categoryAttributes['image_path'] = $imagePath;
+                $category = Category::query()->create($categoryAttributes);
+                AuditLog::record('catalogue.category.created', $request->user(), $category, newValues: $category->getAttributes(), request: $request);
+
+                return $category;
+            });
+        } catch (Throwable $exception) {
+            if (is_string($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('admin.categories.edit', $category)
             ->with('success', 'Category created successfully.');
@@ -77,11 +110,40 @@ class CategoryController extends Controller
      */
     public function update(UpdateCategoryRequest $request, Category $category): RedirectResponse
     {
-        DB::transaction(function () use ($request, $category): void {
-            $oldValues = $category->getAttributes();
-            $category->update($request->validated());
-            AuditLog::record('catalogue.category.updated', $request->user(), $category, $oldValues, $category->refresh()->getAttributes(), $request);
-        });
+        $attributes = $request->validated();
+        $imagePath = $request->file('image')?->store('categories', 'public');
+
+        if ($request->hasFile('image') && ! is_string($imagePath)) {
+            throw new RuntimeException('The category image could not be stored.');
+        }
+
+        $oldImagePath = $category->image_path;
+
+        try {
+            DB::transaction(function () use ($request, $category, $attributes, $imagePath): void {
+                $oldValues = $category->getAttributes();
+                $categoryAttributes = Arr::except($attributes, ['image', 'remove_image']);
+
+                if (is_string($imagePath)) {
+                    $categoryAttributes['image_path'] = $imagePath;
+                } elseif ((bool) ($attributes['remove_image'] ?? false)) {
+                    $categoryAttributes['image_path'] = null;
+                }
+
+                $category->update($categoryAttributes);
+                AuditLog::record('catalogue.category.updated', $request->user(), $category, $oldValues, $category->refresh()->getAttributes(), $request);
+            });
+        } catch (Throwable $exception) {
+            if (is_string($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
+
+        if ($oldImagePath !== null && $oldImagePath !== $category->refresh()->image_path) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return redirect()->route('admin.categories.edit', $category)
             ->with('success', 'Category updated successfully.');
@@ -104,6 +166,10 @@ class CategoryController extends Controller
             AuditLog::record('catalogue.category.deleted', $request->user(), $category, $oldValues, request: $request);
             $category->delete();
         });
+
+        if ($category->image_path !== null) {
+            Storage::disk('public')->delete($category->image_path);
+        }
 
         return redirect()->route('admin.categories.index')
             ->with('success', 'Category deleted successfully.');

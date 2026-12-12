@@ -101,66 +101,45 @@
     <!-- Shop by Category -->
     <section class="section-pad">
       <div class="container">
-        <div class="section-header-row">
+        <div class="section-header-row category-section-header">
           <div>
             <span class="eyebrow">Shop By Category</span>
             <h2 class="section-heading">Signature Boutique Edits</h2>
           </div>
-          <a href="#collection" class="btn btn-secondary btn-sm" onclick="setCategoryFilter('All')">View All Collection</a>
+          <div class="category-carousel-actions">
+            <div class="category-carousel-controls" aria-label="Browse categories">
+              <button type="button" class="category-carousel-button" data-category-prev aria-label="Show previous categories">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="category-carousel-button" data-category-next aria-label="Show next categories">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+            <a href="#collection" class="btn btn-secondary btn-sm" onclick="setCategoryFilter('All')">View All Collection</a>
+          </div>
         </div>
 
-        <div class="categories-grid">
-          <a href="#collection" class="category-card" onclick="setCategoryFilter('Stitched')">
-            <img src="assets/images/gurniwaz-velvet-suit.svg" alt="Stitched Velvet Suits and Anarkalis">
-            <div class="category-card-body">
-              <div>
-                <div class="category-card-count">Dresses • Anarkali</div>
-                <div class="category-card-name">Stitched Couture</div>
-              </div>
-              <span class="category-arrow">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </span>
-            </div>
-          </a>
-
-          <a href="#collection" class="category-card" onclick="setCategoryFilter('Unstitched Suits')">
-            <img src="assets/images/gurniwaz-knitted-suit.svg" alt="Unstitched Cotton, Crepe and Knitted Suits">
-            <div class="category-card-body">
-              <div>
-                <div class="category-card-count">Crepe • Cotton • Knitted</div>
-                <div class="category-card-name">Unstitched Suits</div>
-              </div>
-              <span class="category-arrow">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </span>
-            </div>
-          </a>
-
-          <a href="#collection" class="category-card" onclick="setCategoryFilter('Pakistani Collection')">
-            <img src="assets/images/gurniwaz-phiran-potli.svg" alt="Pakistani Phiran and Festive Suit Collection">
-            <div class="category-card-body">
-              <div>
-                <div class="category-card-count">Phiran • Potli Sets</div>
-                <div class="category-card-name">Pakistani Collection</div>
-              </div>
-              <span class="category-arrow">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </span>
-            </div>
-          </a>
-
-          <a href="#collection" class="category-card" onclick="setCategoryFilter('Co-ord Sets')">
-            <img src="assets/images/gurniwaz-kaftan-coord.svg" alt="Kaftans and Woolen Co-ord Sets">
-            <div class="category-card-body">
-              <div>
-                <div class="category-card-count">Kaftans • Lounge Luxe</div>
-                <div class="category-card-name">Co-ord Sets</div>
-              </div>
-              <span class="category-arrow">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </span>
-            </div>
-          </a>
+        <div class="category-carousel" data-category-carousel role="region" aria-label="Shop by category" aria-roledescription="carousel">
+          <div class="categories-grid" data-category-track>
+            @forelse ($categories as $category)
+              <a href="#collection" class="category-card" data-category-name="{{ $category['name'] }}" aria-roledescription="slide" onclick="setCategoryFilter(this.dataset.categoryName)">
+                <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
+                <div class="category-card-body">
+                  <div>
+                    <div class="category-card-count">
+                      {{ $category['description'] ?: number_format($category['productsCount']).' styles' }}
+                    </div>
+                    <div class="category-card-name">{{ $category['name'] }}</div>
+                  </div>
+                  <span class="category-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                  </span>
+                </div>
+              </a>
+            @empty
+              <p class="text-muted">New collections are coming soon.</p>
+            @endforelse
+          </div>
         </div>
       </div>
     </section>
@@ -173,7 +152,10 @@
             <span class="eyebrow">Latest Articles</span>
             <h2 class="section-heading">Festive &amp; Winter Arrivals</h2>
           </div>
-          <p class="section-subtitle">Handcrafted silhouettes in plush velvet, pure crepe, organza, and breathable cotton—tailored for weddings, festivities, and effortless elegance.</p>
+          <div class="latest-products-actions">
+            <p class="section-subtitle">Handcrafted silhouettes in plush velvet, pure crepe, organza, and breathable cotton—tailored for weddings, festivities, and effortless elegance.</p>
+            <a href="{{ route('storefront.shop') }}" class="btn btn-secondary btn-sm">View all styles</a>
+          </div>
         </div>
 
         <div class="catalog-controls">
@@ -181,8 +163,6 @@
             <button class="filter-tab active" data-category="All" onclick="setCategoryFilter('All')">All Collection</button>
             <button class="filter-tab" data-category="Stitched" onclick="setCategoryFilter('Stitched')">Stitched</button>
             <button class="filter-tab" data-category="Unstitched Suits" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</button>
-            <button class="filter-tab" data-category="Pakistani Collection" onclick="setCategoryFilter('Pakistani Collection')">Pakistani Collection</button>
-            <button class="filter-tab" data-category="Co-ord Sets" onclick="setCategoryFilter('Co-ord Sets')">Co-ord Sets</button>
           </div>
 
           <div class="sort-wrap">
@@ -368,4 +348,10 @@
       </div>
     </div>
   </div>
+@endpush
+
+@push('catalogue-data')
+<script>
+    window.storefrontCatalog = {{ Illuminate\Support\Js::from($catalogue) }};
+</script>
 @endpush

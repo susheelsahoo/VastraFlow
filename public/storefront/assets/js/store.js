@@ -2,7 +2,17 @@
    GURNIWAZ — Ethnic Couture & Designer Storefront State
    ========================================================================== */
 
-const CATALOG = [
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[character]);
+}
+
+const CATALOG = window.storefrontCatalog || [
   {
     id: 'asmaira-velvet-suit',
     name: 'Asmaira Velvet Embroidered Suit',
@@ -403,9 +413,11 @@ function applyPromoCode(inputId = 'promoInput') {
    ========================================================================== */
 function getFilteredProducts() {
   let list = CATALOG.filter(p => {
-    const matchCat = StoreState.activeCategory === 'All' || p.category === StoreState.activeCategory;
+    const matchCat = StoreState.activeCategory === 'All'
+      || p.category === StoreState.activeCategory
+      || p.categoryName === StoreState.activeCategory;
     const q = StoreState.searchQuery.toLowerCase();
-    const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+    const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.categoryName || '').toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
     return matchCat && matchSearch;
   });
 
@@ -437,15 +449,16 @@ function renderCatalog() {
   grid.innerHTML = items.map(prod => {
     const saved = StoreState.wishlist.includes(prod.id);
     const badgeClass = prod.badgeType === 'sale' ? 'sale' : prod.badgeType === 'new' ? 'new' : '';
+    const productUrl = prod.url || `product.html?id=${encodeURIComponent(prod.id)}`;
     return `
       <article class="product-card" data-id="${prod.id}">
         <div class="product-media">
-          ${prod.badge ? `<span class="product-badge ${badgeClass}">${prod.badge}</span>` : ''}
-          <button class="wishlist-btn ${saved ? 'saved' : ''}" aria-label="Save ${prod.name}" onclick="toggleWishlist('${prod.id}')">
+          ${prod.badge ? `<span class="product-badge ${badgeClass}">${escapeHTML(prod.badge)}</span>` : ''}
+          <button class="wishlist-btn ${saved ? 'saved' : ''}" aria-label="Save ${escapeHTML(prod.name)}" onclick="toggleWishlist('${prod.id}')">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
-          <a href="product.html?id=${prod.id}">
-            <img src="${prod.image}" alt="${prod.name}" loading="lazy">
+          <a href="${escapeHTML(productUrl)}">
+            <img src="${escapeHTML(prod.image)}" alt="${escapeHTML(prod.name)}" loading="lazy">
           </a>
           <div class="product-hover-actions">
             <button class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>
@@ -453,10 +466,10 @@ function renderCatalog() {
           </div>
         </div>
         <div class="product-meta">
-          <span>${prod.category}</span>
-          <span class="product-rating">★ ${prod.rating} (${prod.reviews})</span>
+            <span>${escapeHTML(prod.categoryName || prod.category)}</span>
+            ${prod.reviews ? `<span class="product-rating">★ ${escapeHTML(prod.rating)} (${escapeHTML(prod.reviews)})</span>` : ''}
         </div>
-        <a href="product.html?id=${prod.id}" class="product-title">${prod.name}</a>
+        <a href="${escapeHTML(productUrl)}" class="product-title">${escapeHTML(prod.name)}</a>
         <div class="product-bottom-row">
           <div class="product-price">
             <span>${formatPrice(prod.price)}</span>
@@ -464,7 +477,7 @@ function renderCatalog() {
           </div>
           <div class="swatch-row" aria-label="Color options">
             ${prod.swatches.map((sw, i) => `
-              <button type="button" class="swatch-dot ${i === 0 ? 'active' : ''}" title="${sw.name}" style="background-color:${sw.hex}" onclick="selectCardSwatch(this)"></button>
+              <button type="button" class="swatch-dot ${i === 0 ? 'active' : ''}" title="${escapeHTML(sw.name)}" aria-label="${escapeHTML(sw.name)}" style="background-color:${escapeHTML(sw.hex)}" onclick="selectCardSwatch(this)"></button>
             `).join('')}
           </div>
         </div>
@@ -493,21 +506,21 @@ function openQuickView(productId) {
   const modal = document.getElementById('quickViewModal');
   if (!prod || !modal) return;
 
-  let selectedSwatch = prod.swatches[0].name;
-  let selectedSize = prod.sizes[0];
+  let selectedSwatch = prod.swatches?.[0]?.name || '';
+  let selectedSize = prod.sizes?.[0] || '';
   let qty = 1;
 
   document.getElementById('qvImage').src = prod.image;
   document.getElementById('qvImage').alt = prod.name;
-  document.getElementById('qvCategory').textContent = prod.category;
+  document.getElementById('qvCategory').textContent = prod.categoryName || prod.category;
   document.getElementById('qvTitle').textContent = prod.name;
   document.getElementById('qvPrice').innerHTML = `${formatPrice(prod.price)} ${prod.compareAt ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}`;
   document.getElementById('qvDesc').textContent = prod.description;
-  document.getElementById('qvFullLink').href = `product.html?id=${prod.id}`;
+  document.getElementById('qvFullLink').href = prod.url || `product.html?id=${encodeURIComponent(prod.id)}`;
 
   const swatchWrap = document.getElementById('qvSwatches');
-  swatchWrap.innerHTML = prod.swatches.map((s, i) => `
-    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${s.name}</button>
+  swatchWrap.innerHTML = (prod.swatches || []).map((s, i) => `
+    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${escapeHTML(s.name)}</button>
   `).join('');
   swatchWrap.querySelectorAll('button').forEach((b, i) => {
     b.onclick = () => {
@@ -518,8 +531,8 @@ function openQuickView(productId) {
   });
 
   const sizeWrap = document.getElementById('qvSizes');
-  sizeWrap.innerHTML = prod.sizes.map((sz, i) => `
-    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${sz}</button>
+  sizeWrap.innerHTML = (prod.sizes || []).map((sz, i) => `
+    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${escapeHTML(sz)}</button>
   `).join('');
   sizeWrap.querySelectorAll('button').forEach((b, i) => {
     b.onclick = () => {
@@ -555,6 +568,29 @@ function addTrousseauBundle() {
 document.addEventListener('DOMContentLoaded', () => {
   updateBadges();
   renderCartDrawer();
+
+  const categoryCarousel = document.querySelector('[data-category-carousel]');
+  const categoryTrack = categoryCarousel?.querySelector('[data-category-track]');
+  const previousCategories = categoryCarousel?.querySelector('[data-category-prev]');
+  const nextCategories = categoryCarousel?.querySelector('[data-category-next]');
+
+  if (categoryCarousel && categoryTrack && previousCategories && nextCategories) {
+    const updateCategoryControls = () => {
+      const maxScroll = categoryTrack.scrollWidth - categoryTrack.clientWidth;
+      previousCategories.disabled = categoryTrack.scrollLeft <= 1;
+      nextCategories.disabled = maxScroll <= 1 || categoryTrack.scrollLeft >= maxScroll - 1;
+    };
+
+    previousCategories.addEventListener('click', () => {
+      categoryTrack.scrollBy({ left: -categoryTrack.clientWidth, behavior: 'smooth' });
+    });
+    nextCategories.addEventListener('click', () => {
+      categoryTrack.scrollBy({ left: categoryTrack.clientWidth, behavior: 'smooth' });
+    });
+    categoryTrack.addEventListener('scroll', updateCategoryControls, { passive: true });
+    window.addEventListener('resize', updateCategoryControls);
+    updateCategoryControls();
+  }
 
   // Sticky Header Scroll Elevation
   const header = document.querySelector('.site-header');

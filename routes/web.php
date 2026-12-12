@@ -17,10 +17,14 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
 use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
 use App\Http\Controllers\Pos\PosPreviewController;
+use App\Http\Controllers\Storefront\StorefrontController;
+use App\Http\Controllers\Storefront\StorefrontProductController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'storefront.index')->name('storefront.home');
-Route::view('/storefront/index.html', 'storefront.index');
+Route::get('/', StorefrontController::class)->name('storefront.home');
+Route::get('/shop', [StorefrontController::class, 'shop'])->name('storefront.shop');
+Route::get('/storefront/index.html', StorefrontController::class);
+Route::get('/products/{product:slug}', StorefrontProductController::class)->name('storefront.products.show');
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::view('/storefront/checkout.html', 'storefront.checkout')->name('storefront.checkout');
 Route::prefix('pos')->name('pos.')->group(function (): void {

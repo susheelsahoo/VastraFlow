@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Products')
-@section('page-title', 'Products')
-@section('page-subtitle', 'Manage catalogue content, pricing, classification, publication, and images.')
+@section('title', 'Catalogue')
+@section('page-title', 'Catalogue')
+@section('page-subtitle', 'Manage products, size and colour variants, pricing, and storefront visibility.')
 
 @section('page-actions')
     @can('create', App\Models\Product::class)
@@ -11,19 +11,58 @@
 @endsection
 
 @section('content')
+    <nav class="catalogue-section-nav mb-4" aria-label="Catalogue sections">
+        <a href="{{ route('admin.catalogue.index') }}" class="active" aria-current="page">
+            <span aria-hidden="true">PR</span><span><strong>Products</strong><small>Variants and prices</small></span>
+        </a>
+        @can('viewAny', App\Models\Category::class)
+            <a href="{{ route('admin.categories.index') }}">
+                <span aria-hidden="true">CT</span><span><strong>Categories</strong><small>Organize products</small></span>
+            </a>
+        @endcan
+        @can('viewAny', App\Models\ProductCollection::class)
+            <a href="{{ route('admin.collections.index') }}">
+                <span aria-hidden="true">CL</span><span><strong>Collections</strong><small>Curated groupings</small></span>
+            </a>
+        @endcan
+    </nav>
 
-    <div class="alert alert-info border-0" role="status">
-        Each size and colour variant has its own globally unique SKU and barcode. Quantities remain separate for Store 1 and Store 2.
-    </div>
+    <section class="row g-3 mb-4" aria-label="Catalogue summary">
+        <div class="col-6 col-xl-3">
+            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon" aria-hidden="true">PR</div><div><span class="dashboard-stat-label">Products</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['products']) }}</strong><span class="dashboard-stat-detail">All catalogue products</span></div></article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-success" aria-hidden="true">PB</div><div><span class="dashboard-stat-label">Published</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['published']) }}</strong><span class="dashboard-stat-detail">Visible in storefront</span></div></article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-warning" aria-hidden="true">DR</div><div><span class="dashboard-stat-label">Drafts</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['drafts']) }}</strong><span class="dashboard-stat-detail">Not yet published</span></div></article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-info" aria-hidden="true">VR</div><div><span class="dashboard-stat-label">Variants</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['variants']) }}</strong><span class="dashboard-stat-detail">Size and colour combinations</span></div></article>
+        </div>
+    </section>
 
-    <div class="admin-card card mb-4">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.products.index') }}" class="row g-3 align-items-end">
-                <div class="col-12 col-lg-4">
-                    <label for="search" class="form-label fw-semibold">Search</label>
-                    <input type="search" id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Product, SKU, or barcode">
+    <section class="admin-card card catalogue-filter-card mb-4" aria-labelledby="catalogue-filter-heading">
+        <div class="card-body p-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2 mb-3">
+                <div>
+                    <span class="dashboard-section-kicker">Product finder</span>
+                    <h2 id="catalogue-filter-heading" class="h5 fw-bold mb-1">Search and filter</h2>
+                    <p class="small text-admin-muted mb-0">Find products by name, SKU, barcode, category, type, or publication status.</p>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-2">
+                @if (request()->hasAny(['search', 'category_id', 'classification', 'status']))
+                    <a href="{{ route('admin.catalogue.index') }}" class="inventory-clear-link">Clear all filters</a>
+                @endif
+            </div>
+            <form method="GET" action="{{ route('admin.catalogue.index') }}" class="row g-3 align-items-end">
+                <div class="col-12 col-xl-4">
+                    <label for="search" class="form-label fw-semibold">Product or identifier</label>
+                    <div class="inventory-search-field">
+                        <span aria-hidden="true"></span>
+                        <input type="search" id="search" name="search" value="{{ request('search') }}" class="form-control" maxlength="100" placeholder="Product, SKU, or barcode">
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-2">
                     <label for="category_id" class="form-label fw-semibold">Category</label>
                     <select id="category_id" name="category_id" class="form-select">
                         <option value="">All categories</option>
@@ -32,8 +71,8 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <label for="classification" class="form-label fw-semibold">Classification</label>
+                <div class="col-12 col-sm-6 col-xl-2">
+                    <label for="classification" class="form-label fw-semibold">Product type</label>
                     <select id="classification" name="classification" class="form-select">
                         <option value="">All types</option>
                         @foreach ($classifications as $classification)
@@ -41,8 +80,8 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <label for="status" class="form-label fw-semibold">Status</label>
+                <div class="col-12 col-sm-6 col-xl-2">
+                    <label for="status" class="form-label fw-semibold">Visibility</label>
                     <select id="status" name="status" class="form-select">
                         <option value="">All statuses</option>
                         @foreach ($statuses as $status)
@@ -50,82 +89,119 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
-                    <button class="btn btn-admin-primary flex-grow-1" type="submit">Filter</button>
-                    <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary">Clear</a>
+                <div class="col-12 col-sm-6 col-xl-2">
+                    <button class="btn btn-admin-primary w-100" type="submit">Apply filters</button>
                 </div>
             </form>
         </div>
-    </div>
+    </section>
 
-    <div class="admin-card card overflow-hidden">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+    <section class="admin-card card catalogue-list-card overflow-hidden" aria-labelledby="catalogue-products-heading">
+        <header class="inventory-list-header">
+            <div><span class="dashboard-section-kicker">Product catalogue</span><h2 id="catalogue-products-heading" class="h5 fw-bold mb-0">All products</h2></div>
+            <div class="inventory-result-count"><strong>{{ number_format($products->total()) }}</strong> {{ str('product')->plural($products->total()) }}</div>
+        </header>
+
+        <div class="table-responsive catalogue-table-wrap">
+            <table class="table catalogue-table align-middle mb-0">
+                <thead>
                     <tr>
-                        <th scope="col" class="ps-4">Product</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Classification</th>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category & type</th>
                         <th scope="col">Variants</th>
-                        <th scope="col">Quantity</th>
+                        <th scope="col">Store stock</th>
                         <th scope="col">Price</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="text-end pe-4">Action</th>
+                        <th scope="col">Visibility</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($products as $product)
-                        @php($primaryImage = $product->images->first())
+                        @php
+                            $primaryImage = $product->images->first();
+                            $availableQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum(fn ($inventory) => $inventory->availableQuantity()));
+                            $onHandQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum('quantity_on_hand'));
+                        @endphp
                         <tr>
-                            <td class="ps-4">
-                                <div class="d-flex align-items-center gap-3">
+                            <td>
+                                <div class="catalogue-product-cell">
                                     @if ($primaryImage)
-                                        <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-thumb">
+                                        <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image">
                                     @else
-                                        <span class="catalogue-thumb catalogue-thumb-placeholder" aria-hidden="true">IMG</span>
+                                        <span class="catalogue-product-image catalogue-product-image-placeholder" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
                                     @endif
-                                    <div>
-                                        <div class="fw-semibold">{{ $product->name }}</div>
-                                        <div class="small text-admin-muted">{{ $product->slug }}</div>
+                                    <div class="catalogue-product-copy">
+                                        <a href="{{ route('admin.products.preview', $product) }}" class="catalogue-product-name-link" target="_blank" rel="noopener" aria-label="Preview {{ $product->name }} in storefront">
+                                            {{ $product->name }}
+                                        </a>
+                                        <span>{{ $product->slug }}</span>
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $product->category->name }}</td>
-                            <td>{{ $product->classification->label() }}</td>
                             <td>
-                                @forelse ($product->variants as $variant)
-                                    <span class="d-inline-flex flex-column badge text-bg-light border text-start mb-1">
-                                        <span>{{ $variant->size }} / {{ $variant->colour }}</span>
-                                        <span class="fw-normal">{{ $variant->sku }} · {{ $variant->barcode }}</span>
-                                    </span>
-                                @empty
-                                    <span class="text-admin-muted">None</span>
-                                @endforelse
+                                <strong class="catalogue-category-name">{{ $product->category->name }}</strong>
+                                <span class="catalogue-type-label">{{ $product->classification->label() }}</span>
                             </td>
-                            <td>{{ number_format($product->variants->sum(fn ($variant) => $variant->inventories->sum('quantity_on_hand'))) }}</td>
-                            <td>₹{{ number_format((float) $product->price, 2) }}</td>
                             <td>
-                                <span @class(['badge', 'text-bg-success' => $product->status === App\Enums\ProductStatus::Published, 'text-bg-secondary' => $product->status === App\Enums\ProductStatus::Draft])>
-                                    {{ $product->status->label() }}
+                                <div class="catalogue-variant-summary">
+                                    <strong>{{ $product->variants->count() }}</strong>
+                                    <span>{{ str('variant')->plural($product->variants->count()) }}</span>
+                                </div>
+                                @if ($product->variants->isNotEmpty())
+                                    <div class="catalogue-variant-chips">
+                                        @foreach ($product->variants->take(2) as $variant)
+                                            <span>{{ $variant->colour }} / {{ $variant->size }}</span>
+                                        @endforeach
+                                        @if ($product->variants->count() > 2)
+                                            <span>+{{ $product->variants->count() - 2 }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
+                            <td>
+                                <strong class="catalogue-stock-available">{{ number_format($availableQuantity) }} <small>available</small></strong>
+                                <span class="catalogue-stock-total">{{ number_format($onHandQuantity) }} on hand</span>
+                            </td>
+                            <td>
+                                @if ((float) $product->original_price > (float) $product->price)
+                                    <span class="catalogue-original-price">₹{{ number_format((float) $product->original_price, 2) }}</span>
+                                @endif
+                                <strong class="catalogue-price">₹{{ number_format((float) $product->price, 2) }}</strong>
+                                <span class="catalogue-price-tax">Selling price · GST inclusive</span>
+                            </td>
+                            <td>
+                                <span @class(['catalogue-status', 'is-published' => $product->status === App\Enums\ProductStatus::Published, 'is-draft' => $product->status === App\Enums\ProductStatus::Draft])>
+                                    <i></i>{{ $product->status->label() }}
                                 </span>
                             </td>
-                            <td class="text-end pe-4">
-                                @can('view', $product)
-                                    <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">View</a>
-                                @endcan
-                                @can('update', $product)
-                                    <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                @endcan
+                            <td>
+                                <div class="catalogue-row-actions">
+                                    @can('update', $product)
+                                        <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
+                                    @endcan
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="py-5 text-center text-admin-muted">No products match these filters.</td></tr>
+                        <tr>
+                            <td colspan="7">
+                                <div class="inventory-empty-state">
+                                    <span aria-hidden="true">PR</span>
+                                    <strong>No products found</strong>
+                                    <p>Try changing your search or filters to find a product.</p>
+                                    @can('create', App\Models\Product::class)
+                                        <a href="{{ route('admin.products.create') }}" class="btn btn-sm btn-admin-primary">Add your first product</a>
+                                    @endcan
+                                </div>
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+
         @if ($products->hasPages())
-            <div class="card-footer bg-white px-4 py-3">{{ $products->links() }}</div>
+            <footer class="admin-pagination">{{ $products->onEachSide(1)->links() }}</footer>
         @endif
-    </div>
+    </section>
 @endsection

@@ -8,6 +8,14 @@ const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0,
 }).format(amount);
 
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+})[character]);
+
 const products = [...document.querySelectorAll('[data-pos-product]')].map((card) => ({
     barcode: card.dataset.barcode,
     card,
@@ -15,14 +23,12 @@ const products = [...document.querySelectorAll('[data-pos-product]')].map((card)
     image: card.dataset.image,
     name: card.dataset.name,
     price: Number(card.dataset.price),
+    sku: card.dataset.sku,
     stock: Number(card.dataset.stock),
     variant: card.dataset.variant,
 }));
 
-const cart = [
-    { ...products[0], quantity: 1 },
-    { ...products[5], quantity: 1 },
-].filter((item) => item.name);
+const cart = [];
 
 let activeCategory = 'All';
 let selectedPaymentMethod = 'Cash';
@@ -51,10 +57,10 @@ const renderCart = () => {
     container.hidden = cart.length === 0;
     container.innerHTML = cart.map((item, index) => `
         <article class="pos-cart-item">
-            <img src="${item.image}" alt="${item.name}">
+            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}">
             <div>
-                <h3>${item.name}</h3>
-                <p>${item.variant}</p>
+                <h3>${escapeHTML(item.name)}</h3>
+                <p>${escapeHTML(item.variant)}</p>
                 <div class="pos-cart-line">
                     <div class="pos-quantity">
                         <button type="button" data-cart-decrease="${index}" aria-label="Decrease ${item.name}">−</button>
@@ -99,6 +105,7 @@ const filterProducts = () => {
         const matchesQuery = query === ''
             || product.name.toLowerCase().includes(query)
             || product.variant.toLowerCase().includes(query)
+            || product.sku.toLowerCase().includes(query)
             || product.barcode.includes(query);
         const isVisible = matchesCategory && matchesQuery;
 

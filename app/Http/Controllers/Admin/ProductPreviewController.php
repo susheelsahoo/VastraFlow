@@ -34,6 +34,7 @@ class ProductPreviewController extends Controller
 
         return view('storefront.product-preview', [
             'product' => $product,
+            'publicPreview' => false,
             'relatedProducts' => $relatedProducts,
         ]);
     }

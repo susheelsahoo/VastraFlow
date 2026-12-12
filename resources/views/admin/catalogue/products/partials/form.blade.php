@@ -15,11 +15,17 @@
             ])->values()->all()
             : [['id' => null, 'size' => '', 'colour' => '', 'quantities' => $emptyQuantities]];
     }
+    $selectedColours = collect($variantRows)->pluck('colour')->filter()->map(fn ($colour) => mb_strtolower($colour))->all();
+    $selectedSizes = collect($variantRows)->pluck('size')->filter()->map(fn ($size) => mb_strtolower($size))->all();
 @endphp
 
-<div class="row g-4">
-    <div class="col-12 col-xl-8">
-        <div class="admin-card card">
+<div class="row g-4 product-editor-layout">
+    <div class="col-12 col-xl-8 product-editor-main">
+        <section class="admin-card card product-editor-card">
+            <header class="product-editor-section-heading">
+                <div class="product-editor-section-icon" aria-hidden="true">01</div>
+                <div><span class="dashboard-section-kicker">Product information</span><h2 class="h5 fw-bold mb-0">Details and pricing</h2></div>
+            </header>
             <div class="card-body p-4">
                 <div class="row g-3">
                     <div class="col-12 col-md-8">
@@ -27,8 +33,17 @@
                         <input type="text" id="name" name="name" value="{{ old('name', $product->name ?? '') }}" class="form-control @error('name') is-invalid @enderror" maxlength="200" required>
                         @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-12 col-md-4">
-                        <label for="price" class="form-label fw-semibold">Price (INR, GST included)</label>
+                    <div class="col-12 col-md-6">
+                        <label for="original_price" class="form-label fw-semibold">Actual price / MRP (INR)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" id="original_price" name="original_price" value="{{ old('original_price', $product->original_price ?? $product->price ?? '') }}" class="form-control @error('original_price') is-invalid @enderror" min="0" max="9999999999.99" step="0.01" required>
+                            @error('original_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="form-text">Shown as the original price when higher than selling price.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="price" class="form-label fw-semibold">Selling price (INR, GST included)</label>
                         <div class="input-group">
                             <span class="input-group-text">₹</span>
                             <input type="number" id="price" name="price" value="{{ old('price', $product->price ?? '') }}" class="form-control @error('price') is-invalid @enderror" min="0" max="9999999999.99" step="0.01" required>
@@ -75,9 +90,9 @@
                         </select>
                         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-12">
+                    <div class="col-12 product-editor-subsection">
                         <fieldset>
-                            <legend class="form-label fw-semibold">Collections</legend>
+                            <legend class="form-label fw-semibold">Merchandising collections</legend>
                             <div class="row g-2">
                                 @forelse ($collections as $collection)
                                     <div class="col-12 col-sm-6 col-lg-4">
@@ -93,30 +108,55 @@
                             @error('collection_ids')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
                         </fieldset>
                     </div>
-                    <div class="col-12">
+                    <div class="col-12 product-editor-subsection">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <div>
-                                <h2 class="h5 fw-bold mb-1">Sizes, colours, and quantities</h2>
-                                <p class="small text-admin-muted mb-0">Create each sellable size and colour combination, then enter stock separately for both stores.</p>
+                                <span class="dashboard-section-kicker">Variant setup</span>
+                                <h2 class="h5 fw-bold mb-1">Sizes, colours, and store stock</h2>
+                                <p class="small text-admin-muted mb-0">Each size and colour combination has its own SKU, barcode, and store quantities.</p>
                             </div>
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-add-variant>Add one variant</button>
                         </div>
 
-                        <div class="border rounded bg-light p-3 mb-3">
+                        <div class="variant-generator-panel mb-3">
                             <div class="row g-3 align-items-end">
                                 <div class="col-12 col-md-5">
-                                    <label for="variant_colours" class="form-label fw-semibold">Available colours</label>
-                                    <input type="text" id="variant_colours" class="form-control" placeholder="Wine, Black, Emerald" data-variant-colours>
+                                    <label class="form-label fw-semibold" id="variant_colours_label">Available colours</label>
+                                    <details class="variant-multiselect" data-variant-colour-picker>
+                                        <summary aria-labelledby="variant_colours_label"><span data-multiselect-summary>Choose colours</span><i aria-hidden="true"></i></summary>
+                                        <div class="variant-multiselect-menu">
+                                            <div class="variant-multiselect-options">
+                                                @foreach ($colourOptions as $colourOption)
+                                                    <label><input type="checkbox" value="{{ $colourOption }}" @checked(in_array(mb_strtolower($colourOption), $selectedColours, true))><span>{{ $colourOption }}</span></label>
+                                                @endforeach
+                                            </div>
+                                            <label class="variant-custom-option">Add custom colours
+                                                <input type="text" class="form-control form-control-sm" placeholder="e.g. Wine, Emerald" data-variant-colours>
+                                            </label>
+                                        </div>
+                                    </details>
                                 </div>
                                 <div class="col-12 col-md-5">
-                                    <label for="variant_sizes" class="form-label fw-semibold">Available sizes</label>
-                                    <input type="text" id="variant_sizes" class="form-control" placeholder="S, M, L, XL" data-variant-sizes>
+                                    <label class="form-label fw-semibold" id="variant_sizes_label">Available sizes</label>
+                                    <details class="variant-multiselect" data-variant-size-picker>
+                                        <summary aria-labelledby="variant_sizes_label"><span data-multiselect-summary>Choose sizes</span><i aria-hidden="true"></i></summary>
+                                        <div class="variant-multiselect-menu">
+                                            <div class="variant-multiselect-options">
+                                                @foreach ($sizeOptions as $sizeOption)
+                                                    <label><input type="checkbox" value="{{ $sizeOption }}" @checked(in_array(mb_strtolower($sizeOption), $selectedSizes, true))><span>{{ $sizeOption }}</span></label>
+                                                @endforeach
+                                            </div>
+                                            <label class="variant-custom-option">Add custom sizes
+                                                <input type="text" class="form-control form-control-sm" placeholder="e.g. 38, 40, Custom" data-variant-sizes>
+                                            </label>
+                                        </div>
+                                    </details>
                                 </div>
                                 <div class="col-12 col-md-2 d-grid">
                                     <button type="button" class="btn btn-outline-primary" data-generate-variants>Generate</button>
                                 </div>
                             </div>
-                            <p class="small text-admin-muted mb-0 mt-2">Enter comma-separated values. Generate creates every missing colour and size combination; then add its unique SKU, barcode, and store quantities.</p>
+                            <p class="small text-admin-muted mb-0 mt-2">Select multiple colours and sizes, then generate every missing combination. You can add custom values too.</p>
                             <div class="small mt-2" data-variant-generator-feedback aria-live="polite"></div>
                         </div>
 
@@ -144,45 +184,58 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
-    <div class="col-12 col-xl-4">
-        <div class="admin-card card mb-4">
+    <aside class="col-12 col-xl-4 product-editor-aside">
+        <section class="admin-card card product-image-upload-card mb-4">
+            <header class="product-editor-section-heading">
+                <div class="product-editor-section-icon is-image" aria-hidden="true">02</div>
+                <div><span class="dashboard-section-kicker">Product imagery</span><h2 class="h5 fw-bold mb-0">Add images</h2></div>
+            </header>
             <div class="card-body p-4">
-                <h2 class="h5 fw-bold">Product images</h2>
                 <p class="small text-admin-muted">Upload up to 8 JPG, PNG, or WebP images. Maximum 5 MB each.</p>
-                <input type="file" id="images" name="images[]" class="form-control @error('images') is-invalid @enderror @error('images.*') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" multiple>
+                <label for="images" class="product-image-dropzone">
+                    <span aria-hidden="true">↑</span>
+                    <strong>Select product images</strong>
+                    <small>JPG, PNG, or WebP · up to 5 MB each</small>
+                    <input type="file" id="images" name="images[]" class="form-control @error('images') is-invalid @enderror @error('images.*') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" multiple>
+                </label>
                 @error('images')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 @error('images.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-        </div>
+        </section>
 
         @if ($editing && $product->images->isNotEmpty())
-            <div class="admin-card card">
+            <section class="admin-card card product-existing-images-card">
+                <header class="product-editor-section-heading">
+                    <div class="product-editor-section-icon is-image" aria-hidden="true">{{ $product->images->count() }}</div>
+                    <div><span class="dashboard-section-kicker">Current gallery</span><h2 class="h5 fw-bold mb-0">Existing images</h2></div>
+                </header>
                 <div class="card-body p-4">
-                    <h2 class="h5 fw-bold mb-3">Existing images</h2>
                     <div class="d-grid gap-3">
                         @foreach ($product->images as $image)
-                            <div class="border rounded p-3">
-                                <img src="{{ Storage::disk('public')->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}" class="catalogue-image-preview mb-3">
+                            <div class="product-existing-image">
+                                <img src="{{ Storage::disk('public')->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}" class="catalogue-image-preview">
+                                <div class="product-existing-image-controls">
                                 <label for="image_sort_order_{{ $image->id }}" class="form-label small fw-semibold">Display order</label>
                                 <input type="number" id="image_sort_order_{{ $image->id }}" name="image_sort_order[{{ $image->id }}]" value="{{ old('image_sort_order.'.$image->id, $image->sort_order) }}" class="form-control form-control-sm" min="0">
                                 <div class="form-check mt-2">
                                     <input type="checkbox" id="remove_image_{{ $image->id }}" name="remove_image_ids[]" value="{{ $image->id }}" class="form-check-input">
                                     <label for="remove_image_{{ $image->id }}" class="form-check-label small text-danger">Remove image</label>
                                 </div>
+                                </div>
                             </div>
                         @endforeach
                     </div>
                     @error('remove_image_ids')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
                 </div>
-            </div>
+            </section>
         @endif
-    </div>
+    </aside>
 </div>
 
-<div class="d-flex justify-content-end gap-2 mt-4">
+<div class="product-editor-actions mt-4">
     <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary">Cancel</a>
-    <button type="submit" class="btn btn-admin-primary">{{ $submitLabel }}</button>
+    <button type="submit" class="btn btn-admin-primary"><span aria-hidden="true">✓</span>{{ $submitLabel }}</button>
 </div>

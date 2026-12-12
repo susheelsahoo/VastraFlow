@@ -11,7 +11,7 @@
     </div>
 
     <div class="row g-3 align-items-end">
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-4">
             <label for="variant_sku_{{ $index }}" class="form-label fw-semibold">SKU</label>
             <input
                 type="text"
@@ -25,7 +25,7 @@
             >
             @error('variants.'.$index.'.sku')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-4">
             <label for="variant_barcode_{{ $index }}" class="form-label fw-semibold">Barcode value</label>
             <input
                 type="text"
@@ -39,7 +39,7 @@
             >
             @error('variants.'.$index.'.barcode')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-sm-4 col-md-3 col-xl-2">
             <label for="variant_size_{{ $index }}" class="form-label fw-semibold">Size</label>
             <input
                 type="text"
@@ -53,7 +53,7 @@
             >
             @error('variants.'.$index.'.size')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-sm-4 col-md-3 col-xl-2">
             <label for="variant_colour_{{ $index }}" class="form-label fw-semibold">Colour</label>
             <input
                 type="text"

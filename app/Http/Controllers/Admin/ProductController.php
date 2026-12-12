@@ -11,6 +11,7 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
+use App\Models\ProductVariant;
 use App\Models\Store;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,7 +52,15 @@ class ProductController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $catalogueSummary = [
+            'products' => Product::query()->count(),
+            'published' => Product::query()->where('status', ProductStatus::Published)->count(),
+            'drafts' => Product::query()->where('status', ProductStatus::Draft)->count(),
+            'variants' => ProductVariant::query()->count(),
+        ];
+
         return view('admin.catalogue.products.index', [
+            'catalogueSummary' => $catalogueSummary,
             'products' => $products,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => ProductStatus::cases(),
@@ -88,7 +97,7 @@ class ProductController extends Controller
         Gate::authorize('update', $product);
         $product->load(['collections:id,name', 'images', 'variants.inventories']);
 
-        return view('admin.catalogue.products.edit', [...$this->formOptions(), 'product' => $product]);
+        return view('admin.catalogue.products.edit', [...$this->formOptions($product), 'product' => $product]);
     }
 
     /**
@@ -102,9 +111,26 @@ class ProductController extends Controller
             ->with('success', 'Product updated successfully.');
     }
 
-    /** @return array{categories: Collection<int, Category>, collections: Collection<int, ProductCollection>, stores: Collection<int, Store>, classifications: list<ProductClassification>, statuses: list<ProductStatus>} */
-    private function formOptions(): array
+    /** @return array{categories: Collection<int, Category>, collections: Collection<int, ProductCollection>, stores: Collection<int, Store>, classifications: list<ProductClassification>, statuses: list<ProductStatus>, colourOptions: list<string>, sizeOptions: list<string>} */
+    private function formOptions(?Product $product = null): array
     {
+        $colourOptions = collect(['Black', 'Blue', 'Brown', 'Cream', 'Gold', 'Green', 'Grey', 'Maroon', 'Navy', 'Pink', 'Purple', 'Red', 'White', 'Yellow'])
+            ->merge(ProductVariant::query()->distinct()->orderBy('colour')->pluck('colour'))
+            ->merge($product?->variants->pluck('colour') ?? [])
+            ->filter()
+            ->unique(fn (string $colour): string => mb_strtolower($colour))
+            ->sort()
+            ->values()
+            ->all();
+        $sizeOptions = collect(['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'])
+            ->merge(ProductVariant::query()->distinct()->orderBy('size')->pluck('size'))
+            ->merge($product?->variants->pluck('size') ?? [])
+            ->filter()
+            ->unique(fn (string $size): string => mb_strtolower($size))
+            ->sort()
+            ->values()
+            ->all();
+
         return [
             'categories' => Category::query()->orderBy('sort_order')->orderBy('name')->get(),
             'collections' => ProductCollection::query()->orderBy('sort_order')->orderBy('name')->get(),
@@ -115,6 +141,8 @@ class ProductController extends Controller
                 ->get(),
             'classifications' => ProductClassification::cases(),
             'statuses' => ProductStatus::cases(),
+            'colourOptions' => $colourOptions,
+            'sizeOptions' => $sizeOptions,
         ];
     }
 }

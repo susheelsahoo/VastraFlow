@@ -4,6 +4,26 @@ import * as bootstrap from 'bootstrap';
 window.$ = window.jQuery = $;
 window.bootstrap = bootstrap;
 
+document.querySelectorAll('[data-category-image-input]').forEach((input) => {
+    input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        const preview = input.closest('form')?.querySelector('[data-category-image-preview]');
+        if (!file || !preview) {
+            return;
+        }
+
+        let image = preview.querySelector('[data-category-image-preview-image]');
+        if (!image) {
+            image = document.createElement('img');
+            image.dataset.categoryImagePreviewImage = '';
+            preview.replaceChildren(image);
+        }
+
+        image.src = URL.createObjectURL(file);
+        image.alt = `${file.name} category image preview`;
+    });
+});
+
 function appendVariantRow(form) {
     const list = form?.querySelector('[data-variant-list]');
     const template = form?.querySelector('[data-variant-template]');
@@ -36,7 +56,85 @@ function commaSeparatedValues(input) {
     ));
 }
 
+function selectedVariantOptions(form, pickerSelector, customSelector) {
+    const picker = form?.querySelector(pickerSelector);
+    const selectedOptions = [...(picker?.querySelectorAll('input[type="checkbox"]:checked') || [])]
+        .map((option) => option.value);
+    const customOptions = commaSeparatedValues(picker?.querySelector(customSelector)?.value || '');
+
+    return [...new Map([...selectedOptions, ...customOptions]
+        .map((option) => [option.toLowerCase(), option])).values()];
+}
+
+function updateMultiselectSummary(picker) {
+    const selectedCount = picker?.querySelectorAll('input[type="checkbox"]:checked').length || 0;
+    const customCount = commaSeparatedValues(picker?.querySelector('input[data-variant-colours], input[data-variant-sizes]')?.value || '').length;
+    const totalCount = selectedCount + customCount;
+    const summary = picker?.querySelector('[data-multiselect-summary]');
+
+    if (summary) {
+        const optionName = picker.matches('[data-variant-colour-picker]') ? 'colour' : 'size';
+        summary.textContent = totalCount > 0
+            ? `${totalCount} ${optionName}${totalCount === 1 ? '' : 's'} selected`
+            : `Choose ${optionName}s`;
+    }
+}
+
+document.querySelectorAll('.variant-multiselect').forEach(updateMultiselectSummary);
+
+function filterDashboardRows(container, storeCode) {
+    const activePanel = [...container.querySelectorAll('[data-dashboard-panel]')]
+        .find((panel) => !panel.hidden);
+    const rows = activePanel?.querySelectorAll('[data-dashboard-store-row]') || [];
+    let visibleRows = 0;
+
+    rows.forEach((row) => {
+        const isVisible = storeCode === 'all' || row.dataset.dashboardStoreRow === storeCode;
+        row.hidden = !isVisible;
+        visibleRows += isVisible ? 1 : 0;
+    });
+
+    const filteredEmptyState = activePanel?.querySelector('[data-dashboard-filter-empty]');
+    if (filteredEmptyState) {
+        filteredEmptyState.hidden = rows.length === 0 || visibleRows > 0;
+    }
+}
+
 document.addEventListener('click', (event) => {
+    const dashboardTab = event.target.closest('[data-dashboard-tab]');
+    if (dashboardTab) {
+        const container = dashboardTab.closest('[data-dashboard-inventory]');
+        const selectedPanel = dashboardTab.dataset.dashboardTab;
+
+        container?.querySelectorAll('[data-dashboard-tab]').forEach((tab) => {
+            const isActive = tab === dashboardTab;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', String(isActive));
+        });
+        container?.querySelectorAll('[data-dashboard-panel]').forEach((panel) => {
+            panel.hidden = panel.dataset.dashboardPanel !== selectedPanel;
+        });
+
+        const activeFilter = container?.querySelector('[data-dashboard-store-filter].active');
+        filterDashboardRows(container, activeFilter?.dataset.dashboardStoreFilter || 'all');
+
+        return;
+    }
+
+    const dashboardStoreFilter = event.target.closest('[data-dashboard-store-filter]');
+    if (dashboardStoreFilter) {
+        const container = dashboardStoreFilter.closest('[data-dashboard-inventory]');
+
+        container?.querySelectorAll('[data-dashboard-store-filter]').forEach((filter) => {
+            const isActive = filter === dashboardStoreFilter;
+            filter.classList.toggle('active', isActive);
+            filter.setAttribute('aria-pressed', String(isActive));
+        });
+        filterDashboardRows(container, dashboardStoreFilter.dataset.dashboardStoreFilter);
+
+        return;
+    }
+
     const addAddressButton = event.target.closest('[data-add-address]');
     if (addAddressButton) {
         const form = addAddressButton.closest('form');
@@ -79,8 +177,8 @@ document.addEventListener('click', (event) => {
     const generateButton = event.target.closest('[data-generate-variants]');
     if (generateButton) {
         const form = generateButton.closest('form');
-        const colours = commaSeparatedValues(form?.querySelector('[data-variant-colours]')?.value || '');
-        const sizes = commaSeparatedValues(form?.querySelector('[data-variant-sizes]')?.value || '');
+        const colours = selectedVariantOptions(form, '[data-variant-colour-picker]', '[data-variant-colours]');
+        const sizes = selectedVariantOptions(form, '[data-variant-size-picker]', '[data-variant-sizes]');
         const feedback = form?.querySelector('[data-variant-generator-feedback]');
 
         if (colours.length === 0 || sizes.length === 0) {
@@ -155,6 +253,11 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('input', (event) => {
+    const customVariantOption = event.target.closest('[data-variant-colours], [data-variant-sizes]');
+    if (customVariantOption) {
+        updateMultiselectSummary(customVariantOption.closest('.variant-multiselect'));
+    }
+
     const variantField = event.target.closest('input[name$="[colour]"], input[name$="[size]"]');
     if (variantField) {
         updateVariantLabel(variantField.closest('[data-variant-row]'));
@@ -162,6 +265,11 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('change', (event) => {
+    const variantOption = event.target.closest('.variant-multiselect input[type="checkbox"]');
+    if (variantOption) {
+        updateMultiselectSummary(variantOption.closest('.variant-multiselect'));
+    }
+
     const defaultAddress = event.target.closest(
         'input[name$="[is_default_billing]"], input[name$="[is_default_shipping]"]',
     );

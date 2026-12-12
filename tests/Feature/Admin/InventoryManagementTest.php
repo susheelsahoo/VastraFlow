@@ -64,6 +64,59 @@ class InventoryManagementTest extends TestCase
         $response->assertSee('Low stock');
     }
 
+    public function test_inventory_can_be_searched_by_variant_sku(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $matchingInventory = $this->createInventory(['product_name' => 'Matching Silk Suit']);
+        ProductVariant::query()->findOrFail($matchingInventory->product_variant_id)->update([
+            'sku' => 'GNB-MATCH-M-RD',
+        ]);
+        $this->createInventory(['product_name' => 'Unrelated Cotton Suit']);
+
+        $response = $this->actingAs($manager)->get(route('admin.inventory.index', [
+            'search' => 'GNB-MATCH-M-RD',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Matching Silk Suit');
+        $response->assertSee('GNB-MATCH-M-RD');
+        $response->assertDontSee('Unrelated Cotton Suit');
+    }
+
+    public function test_inventory_pagination_uses_bootstrap_markup_and_preserves_filters(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create(['name' => 'Paginated Suit']);
+        $store = Store::factory()->create();
+
+        foreach (range(1, 21) as $variantNumber) {
+            $variant = ProductVariant::factory()->for($product)->create([
+                'size' => 'Size '.$variantNumber,
+                'colour' => 'Maroon',
+            ]);
+
+            Inventory::factory()
+                ->for($variant, 'variant')
+                ->for($store)
+                ->create([
+                    'quantity_on_hand' => 20,
+                    'quantity_reserved' => 0,
+                    'reorder_level' => 5,
+                ]);
+        }
+
+        $response = $this->actingAs($manager)->get(route('admin.inventory.index', [
+            'stock_status' => 'healthy',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('class="pagination"', false);
+        $response->assertSee('class="page-item active"', false);
+        $response->assertSee('stock_status=healthy&amp;page=2', false);
+        $response->assertSee('Showing');
+        $response->assertSee('21');
+    }
+
     public function test_inventory_manager_posts_stock_increase_with_movement_and_audit_records(): void
     {
         $manager = User::factory()->inventoryManager()->create();
