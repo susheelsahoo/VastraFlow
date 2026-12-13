@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ProductStatus;
 use App\Enums\UserPermission;
 use App\Models\Product;
 use App\Models\User;
@@ -41,11 +42,20 @@ class ProductPolicy
     }
 
     /**
+     * Determine whether the user can update product status in bulk.
+     */
+    public function updateAny(User $user): bool
+    {
+        return $user->hasPermission(UserPermission::ManageCatalogue);
+    }
+
+    /**
      * Determine whether the user can delete the model.
      */
     public function delete(User $user, Product $product): bool
     {
-        return false;
+        return $user->hasPermission(UserPermission::ManageCatalogue)
+            && $product->status === ProductStatus::Draft;
     }
 
     /**

@@ -156,7 +156,7 @@ class CategoryController extends Controller
     {
         Gate::authorize('delete', $category);
 
-        if ($category->products()->exists()) {
+        if ($category->products()->withTrashed()->exists()) {
             return redirect()->route('admin.categories.index')
                 ->with('error', 'This category cannot be deleted while products use it.');
         }

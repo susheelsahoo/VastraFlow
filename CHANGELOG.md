@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Permission-aware catalogue navigation and the `/admin/catalogue` entry point.
 - Catalogue validation, authorization policies, audit records, filtering, output escaping, and automated tests.
 - Staff-user management with search, fixed role assignment, account activation/deactivation, and mandatory cashier store assignment.
+- XLSX product import template download and Admin upload for grouped products, size/colour variants, SKUs/barcodes, and per-store opening stock, with complete-file validation, duplicate checks, atomic writes, Draft-by-default products, and importable sample rows on the Products sheet.
 - Typed least-privilege permissions for Admin, Inventory Manager, Cashier 1, and Cashier 2, including reserved sensitive permissions that remain ungranted until business rules are approved.
 - Staff password recovery, disabled-account enforcement, sensitive session revocation, and audited authentication/access changes.
 - Protected Store 1 and Store 2 seed records plus reusable authenticated-user store-access checks.
@@ -48,6 +49,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- New products now always start as Draft; catalogue users can manually review and publish products individually or apply Draft/Published status changes to selected products in bulk, with audited changes.
+- Moved product uploads from the Catalogue listing into a dedicated Upload Products screen with a Catalogue submenu link, template download, and step-by-step workbook guidance.
+- Removed the duplicate template download action from the upload panel and added a direct link to Draft products in the catalogue.
+- Made the Products, Published, and Drafts catalogue summary cards open the corresponding catalogue filter.
+- Added audited soft deletion for Draft products with stock/reservation safeguards; deleted products leave active catalogue/inventory views while stock movement history remains readable.
+- Redesigned the Admin staff directory with account summaries, clearer role/store/access indicators, improved filters, responsive table styling, and a guided empty state.
 - Updated the Admin catalogue so a product's name opens its storefront preview without a separate View button; reconciled implementation boundaries, approved decisions, and remaining work across the project documentation.
 - Limited the storefront home page's latest arrivals section to eight published products and added a dedicated shop page for the full published catalogue.
 - Redesigned the Admin category manager with image-led category cards, summary counts, responsive filtering, and a structured category editor; added category image uploads, replacement, removal, and dynamic home page category cards.

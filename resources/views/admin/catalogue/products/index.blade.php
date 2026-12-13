@@ -6,6 +6,7 @@
 
 @section('page-actions')
     @can('create', App\Models\Product::class)
+        <a href="{{ route('admin.products.import-form') }}" class="btn btn-outline-secondary">Upload products</a>
         <a href="{{ route('admin.products.create') }}" class="btn btn-admin-primary">Add product</a>
     @endcan
 @endsection
@@ -29,13 +30,19 @@
 
     <section class="row g-3 mb-4" aria-label="Catalogue summary">
         <div class="col-6 col-xl-3">
-            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon" aria-hidden="true">PR</div><div><span class="dashboard-stat-label">Products</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['products']) }}</strong><span class="dashboard-stat-detail">All catalogue products</span></div></article>
+            <a href="{{ route('admin.catalogue.index') }}" class="catalogue-stat-link" aria-label="Show all {{ number_format($catalogueSummary['products']) }} catalogue products">
+                <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon" aria-hidden="true">PR</div><div><span class="dashboard-stat-label">Products</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['products']) }}</strong><span class="dashboard-stat-detail">All catalogue products</span></div></article>
+            </a>
         </div>
         <div class="col-6 col-xl-3">
-            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-success" aria-hidden="true">PB</div><div><span class="dashboard-stat-label">Published</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['published']) }}</strong><span class="dashboard-stat-detail">Visible in storefront</span></div></article>
+            <a href="{{ route('admin.catalogue.index', ['status' => App\Enums\ProductStatus::Published->value]) }}" class="catalogue-stat-link" aria-label="Show {{ number_format($catalogueSummary['published']) }} published products" @if (request('status') === App\Enums\ProductStatus::Published->value) aria-current="page" @endif>
+                <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-success" aria-hidden="true">PB</div><div><span class="dashboard-stat-label">Published</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['published']) }}</strong><span class="dashboard-stat-detail">Visible in storefront</span></div></article>
+            </a>
         </div>
         <div class="col-6 col-xl-3">
-            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-warning" aria-hidden="true">DR</div><div><span class="dashboard-stat-label">Drafts</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['drafts']) }}</strong><span class="dashboard-stat-detail">Not yet published</span></div></article>
+            <a href="{{ route('admin.catalogue.index', ['status' => App\Enums\ProductStatus::Draft->value]) }}" class="catalogue-stat-link" aria-label="Show {{ number_format($catalogueSummary['drafts']) }} draft products" @if (request('status') === App\Enums\ProductStatus::Draft->value) aria-current="page" @endif>
+                <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-warning" aria-hidden="true">DR</div><div><span class="dashboard-stat-label">Drafts</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['drafts']) }}</strong><span class="dashboard-stat-detail">Not yet published</span></div></article>
+            </a>
         </div>
         <div class="col-6 col-xl-3">
             <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-info" aria-hidden="true">VR</div><div><span class="dashboard-stat-label">Variants</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['variants']) }}</strong><span class="dashboard-stat-detail">Size and colour combinations</span></div></article>
@@ -102,10 +109,41 @@
             <div class="inventory-result-count"><strong>{{ number_format($products->total()) }}</strong> {{ str('product')->plural($products->total()) }}</div>
         </header>
 
+        @php
+            $selectedProductIds = array_map('intval', is_array(old('product_ids')) ? old('product_ids') : []);
+        @endphp
+        <form id="catalogue-bulk-status-form" method="POST" action="{{ route('admin.products.bulk-status', request()->query()) }}" class="catalogue-bulk-form" data-product-bulk-form onsubmit="return confirm('Apply this status change to the selected products? Published products will be visible in the storefront.');">
+            @csrf
+            @method('PATCH')
+            <div class="catalogue-bulk-toolbar">
+                <div>
+                    <label for="bulk_status" class="form-label fw-semibold mb-1">Bulk status</label>
+                    <p class="small text-admin-muted mb-0">Select products below. Publish only after you have reviewed them.</p>
+                </div>
+                <div class="catalogue-bulk-controls">
+                    <select id="bulk_status" name="status" class="form-select" required>
+                        <option value="">Choose status</option>
+                        @foreach ($statuses as $status)
+                            <option value="{{ $status->value }}" @selected(old('status') === $status->value)>{{ $status->label() }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="btn btn-admin-primary">Apply to selected</button>
+                </div>
+            </div>
+            @if ($errors->any())
+                <div class="catalogue-bulk-errors" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+        </form>
+
         <div class="table-responsive catalogue-table-wrap">
             <table class="table catalogue-table align-middle mb-0">
                 <thead>
                     <tr>
+                        <th scope="col" class="catalogue-selection-column"><input type="checkbox" class="form-check-input" data-product-select-all form="catalogue-bulk-status-form" aria-label="Select all products on this page"></th>
                         <th scope="col">Product</th>
                         <th scope="col">Category & type</th>
                         <th scope="col">Variants</th>
@@ -123,6 +161,7 @@
                             $onHandQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum('quantity_on_hand'));
                         @endphp
                         <tr>
+                            <td class="catalogue-selection-column"><input type="checkbox" class="form-check-input" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, $selectedProductIds, true)) data-product-select form="catalogue-bulk-status-form" aria-label="Select {{ $product->name }}"></td>
                             <td>
                                 <div class="catalogue-product-cell">
                                     @if ($primaryImage)
@@ -179,12 +218,19 @@
                                     @can('update', $product)
                                         <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
                                     @endcan
+                                    @can('delete', $product)
+                                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Delete this Draft product? Products with stock on hand or reserved cannot be deleted. Stock history will be retained.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="catalogue-action-button catalogue-delete-button" aria-label="Delete {{ $product->name }}">Delete</button>
+                                        </form>
+                                    @endcan
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="inventory-empty-state">
                                     <span aria-hidden="true">PR</span>
                                     <strong>No products found</strong>
@@ -199,7 +245,6 @@
                 </tbody>
             </table>
         </div>
-
         @if ($products->hasPages())
             <footer class="admin-pagination">{{ $products->onEachSide(1)->links() }}</footer>
         @endif

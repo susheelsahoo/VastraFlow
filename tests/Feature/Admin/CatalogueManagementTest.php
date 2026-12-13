@@ -98,7 +98,7 @@ class CatalogueManagementTest extends TestCase
         ]);
     }
 
-    public function test_inventory_manager_creates_a_published_product_with_collection_and_image(): void
+    public function test_inventory_manager_creates_a_draft_product_with_collection_and_image(): void
     {
         Storage::fake('public');
         $manager = User::factory()->inventoryManager()->create();
@@ -112,6 +112,7 @@ class CatalogueManagementTest extends TestCase
             'slug' => '',
             'description' => 'A rich emerald silk saree.',
             'price' => '3499.50',
+            'original_price' => '3499.50',
             'classification' => ProductClassification::Unstitched->value,
             'status' => ProductStatus::Published->value,
             'collection_ids' => [$collection->id],
@@ -134,8 +135,8 @@ class CatalogueManagementTest extends TestCase
         $variant = $product->variants()->firstOrFail();
 
         $response->assertRedirectToRoute('admin.products.edit', $product);
-        $this->assertSame(ProductStatus::Published, $product->status);
-        $this->assertNotNull($product->published_at);
+        $this->assertSame(ProductStatus::Draft, $product->status);
+        $this->assertNull($product->published_at);
         $this->assertDatabaseHas('product_collection_product', [
             'product_id' => $product->id,
             'product_collection_id' => $collection->id,
@@ -184,6 +185,7 @@ class CatalogueManagementTest extends TestCase
             'slug' => $product->slug,
             'description' => $product->description,
             'price' => $product->price,
+            'original_price' => $product->original_price,
             'classification' => $product->classification->value,
             'status' => ProductStatus::Draft->value,
             'remove_image_ids' => [$image->id],
@@ -235,6 +237,7 @@ class CatalogueManagementTest extends TestCase
             'slug' => $product->slug,
             'description' => $product->description,
             'price' => $product->price,
+            'original_price' => $product->original_price,
             'classification' => $product->classification->value,
             'status' => $product->status->value,
             'variants' => [[
@@ -267,7 +270,7 @@ class CatalogueManagementTest extends TestCase
         $this->actingAs($manager)
             ->get(route('admin.products.create'))
             ->assertOk()
-            ->assertSee('Sizes, colours, and quantities')
+            ->assertSee('Sizes, colours, and store stock')
             ->assertSee('SKU')
             ->assertSee('Barcode value')
             ->assertSee('Store 1 quantity')
@@ -294,6 +297,7 @@ class CatalogueManagementTest extends TestCase
             'slug' => '',
             'description' => 'A product with duplicate identifiers.',
             'price' => '1999.00',
+            'original_price' => '1999.00',
             'classification' => ProductClassification::Stitched->value,
             'status' => ProductStatus::Draft->value,
             'variants' => [[
@@ -353,6 +357,117 @@ class CatalogueManagementTest extends TestCase
         $response->assertRedirectToRoute('admin.categories.index');
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
+    }
+
+    public function test_category_with_a_soft_deleted_product_cannot_be_deleted(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create();
+        Product::factory()->for($category)->create()->delete();
+
+        $response = $this->actingAs($manager)
+            ->delete(route('admin.categories.destroy', $category));
+
+        $response->assertRedirectToRoute('admin.categories.index')
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+    }
+
+    public function test_inventory_manager_can_delete_a_draft_product_without_stock_and_keep_its_history(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create(['name' => 'Removable Draft Suit']);
+        $variant = ProductVariant::factory()->for($product)->create();
+        $inventory = Inventory::factory()->for($variant, 'variant')->create([
+            'quantity_on_hand' => 0,
+            'quantity_reserved' => 0,
+        ]);
+
+        $response = $this->actingAs($manager)
+            ->delete(route('admin.products.destroy', $product));
+
+        $response->assertRedirectToRoute('admin.catalogue.index')
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('product_variants', ['id' => $variant->id]);
+        $this->assertDatabaseHas('inventories', ['id' => $inventory->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product.deleted',
+            'auditable_id' => $product->id,
+        ]);
+        $this->assertTrue($variant->fresh()->product->trashed());
+
+        $this->actingAs($manager)
+            ->get(route('admin.inventory.index'))
+            ->assertOk()
+            ->assertDontSee('Removable Draft Suit');
+
+        $this->actingAs($manager)
+            ->from(route('admin.inventory.index'))
+            ->post(route('admin.inventory.adjustments.store', $inventory), [
+                'adjustment_type' => 'correction',
+                'direction' => 'add',
+                'quantity' => 1,
+                'reason_code' => 'stock_count',
+                'note' => 'Attempt to adjust a deleted product.',
+            ])
+            ->assertRedirectToRoute('admin.inventory.index')
+            ->assertSessionHasErrors('inventory');
+
+        $this->assertDatabaseHas('inventories', ['id' => $inventory->id, 'quantity_on_hand' => 0]);
+        $this->assertDatabaseCount('stock_movements', 0);
+
+        $this->actingAs($manager)
+            ->from(route('admin.inventory.index'))
+            ->put(route('admin.inventory.threshold.update', $inventory), ['reorder_level' => 8])
+            ->assertRedirectToRoute('admin.inventory.index')
+            ->assertSessionHasErrors('inventory');
+
+        $this->assertDatabaseHas('inventories', ['id' => $inventory->id, 'reorder_level' => 5]);
+    }
+
+    public function test_draft_product_with_stock_cannot_be_deleted(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create(['name' => 'Draft Suit With Stock']);
+        $variant = ProductVariant::factory()->for($product)->create();
+        Inventory::factory()->for($variant, 'variant')->create([
+            'quantity_on_hand' => 4,
+            'quantity_reserved' => 1,
+        ]);
+
+        $response = $this->actingAs($manager)
+            ->from(route('admin.catalogue.index'))
+            ->delete(route('admin.products.destroy', $product));
+
+        $response->assertRedirectToRoute('admin.catalogue.index')
+            ->assertSessionHas('error', 'This Draft product cannot be deleted while any stock is on hand or reserved. Set its store quantities to zero first.');
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_published_product_cannot_be_deleted(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->published()->create();
+
+        $this->actingAs($manager)
+            ->delete(route('admin.products.destroy', $product))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_cashier_cannot_delete_a_draft_product(): void
+    {
+        $cashier = User::factory()->cashierAt(Store::factory()->create())->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($cashier)
+            ->delete(route('admin.products.destroy', $product))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
     }
 
     public function test_catalogue_output_escapes_product_names(): void

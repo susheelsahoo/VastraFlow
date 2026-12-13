@@ -3,6 +3,7 @@
         || str_starts_with($currentRoute ?? '', 'admin.products.')
         || str_starts_with($currentRoute ?? '', 'admin.categories.')
         || str_starts_with($currentRoute ?? '', 'admin.collections.');
+    $productUploadIsActive = ($currentRoute ?? '') === 'admin.products.import-form';
     $inventoryIsActive = str_starts_with($currentRoute ?? '', 'admin.inventory.')
         || str_starts_with($currentRoute ?? '', 'admin.stock-movements.');
 @endphp
@@ -70,11 +71,20 @@
                     <nav class="admin-sidebar-submenu" aria-label="Catalogue navigation">
                         <a
                             href="{{ route('admin.catalogue.index') }}"
-                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.catalogue.') || str_starts_with($currentRoute ?? '', 'admin.products.')])
-                            @if (str_starts_with($currentRoute ?? '', 'admin.catalogue.') || str_starts_with($currentRoute ?? '', 'admin.products.')) aria-current="page" @endif
+                            @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.catalogue.') || (str_starts_with($currentRoute ?? '', 'admin.products.') && ! $productUploadIsActive)])
+                            @if (str_starts_with($currentRoute ?? '', 'admin.catalogue.') || (str_starts_with($currentRoute ?? '', 'admin.products.') && ! $productUploadIsActive)) aria-current="page" @endif
                         >
                             Products
                         </a>
+                        @can('create', App\Models\Product::class)
+                            <a
+                                href="{{ route('admin.products.import-form') }}"
+                                @class(['nav-link', 'active' => $productUploadIsActive])
+                                @if ($productUploadIsActive) aria-current="page" @endif
+                            >
+                                Upload Products
+                            </a>
+                        @endcan
                         <a
                             href="{{ route('admin.categories.index') }}"
                             @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.categories.')])

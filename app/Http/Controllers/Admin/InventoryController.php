@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Inventory;
 use App\Models\Store;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,6 +20,7 @@ class InventoryController extends Controller
         $storeId = $request->integer('store_id');
         $stockStatus = $request->string('stock_status')->toString();
         $query = Inventory::query()
+            ->whereHas('variant.product', fn (Builder $query): Builder => $query->whereNull('products.deleted_at'))
             ->with([
                 'store:id,code,name',
                 'variant:id,product_id,sku,barcode,size,colour',
@@ -50,6 +52,7 @@ class InventoryController extends Controller
             ->paginate(20)
             ->withQueryString();
         $summary = Inventory::query()
+            ->whereHas('variant.product', fn (Builder $query): Builder => $query->whereNull('products.deleted_at'))
             ->selectRaw('COUNT(*) as inventory_count')
             ->selectRaw('COALESCE(SUM(quantity_on_hand - quantity_reserved), 0) as available_quantity')
             ->selectRaw('SUM(CASE WHEN quantity_on_hand <= quantity_reserved THEN 1 ELSE 0 END) as out_of_stock_count')

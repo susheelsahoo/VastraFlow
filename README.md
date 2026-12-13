@@ -28,7 +28,7 @@ Gurniwaz Boutique is being delivered for CMR Clothing as a responsive web applic
 
 The local Laravel application currently includes staff access and role controls, an interactive Admin dashboard, catalogue management for categories, collections, products and variants, store-specific stock visibility and corrections, customer administration, and website settings. Product previews, the home page and `/shop` use published catalogue data; the home page shows eight newest products and links to the full shop page. A dedicated staff login and POS screen are available as a preview.
 
-The storefront cart and checkout and POS basket remain presentation-only. They do not create carts, orders, sales, payments, reservations, receipts, or inventory writes. Purchasing, imports, provider integrations, returns/refunds, and transactional reporting remain future work. Production deployment and client acceptance are not recorded. See [Project status](docs/PROJECT_STATUS.md) for progress and remaining decisions.
+The storefront cart and checkout and POS basket remain presentation-only. They do not create carts, orders, sales, payments, reservations, receipts, or inventory writes. Admin can download an XLSX product-import template and upload products, variants, and Store 1/Store 2 opening quantities; imported products start as Draft. Persistent import batches, downloadable error reports, reconciliation, purchasing, provider integrations, returns/refunds, and transactional reporting remain future work. Production deployment and client acceptance are not recorded. See [Project status](docs/PROJECT_STATUS.md) for progress and remaining decisions.
 
 ## Delivery Scope
 
@@ -70,7 +70,7 @@ The original commercial scope is recorded in [CMR_Clothing_Inventory_Ecommerce_P
 - Whether first-release inter-store transfers are required
 - Payment gateway, shipping provider, exact GST/HSN rules, discount, cancellation, return, and refund rules
 - Barcode scanner, label printer, and receipt printer models
-- Initial catalogue and opening-stock import format and data quality
+- Initial catalogue and opening-stock data quality and review
 - Production hosting, domain, and operational access
 
 ## Local Setup

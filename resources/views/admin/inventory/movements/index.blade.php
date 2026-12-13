@@ -102,6 +102,9 @@
                                     <span class="inventory-product-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($movement->variant->product->name, 0, 1)) }}</span>
                                     <div class="inventory-product-copy">
                                         <strong>{{ $movement->variant->product->name }}</strong>
+                                        @if ($movement->variant->product->trashed())
+                                            <span class="inventory-cell-caption">Deleted product</span>
+                                        @endif
                                         <span class="inventory-variant-line">
                                             <span>{{ $movement->variant->colour }}</span>
                                             <span>{{ $movement->variant->size }}</span>

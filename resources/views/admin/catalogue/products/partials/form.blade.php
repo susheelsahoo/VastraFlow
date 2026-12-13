@@ -82,13 +82,22 @@
                         @error('classification')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-12 col-md-3">
-                        <label for="status" class="form-label fw-semibold">Publication</label>
-                        <select id="status" name="status" class="form-select @error('status') is-invalid @enderror" required>
-                            @foreach ($statuses as $status)
-                                <option value="{{ $status->value }}" @selected(old('status', $product->status?->value ?? App\Enums\ProductStatus::Draft->value) === $status->value)>{{ $status->label() }}</option>
-                            @endforeach
-                        </select>
-                        @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @if ($editing)
+                            <label for="status" class="form-label fw-semibold">Publication</label>
+                            <select id="status" name="status" class="form-select @error('status') is-invalid @enderror" required>
+                                @foreach ($statuses as $status)
+                                    <option value="{{ $status->value }}" @selected(old('status', $product->status->value) === $status->value)>{{ $status->label() }}</option>
+                                @endforeach
+                            </select>
+                            @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @else
+                            <span class="form-label fw-semibold d-block">Initial publication</span>
+                            <input type="hidden" name="status" value="{{ App\Enums\ProductStatus::Draft->value }}">
+                            <div class="product-publication-draft" id="initial_status">
+                                <span class="catalogue-status is-draft"><i aria-hidden="true"></i>Draft</span>
+                                <small>New products stay hidden until you review and publish them.</small>
+                            </div>
+                        @endif
                     </div>
                     <div class="col-12 product-editor-subsection">
                         <fieldset>

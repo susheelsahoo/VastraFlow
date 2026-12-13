@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
+use App\Http\Controllers\Admin\BulkProductStatusController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Admin\NewPasswordController;
 use App\Http\Controllers\Admin\PasswordResetLinkController;
 use App\Http\Controllers\Admin\ProductCollectionController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductImportController;
 use App\Http\Controllers\Admin\ProductPreviewController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
@@ -60,9 +62,17 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('customers', CustomerController::class)->except('destroy');
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
+        Route::get('/products/import-template', [ProductImportController::class, 'template'])
+            ->name('products.import-template');
+        Route::get('/products/import', [ProductImportController::class, 'create'])
+            ->name('products.import-form');
+        Route::post('/products/import', [ProductImportController::class, 'store'])
+            ->name('products.import');
         Route::get('/products/{product}/preview', ProductPreviewController::class)
             ->name('products.preview');
-        Route::resource('products', ProductController::class)->except(['show', 'destroy']);
+        Route::patch('/products/bulk-status', BulkProductStatusController::class)
+            ->name('products.bulk-status');
+        Route::resource('products', ProductController::class)->except('show');
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::get('/inventory/{inventory}/adjust', [InventoryAdjustmentController::class, 'create'])
             ->name('inventory.adjustments.create');

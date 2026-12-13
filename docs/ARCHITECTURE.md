@@ -90,7 +90,7 @@ Checkout validates the cart, customer/guest data, addresses, pricing, coupon, ta
 
 ## Initial Data Import
 
-The one-time initial import should be implemented as a validated, repeatable command or queued job with a documented template. It should stage rows, report row-level errors, prevent duplicate SKUs/barcodes, and commit opening balances as auditable movements. A failed batch must not leave partially applied stock.
+The current Admin implementation provides a synchronous XLSX template and upload. It validates the complete workbook before entering a database transaction, rejects product/variant conflicts, creates products as Draft, and records opening balances through the audited inventory action. It has no persisted import-batch model, checksum/idempotency record, downloadable error workbook, or reconciliation report. Those controls remain required before treating this as the final one-time migration process. A failed database write must not leave partially applied catalogue or stock changes.
 
 ## External Integrations
 

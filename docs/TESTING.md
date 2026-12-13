@@ -35,7 +35,10 @@ Every proposal requirement should map to automated coverage where practical and 
 - Unique SKU and barcode validation at request and database boundaries
 - Barcode lookup and not-found/duplicate handling
 - Publication and availability behavior on storefront lists/details
+- Draft-only product deletion, stock/reservation rejection, audit retention, and denial for published products and cashiers
 - Escaping of user-managed names and descriptions in pages, receipts, labels, and mail
+
+The focused catalogue feature suite currently passes 18 tests, including Draft-product deletion authorization, stock safeguards, retained inventory records, and deleted-product inventory protections.
 
 ### Purchasing, Import, and Inventory
 
@@ -48,7 +51,7 @@ Every proposal requirement should map to automated coverage where practical and 
 - Approved transfer workflow if transfers enter scope
 - Concurrent reservation/POS attempts cannot oversell the final unit
 
-Current automated inventory coverage includes permission checks, current-stock filtering, output escaping, correction and damage movements, reserved-stock protection, threshold audits, movement filtering, and posted-movement immutability. Receiving, sales/reservations/returns, transfers, and concurrency tests remain tied to their future workflows.
+Current automated inventory coverage includes permission checks, current-stock filtering, output escaping, correction and damage movements, reserved-stock protection, threshold audits, movement filtering, and posted-movement immutability. The XLSX product importer is implemented but has no import-specific automated coverage yet. Receiving, sales/reservations/returns, transfers, and concurrency tests remain tied to their future workflows.
 
 ### POS
 
@@ -163,6 +166,6 @@ Known failures require documented risk, owner, and explicit approval before rele
 
 ## Current Test-Suite Status
 
-Feature and policy tests currently cover staff authentication/password reset/account status, role and store policies, staff-user management, customer administration, catalogue and variants, product preview, inventory adjustments and movement history, website settings, the Admin dashboard, POS login/preview, storefront home/product/checkout previews, catalogue seeding, output escaping, and administrator provisioning. The test suite has not been run as part of this documentation update.
+Feature and policy tests currently cover staff authentication/password reset/account status, role and store policies, staff-user management, customer administration, catalogue and variants, product preview, inventory adjustments and movement history, website settings, the Admin dashboard, POS login/preview, storefront home/product/checkout previews, catalogue seeding, output escaping, and administrator provisioning. The suite was not run as part of the latest catalogue update.
 
-Dedicated tests for category image upload/replacement/removal and the new full `/shop` page and eight-product home-page limit are not yet present. Transactional POS sales, checkout persistence, orders/reservations, providers, returns/refunds, importing, purchasing, concurrency, and hardware behavior remain unimplemented and therefore lack workflow coverage. The two `ExampleTest` files are framework placeholders.
+Dedicated tests for category image upload/replacement/removal, bulk product status changes, the full `/shop` page, and the eight-product home-page limit are not yet present. Transactional POS sales, checkout persistence, orders/reservations, providers, returns/refunds, importing, purchasing, concurrency, and hardware behavior remain unimplemented and therefore lack workflow coverage. The two `ExampleTest` files are framework placeholders.

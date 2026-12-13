@@ -7,6 +7,8 @@ use App\Enums\StockAdjustmentDirection;
 use App\Enums\StockMovementType;
 use App\Models\AuditLog;
 use App\Models\Inventory;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -23,6 +25,14 @@ class AdjustInventory
         Request $request,
     ): StockMovement {
         return DB::transaction(function () use ($inventory, $attributes, $actor, $request): StockMovement {
+            $variant = ProductVariant::query()->findOrFail($inventory->product_variant_id);
+            $product = Product::withTrashed()->lockForUpdate()->findOrFail($variant->product_id);
+            if ($product->trashed()) {
+                throw ValidationException::withMessages([
+                    'inventory' => 'Deleted products cannot have their inventory adjusted.',
+                ]);
+            }
+
             $inventory = Inventory::query()->lockForUpdate()->findOrFail($inventory->id);
             $type = InventoryAdjustmentType::from((string) $attributes['adjustment_type']);
             $direction = StockAdjustmentDirection::from((string) $attributes['direction']);

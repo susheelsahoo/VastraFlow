@@ -265,6 +265,31 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('change', (event) => {
+    const selectAllProducts = event.target.closest('[data-product-select-all]');
+    if (selectAllProducts) {
+        const form = selectAllProducts.form;
+        document.querySelectorAll(`[data-product-select][form="${form?.id}"]`).forEach((checkbox) => {
+            checkbox.checked = selectAllProducts.checked;
+        });
+
+        return;
+    }
+
+    const productSelection = event.target.closest('[data-product-select]');
+    if (productSelection) {
+        const form = productSelection.form;
+        const selectAll = document.querySelector(`[data-product-select-all][form="${form?.id}"]`);
+        const checkboxes = [...document.querySelectorAll(`[data-product-select][form="${form?.id}"]`)];
+        const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+        }
+
+        return;
+    }
+
     const variantOption = event.target.closest('.variant-multiselect input[type="checkbox"]');
     if (variantOption) {
         updateMultiselectSummary(variantOption.closest('.variant-multiselect'));

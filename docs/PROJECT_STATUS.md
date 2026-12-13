@@ -2,7 +2,7 @@
 
 **Status:** Core Admin, catalogue, customer-management, inventory, and settings modules are implemented locally; storefront and POS previews are available; transactional sales and e-commerce remain in progress
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 **Delivery clock:** Start date and client milestone acceptance are not recorded; revalidate the 45-calendar-day estimate against remaining decisions and access requirements
 
@@ -10,7 +10,7 @@
 
 The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes, inventory corrections and movement history, customer administration, and website settings. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. A staff-authenticated POS preview is available and displays live published products and store-scoped stock for cashiers.
 
-The storefront checkout and POS basket are presentation-only; neither records transactions or changes stock. Supplier purchasing, initial import, transactional sales and online orders, payments, returns/refunds, provider integrations, formal operational reports, production deployment, and client acceptance remain open. Approved decisions (size/colour variants, variant-level barcode identity, INR/India display, GST-inclusive customer prices, low-stock default 5, and the Pending/reserve/fulfil/cancel order policy) and unresolved decisions are listed in `REQUIREMENTS.md`.
+The storefront checkout and POS basket are presentation-only; neither records transactions or changes stock. An initial XLSX product/variant and opening-stock import is available; persistent batch tracking, downloadable error reports, reconciliation, and automated import coverage remain open. Supplier purchasing, transactional sales and online orders, payments, returns/refunds, provider integrations, formal operational reports, production deployment, and client acceptance also remain open. Approved decisions (size/colour variants, variant-level barcode identity, INR/India display, GST-inclusive customer prices, low-stock default 5, and the Pending/reserve/fulfil/cancel order policy) and unresolved decisions are listed in `REQUIREMENTS.md`.
 
 ## Implemented Locally
 
@@ -33,6 +33,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Admin category image uploads with home-page category cards, ordered category browsing, and an image-led category editor
 - Storefront latest arrivals limited to eight published products plus a database-backed `/shop` page for the full published catalogue
 - Dynamic Admin and customer product previews with saved product images, size/colour variants, original/MRP and selling prices
+- Draft-only audited product soft deletion, with stock/reservation safeguards and retained variant and movement history
 - Published-product POS preview with SKU/barcode search and assigned-store stock visibility for cashiers
 
 ## In Progress / Not Yet Delivered
@@ -40,7 +41,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Client confirmation of business rules and integration/hardware choices
 - Client acceptance of the implemented Admin, storefront, and POS preview screens is not recorded
 - Transactional POS sales, online carts/orders, payments, receipts, purchase receiving, returns/refunds, and stock reservation writes
-- Remaining policy decisions, provider/hardware selection, import readiness, CI, staging/production deployment, training, and handover
+- Remaining policy decisions, provider/hardware selection, full import batch controls and reconciliation, CI, staging/production deployment, training, and handover
 
 ## Module Completion Roadmap
 
@@ -153,17 +154,18 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 - [x] Implement category management with ordering, active status, image upload, and home-page display.
 - [x] Implement collection management, including new-arrival merchandising.
-- [x] Implement product management with name, description, original/MRP and selling prices, stitched/unstitched classification, and publication state.
+- [x] Implement product management with name, description, original/MRP and selling prices, stitched/unstitched classification, and publication state; new products always start as Draft for review.
 - [x] Implement approved size/colour variant combinations with store-specific quantities.
 - [ ] Add additional design options after approval.
 - [x] Require and validate globally unique variant SKUs and barcodes.
 - [x] Upload, validate, order, replace, and remove product images safely.
-- [x] Implement catalogue search, filtering, and pagination; bulk-status actions remain future work.
-- [x] Prevent product/category deletion through routes where it would invalidate existing catalogue references.
+- [x] Implement catalogue search, filtering, pagination, and bulk Draft/Published status changes with audit records.
+- [x] Add audited, Draft-only soft deletion for products; block deletion while stock is on hand or reserved and retain variant/inventory/movement history.
+- [x] Prevent category deletion through routes where it would invalidate existing catalogue references.
 - [x] Add catalogue policies, validation, factories, seed data, and feature tests for current workflows.
 - [ ] Add dedicated automated coverage for category image upload/replacement/removal and full shop-page behavior.
 
-**Current status:** Admin category, collection, product, pricing, image, and variant workflows are implemented. The storefront preview renders published records, but cart/checkout and immutable transaction snapshots are not implemented.
+**Current status:** Admin category, collection, product, pricing, image, variant, and safe Draft-product deletion workflows are implemented. The storefront preview renders published records, but cart/checkout and immutable transaction snapshots are not implemented.
 
 **Done when:** Authorized staff can manage a complete sellable catalogue and historical references remain stable.
 
@@ -207,18 +209,20 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 5 and 7 plus approved import template
 
-- [ ] Publish the agreed import template with required and optional columns.
-- [ ] Implement file, header, row, type, product, variant, SKU, barcode, store, and quantity validation.
-- [ ] Stage imports before modifying catalogue or inventory.
-- [ ] Detect duplicates within the file and against existing records.
+**Status:** Initial synchronous XLSX template and all-or-nothing import are implemented locally. Imported products are Draft and each store quantity is recorded through the existing audited opening-stock movement flow. Persistent import batches, downloadable error reports, checksum-based rerun controls, reconciliation, and import-specific automated tests remain pending.
+
+- [x] Publish an XLSX template with required and optional columns, instructions, and example rows.
+- [x] Validate file type/size, sheet, headers, row values, product grouping, variants, SKU, barcode, stores, and quantities before writes.
+- [x] Validate the complete workbook before modifying catalogue or inventory; commit accepted products in a database transaction.
+- [x] Detect duplicate identifiers and size/colour combinations within the file and conflicts against existing records.
+- [x] Create imported products as Draft and write each store's opening quantities through the audited stock movement action.
 - [ ] Produce downloadable row-level validation errors.
-- [ ] Apply valid batches atomically or with documented restartable chunk behavior.
-- [ ] Create opening-stock movements linked to the import batch.
-- [ ] Prevent accidental duplicate reruns using checksum/idempotency controls.
+- [ ] Persist import batch records and link opening-stock movements to a batch.
+- [ ] Prevent duplicate reruns using checksum/idempotency controls; current imports reject existing slugs, SKUs, and barcodes.
 - [ ] Reconcile imported record and per-store quantity totals.
 - [ ] Test malformed files, duplicate data, partial failure, reruns, and authorization.
 
-**Done when:** The agreed initial data can be imported once, audited, reconciled, and safely rejected when invalid.
+**Done when:** The agreed initial data can be imported once, audited, reconciled, and safely rejected when invalid. Current synchronous import provides atomic writes and on-screen validation messages but does not persist a batch or produce a downloadable error workbook.
 
 ### Module 9 — Barcode Generation, Labels, and Hardware Validation
 
@@ -482,7 +486,7 @@ Every module must satisfy all applicable items before being marked complete:
 | Payment gateway and shipping provider | Checkout integration and deployment |
 | Tax, discount, cancellation, return, and refund rules | Calculation and post-sale implementation |
 | Barcode scanner, label printer, and receipt printer models | Print formats and hardware acceptance |
-| Initial product/opening-stock template and data quality | Import implementation and reconciliation |
+| Initial product/opening-stock data quality and review | Final import reconciliation and launch sign-off |
 | Hosting, domain, email, and operational ownership | Staging/production deployment |
 
 ## 45-Day Delivery Plan

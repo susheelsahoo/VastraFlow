@@ -43,9 +43,20 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $staffSummary = User::query()
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active')
+            ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS inactive')
+            ->selectRaw('SUM(CASE WHEN role IN (?, ?) THEN 1 ELSE 0 END) AS cashiers', [
+                UserRole::CashierStoreOne->value,
+                UserRole::CashierStoreTwo->value,
+            ])
+            ->first();
+
         return view('admin.users.index', [
             'users' => $users,
             'roles' => UserRole::cases(),
+            'staffSummary' => $staffSummary,
         ]);
     }
 

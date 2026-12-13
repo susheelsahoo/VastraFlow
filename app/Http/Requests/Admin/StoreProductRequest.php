@@ -65,6 +65,7 @@ class StoreProductRequest extends FormRequest
         $this->merge([
             'slug' => Str::slug($this->string('slug')->toString() ?: $this->string('name')->toString()),
             'currency' => 'INR',
+            'status' => ProductStatus::Draft->value,
         ]);
     }
 }

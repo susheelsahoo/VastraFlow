@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Catalogue\DeleteDraftProduct;
 use App\Actions\Catalogue\SaveProduct;
 use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
@@ -109,6 +111,21 @@ class ProductController extends Controller
 
         return redirect()->route('admin.products.edit', $product)
             ->with('success', 'Product updated successfully.');
+    }
+
+    public function destroy(Request $request, Product $product, DeleteDraftProduct $deleteDraftProduct): RedirectResponse
+    {
+        Gate::authorize('delete', $product);
+
+        try {
+            $deleteDraftProduct->handle($product, $request->user(), $request);
+        } catch (ValidationException $exception) {
+            return back()->with('error', collect($exception->errors())->flatten()->first()
+                ?? 'This product cannot be deleted.');
+        }
+
+        return redirect()->route('admin.catalogue.index')
+            ->with('success', 'Draft product deleted. Its catalogue and stock history has been retained.');
     }
 
     /** @return array{categories: Collection<int, Category>, collections: Collection<int, ProductCollection>, stores: Collection<int, Store>, classifications: list<ProductClassification>, statuses: list<ProductStatus>, colourOptions: list<string>, sizeOptions: list<string>} */

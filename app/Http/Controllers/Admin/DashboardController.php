@@ -13,6 +13,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -34,6 +35,7 @@ class DashboardController extends Controller
 
         $inventorySummary = $canViewInventory
             ? Inventory::query()
+                ->whereHas('variant.product', fn (Builder $query): Builder => $query->whereNull('products.deleted_at'))
                 ->selectRaw('COALESCE(SUM(quantity_on_hand), 0) as on_hand')
                 ->selectRaw('COALESCE(SUM(quantity_reserved), 0) as reserved')
                 ->selectRaw('COALESCE(SUM(CASE WHEN quantity_on_hand > quantity_reserved THEN quantity_on_hand - quantity_reserved ELSE 0 END), 0) as available')
@@ -57,6 +59,7 @@ class DashboardController extends Controller
 
         $lowStockItems = $canViewInventory
             ? Inventory::query()
+                ->whereHas('variant.product', fn (Builder $query): Builder => $query->whereNull('products.deleted_at'))
                 ->with([
                     'store:id,code,name',
                     'variant:id,product_id,sku,size,colour',
