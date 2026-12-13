@@ -3,6 +3,7 @@
 namespace App\Actions\Inventory;
 
 use App\Enums\InventoryAdjustmentType;
+use App\Enums\ProductStatus;
 use App\Enums\StockAdjustmentDirection;
 use App\Enums\StockMovementType;
 use App\Models\AuditLog;
@@ -30,6 +31,11 @@ class AdjustInventory
             if ($product->trashed()) {
                 throw ValidationException::withMessages([
                     'inventory' => 'Deleted products cannot have their inventory adjusted.',
+                ]);
+            }
+            if ($product->status === ProductStatus::PendingReview) {
+                throw ValidationException::withMessages([
+                    'inventory' => 'Approve Pending Review products before adjusting their stock.',
                 ]);
             }
 

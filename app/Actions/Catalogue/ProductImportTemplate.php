@@ -55,7 +55,7 @@ class ProductImportTemplate
             ['Classification must be stitched or unstitched. Prices are in INR, and Original Price must be at least the Selling Price.'],
             ['Enter SKU and Barcode as text so Excel does not remove leading zeros. Each variant needs a unique SKU and Barcode.'],
             ['Store quantities are opening on-hand stock for Store 1 and Store 2. They must be whole numbers from 0 to 1,000,000.'],
-            ['All imported products start as Draft. Review product details, variants, and images, then publish manually in Admin.'],
+            ['Imported products start as Pending Review with zero stock. Approve each product after review to move it to Draft and add the listed store quantities; publish it manually later in Admin.'],
             ['Product images are not imported from this workbook. Add images from the product editor after import.'],
             ['Upload only this .xlsx file. The Example sheet is reference only and is never imported.'],
             ['Maximum upload: 500 variant rows. The entire file is validated first; if any row is invalid, nothing is imported.'],

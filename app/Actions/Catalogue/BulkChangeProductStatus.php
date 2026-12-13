@@ -23,6 +23,7 @@ class BulkChangeProductStatus
         return DB::transaction(function () use ($productIds, $status, $actor, $request): int {
             $products = Product::query()
                 ->whereKey($productIds)
+                ->whereIn('status', [ProductStatus::Draft, ProductStatus::Published])
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();

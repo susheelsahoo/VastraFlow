@@ -35,10 +35,10 @@ Every proposal requirement should map to automated coverage where practical and 
 - Unique SKU and barcode validation at request and database boundaries
 - Barcode lookup and not-found/duplicate handling
 - Publication and availability behavior on storefront lists/details
-- Draft-only product deletion, stock/reservation rejection, audit retention, and denial for published products and cashiers
+- Pending Review-only product removal, stock/reservation rejection, audit retention, and denial for Draft/Published products and cashiers
 - Escaping of user-managed names and descriptions in pages, receipts, labels, and mail
 
-The focused catalogue feature suite currently passes 18 tests, including Draft-product deletion authorization, stock safeguards, retained inventory records, and deleted-product inventory protections.
+The focused catalogue feature suite covers Pending Review import products, individual and partial approval to Draft, opening-stock movements, batch auditing, pending-only removal, safe batch discard, legacy batch preparation, and denial of Draft/Published product deletion.
 
 ### Purchasing, Import, and Inventory
 
@@ -51,7 +51,7 @@ The focused catalogue feature suite currently passes 18 tests, including Draft-p
 - Approved transfer workflow if transfers enter scope
 - Concurrent reservation/POS attempts cannot oversell the final unit
 
-Current automated inventory coverage includes permission checks, current-stock filtering, output escaping, correction and damage movements, reserved-stock protection, threshold audits, movement filtering, and posted-movement immutability. The XLSX product importer is implemented but has no import-specific automated coverage yet. Receiving, sales/reservations/returns, transfers, and concurrency tests remain tied to their future workflows.
+Current automated inventory coverage includes permission checks, current-stock filtering, output escaping, correction and damage movements, reserved-stock protection, threshold audits, movement filtering, and posted-movement immutability. The XLSX importer has feature coverage for Pending Review product creation, review, partial approval, opening stock, auditing, safe removal/discard, legacy batch preparation, and cashier denial. Malformed workbook variants and approval rollback after a simulated partial failure still need dedicated coverage. Receiving, sales/reservations/returns, transfers, and concurrency tests remain tied to their future workflows.
 
 ### POS
 

@@ -15,8 +15,8 @@ The system must provide a common catalogue and shared inventory model while pres
 - New online orders start as Pending, reserve stock when placed, deduct the reservation on fulfilment, and release it on cancellation. Store allocation, split fulfilment, reservation expiry, and payment-failure behavior remain unresolved.
 - The local app provides a database-backed home page and `/shop` page. The home page shows the eight newest published products; the shop page lists the full published catalogue. These pages are browsing previews; the cart and checkout do not persist transactions.
 - Admin product, category, collection, inventory, customer-management, settings, dashboard, product-preview, and POS-preview screens are implemented locally. The POS preview does not finalize sales or write stock.
-- Admin provides an XLSX import template and product/variant/opening-stock upload. Each row represents a variant; products are grouped by a repeated Product Code, category/collection names must match existing records, Store 1 and Store 2 quantities are whole numbers, and imported products start as Draft. Images are added later through product editing. Batch tracking, downloadable row-error workbooks, and reconciliation remain pending.
-- Catalogue managers can delete Draft products only when every store has zero on-hand and reserved stock. Deletion is soft and audited so variant identifiers and stock movement history remain intact; published products cannot be deleted.
+- Admin provides an XLSX import template and product/variant/opening-stock upload. Each row represents a variant; products are grouped by a repeated Product Code, category/collection names must match existing records, and Store 1 and Store 2 quantities are whole numbers. Upload validates the workbook and creates linked products in Pending Review with zero on-hand stock. Staff approve products individually; approval moves each product to Draft and records its listed opening quantities as audited stock movements atomically. Pending Review products can be removed after a mistake, while Draft and Published products cannot be deleted. Downloadable row-error workbooks and batch-scoped stock reconciliation remain pending.
+- Catalogue managers can remove imported Pending Review products only when every store has zero on-hand and reserved stock. Removal is soft and audited, preserving variant and inventory history; Draft and Published products cannot be deleted.
 
 Project Status records implementation progress, verification, and delivery acceptance separately from these target requirements.
 
@@ -37,7 +37,7 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 
 ### Catalogue and Product Management
 
-- Create, update, publish, unpublish, search, and manage clothing products. New products start as Draft and require an explicit staff action after review before publication; authorized staff can also apply a status change to selected products in bulk.
+- Create, update, publish, unpublish, search, and manage clothing products. Manually created products start as Draft; imported products start as Pending Review and require individual approval to move to Draft. Products require an explicit staff action after review before publication; authorized staff can also apply Draft/Published status changes in bulk.
 - Organize products by category and collection, including new-arrival merchandising.
 - Store product names, descriptions, prices, images, and stitched or unstitched classification.
 - Support sellable variants such as size, colour, and design after the permitted option structure is approved.

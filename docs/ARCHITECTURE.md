@@ -90,7 +90,7 @@ Checkout validates the cart, customer/guest data, addresses, pricing, coupon, ta
 
 ## Initial Data Import
 
-The current Admin implementation provides a synchronous XLSX template and upload. It validates the complete workbook before entering a database transaction, rejects product/variant conflicts, creates products as Draft, and records opening balances through the audited inventory action. It has no persisted import-batch model, checksum/idempotency record, downloadable error workbook, or reconciliation report. Those controls remain required before treating this as the final one-time migration process. A failed database write must not leave partially applied catalogue or stock changes.
+The Admin implementation provides an XLSX template, validation, and product-by-product review. Upload creates linked catalogue products in `PendingReview` with zero on-hand stock. Staff can approve each item separately, which changes it to Draft and records its opening quantities as audited stock movements in a transaction, or remove it while it is still pending. Draft and Published products cannot be deleted. New upload files are not retained after parsing; earlier staged files can be prepared for the new review flow or discarded. Downloadable error workbooks and batch-scoped stock reconciliation remain future controls. A failed approval must not leave partial stock or status changes.
 
 ## External Integrations
 

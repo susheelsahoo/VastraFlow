@@ -2,7 +2,7 @@
 
 ## Status
 
-This document describes both the implemented local schema and the proposal-aligned target schema. Variant-level barcode identity, size/colour variants, GST-inclusive displayed prices, and the Pending → reserve → fulfil/cancel stock lifecycle are approved. The app currently implements the catalogue, customer, website-settings, store-inventory, stock-movement, and staff foundations; transactional sale/order/payment tables are still planned. Remaining design options, fulfilment allocation, transfers, GST rate/breakup, return/refund, and import decisions are tracked in `REQUIREMENTS.md`.
+This document describes both the implemented local schema and the proposal-aligned target schema. Variant-level barcode identity, size/colour variants, GST-inclusive displayed prices, and the Pending → reserve → fulfil/cancel stock lifecycle are approved. The app currently implements the catalogue, staged product-import batches, customer, website-settings, store-inventory, stock-movement, and staff foundations; transactional sale/order/payment tables are still planned. Remaining design options, fulfilment allocation, transfers, GST rate/breakup, and return/refund rules are tracked in `REQUIREMENTS.md`.
 
 ## Principles
 
@@ -32,12 +32,12 @@ This document describes both the implemented local schema and the proposal-align
 | Promotions | `discounts`, `coupons`, `coupon_redemptions` | Fixed/percentage promotions and usage history |
 | Post-sale | `returns`, `return_items`, `refunds` | Authorized return/refund records linked to source transactions |
 | Payments and shipping | `payments`, `payment_events`, `shipments` | Provider references, idempotent callbacks, and tracking |
-| Import | `imports`, `import_rows` | Initial catalogue/opening-stock batch status and row errors |
+| Import | `product_import_batches` (implemented); target `imports`, `import_rows` | Staged catalogue/opening-stock review batches; target row-level status and errors |
 | Operations | `website_settings`, `audit_logs`, notification and Laravel queue/cache tables | Non-secret business/display configuration, audit, email, scheduling, and runtime support |
 
 `products.original_price` stores the original/MRP price; `products.price` is the GST-inclusive selling price. Existing products are backfilled with equal values, and the storefront only displays the original price when it exceeds the selling price.
 
-The implemented schema currently includes `users`, `stores`, `audit_logs`, `categories`, `product_collections`, `product_collection_product`, `products`, `product_variants`, `product_images`, `inventories`, `stock_movements`, `customers`, `customer_addresses`, and `website_settings`, in addition to Laravel runtime tables. `sales`, `orders`, reservations, purchases/receipts, payments, returns/refunds, imports, transfers, and report/export tables remain planned. Separate staff `users` and storefront `customers` are used because their authorization and data lifecycles differ.
+The implemented schema currently includes `users`, `stores`, `audit_logs`, `categories`, `product_collections`, `product_collection_product`, `products`, `product_variants`, `product_images`, `product_import_batches`, `inventories`, `stock_movements`, `customers`, `customer_addresses`, and `website_settings`, in addition to Laravel runtime tables. `products.product_import_batch_id` links imported Pending Review products to their review batch. `sales`, `orders`, reservations, purchases/receipts, payments, returns/refunds, row-level import error tables, transfers, and report/export tables remain planned. Separate staff `users` and storefront `customers` are used because their authorization and data lifecycles differ.
 
 `categories.image_path` stores the optional public-disk image used for the storefront's Shop by Category cards. Active categories are displayed in `sort_order`; when a category image is unset, its first published product image is used as the home-page fallback.
 
@@ -107,7 +107,7 @@ Addresses, customer/guest identity, fulfilment store, payment references, and re
 
 ## Status and Idempotency
 
-- Use constrained statuses or PHP enums for purchase, receipt, reservation, sale, order, payment, shipment, return, refund, transfer, and import lifecycles.
+- Use constrained statuses or PHP enums for purchase, receipt, reservation, sale, order, payment, shipment, return, refund, and transfer lifecycles. Product status includes PendingReview, Draft, and Published. Import batches use PendingReview, PartiallyApproved, Completed, and Discarded.
 - Append order status changes to `order_status_history`.
 - Store provider event IDs and enforce uniqueness to make payment/shipping callbacks idempotent.
 - Use unique business numbers for sales, receipts, purchases, orders, returns, and refunds.
@@ -139,12 +139,13 @@ Use composite indexes matching real query order; avoid speculative indexes witho
 
 ## Initial Import
 
-- Store batch metadata, uploaded filename, checksum, actor, status, counts, and timestamps.
-- Store row number, normalized values, validation status, and row-level errors.
-- Validate the whole batch before applying it or define explicit chunk rollback semantics.
+- The implemented `product_import_batches` stores actor, original filename, status, product/variant preview data, counts, and lifecycle timestamps. `products.product_import_batch_id` identifies imported catalogue records.
+- Future reconciliation may add checksums, import-row records, downloadable row errors, and explicit links from opening-stock movements back to a review batch.
+- Store row number, normalized values, validation status, and row-level errors when downloadable error reporting is implemented.
+- Validate the whole workbook before creating Pending Review products. Approve each product with its opening-stock writes in one database transaction.
 - Prevent duplicate SKU/barcode creation within the file and against existing data.
-- Write opening stock as stock movements linked to the import batch.
-- Make reruns safe through checksums, idempotency keys, or explicit operator confirmation.
+- Keep pending products at zero on-hand stock; record their opening stock only when approved into Draft.
+- Pending products may be removed or approved individually. Batch discard removes only remaining pending products and keeps already approved Draft products.
 
 ## Data Retention and Privacy
 

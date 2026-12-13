@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Actions\Catalogue\ImportProductsFromSpreadsheet;
+use App\Actions\Catalogue\ProductImportTemplate;
 use App\Enums\ProductClassification;
+use App\Enums\ProductImportBatchStatus;
 use App\Enums\ProductStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
@@ -10,12 +13,17 @@ use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\ProductCollection;
 use App\Models\ProductImage;
+use App\Models\ProductImportBatch;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -373,10 +381,15 @@ class CatalogueManagementTest extends TestCase
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
 
-    public function test_inventory_manager_can_delete_a_draft_product_without_stock_and_keep_its_history(): void
+    public function test_inventory_manager_can_remove_a_pending_review_product_and_keep_its_history(): void
     {
         $manager = User::factory()->inventoryManager()->create();
-        $product = Product::factory()->create(['name' => 'Removable Draft Suit']);
+        $batch = ProductImportBatch::factory()->create(['created_by' => $manager->id]);
+        $product = Product::factory()->create([
+            'name' => 'Removable Pending Suit',
+            'status' => ProductStatus::PendingReview,
+            'product_import_batch_id' => $batch->id,
+        ]);
         $variant = ProductVariant::factory()->for($product)->create();
         $inventory = Inventory::factory()->for($variant, 'variant')->create([
             'quantity_on_hand' => 0,
@@ -393,7 +406,7 @@ class CatalogueManagementTest extends TestCase
         $this->assertDatabaseHas('inventories', ['id' => $inventory->id]);
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $manager->id,
-            'event' => 'catalogue.product.deleted',
+            'event' => 'catalogue.product_import.product_removed',
             'auditable_id' => $product->id,
         ]);
         $this->assertTrue($variant->fresh()->product->trashed());
@@ -401,7 +414,7 @@ class CatalogueManagementTest extends TestCase
         $this->actingAs($manager)
             ->get(route('admin.inventory.index'))
             ->assertOk()
-            ->assertDontSee('Removable Draft Suit');
+            ->assertDontSee('Removable Pending Suit');
 
         $this->actingAs($manager)
             ->from(route('admin.inventory.index'))
@@ -427,10 +440,15 @@ class CatalogueManagementTest extends TestCase
         $this->assertDatabaseHas('inventories', ['id' => $inventory->id, 'reorder_level' => 5]);
     }
 
-    public function test_draft_product_with_stock_cannot_be_deleted(): void
+    public function test_pending_review_product_with_stock_cannot_be_deleted(): void
     {
         $manager = User::factory()->inventoryManager()->create();
-        $product = Product::factory()->create(['name' => 'Draft Suit With Stock']);
+        $batch = ProductImportBatch::factory()->create(['created_by' => $manager->id]);
+        $product = Product::factory()->create([
+            'name' => 'Pending Suit With Stock',
+            'status' => ProductStatus::PendingReview,
+            'product_import_batch_id' => $batch->id,
+        ]);
         $variant = ProductVariant::factory()->for($product)->create();
         Inventory::factory()->for($variant, 'variant')->create([
             'quantity_on_hand' => 4,
@@ -442,7 +460,7 @@ class CatalogueManagementTest extends TestCase
             ->delete(route('admin.products.destroy', $product));
 
         $response->assertRedirectToRoute('admin.catalogue.index')
-            ->assertSessionHas('error', 'This Draft product cannot be deleted while any stock is on hand or reserved. Set its store quantities to zero first.');
+            ->assertSessionHas('error', 'This product cannot be removed while stock is on hand or reserved.');
         $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
     }
 
@@ -458,16 +476,257 @@ class CatalogueManagementTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
     }
 
-    public function test_cashier_cannot_delete_a_draft_product(): void
+    public function test_draft_product_cannot_be_deleted(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $product = Product::factory()->create(['status' => ProductStatus::Draft]);
+
+        $this->actingAs($manager)
+            ->delete(route('admin.products.destroy', $product))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_cashier_cannot_delete_a_pending_review_product(): void
     {
         $cashier = User::factory()->cashierAt(Store::factory()->create())->create();
-        $product = Product::factory()->create();
+        $batch = ProductImportBatch::factory()->create();
+        $product = Product::factory()->create([
+            'status' => ProductStatus::PendingReview,
+            'product_import_batch_id' => $batch->id,
+        ]);
 
         $this->actingAs($cashier)
             ->delete(route('admin.products.destroy', $product))
             ->assertForbidden();
 
         $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_inventory_manager_can_review_and_approve_an_imported_product_to_draft_with_stock(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Test Clothing']);
+        [$storeOne, $storeTwo] = $this->createStores();
+        $workbook = $this->validProductImportWorkbook($category->name);
+
+        $uploadResponse = $this->actingAs($manager)
+            ->post(route('admin.products.import'), ['file' => $workbook]);
+        $batch = ProductImportBatch::query()->firstOrFail();
+
+        $uploadResponse->assertRedirectToRoute('admin.products.import-batches.show', $batch);
+        $this->assertSame(ProductImportBatchStatus::PendingReview, $batch->status);
+        $this->assertSame(1, $batch->product_count);
+        $this->assertSame(2, $batch->variant_count);
+        $product = Product::query()->where('name', 'Review Sample Dress')->firstOrFail();
+        $this->assertSame(ProductStatus::PendingReview, $product->status);
+        $this->assertSame($batch->id, $product->product_import_batch_id);
+        $this->assertDatabaseCount('inventories', 4);
+        $this->assertDatabaseHas('inventories', ['quantity_on_hand' => 0, 'quantity_reserved' => 0]);
+        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product_import.staged',
+            'auditable_id' => $batch->id,
+        ]);
+        $this->get(route('admin.products.import-batches.show', $batch))
+            ->assertOk()
+            ->assertSee('Approve and move to Draft')
+            ->assertSee('View product')
+            ->assertSee(route('admin.products.preview', $product), false)
+            ->assertSee('Review Sample Dress');
+
+        $this->get(route('admin.products.preview', $product))
+            ->assertOk()
+            ->assertViewIs('storefront.product-preview')
+            ->assertSee('Review Sample Dress');
+
+        $this->post(route('admin.products.import-batches.products.approve', [$batch, $product]))
+            ->assertRedirectToRoute('admin.products.import-batches.show', $batch)
+            ->assertSessionHas('success');
+
+        $batch->refresh();
+        $this->assertSame(ProductImportBatchStatus::Completed, $batch->status);
+        $this->assertNotNull($batch->committed_at);
+        $product->refresh();
+        $this->assertSame(ProductStatus::Draft, $product->status);
+        $this->assertDatabaseHas('products', [
+            'name' => 'Review Sample Dress',
+            'status' => ProductStatus::Draft->value,
+        ]);
+        $this->assertDatabaseCount('product_variants', 2);
+        $this->assertDatabaseHas('inventories', [
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 2,
+        ]);
+        $this->assertDatabaseHas('inventories', [
+            'store_id' => $storeTwo->id,
+            'quantity_on_hand' => 1,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 3);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product_import.product_approved',
+            'auditable_id' => $product->id,
+        ]);
+    }
+
+    public function test_inventory_manager_can_discard_pending_products_without_removing_approved_drafts(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Test Clothing']);
+        $this->createStores();
+
+        $this->actingAs($manager)
+            ->post(route('admin.products.import'), [
+                'file' => $this->validProductImportWorkbook($category->name),
+            ])
+            ->assertSessionHasNoErrors();
+        $batch = ProductImportBatch::query()->firstOrFail();
+        $product = Product::query()->where('name', 'Review Sample Dress')->firstOrFail();
+
+        $this->delete(route('admin.products.import-batches.discard', $batch))
+            ->assertRedirectToRoute('admin.products.import-batches.show', $batch)
+            ->assertSessionHas('success');
+
+        $batch->refresh();
+        $this->assertSame(ProductImportBatchStatus::Discarded, $batch->status);
+        $this->assertNotNull($batch->discarded_at);
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertDatabaseCount('product_variants', 2);
+        $this->assertDatabaseCount('inventories', 4);
+        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product_import.product_removed',
+            'auditable_id' => $product->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $manager->id,
+            'event' => 'catalogue.product_import.pending_products_discarded',
+            'auditable_id' => $batch->id,
+        ]);
+    }
+
+    public function test_import_can_approve_some_products_and_leave_the_rest_pending_review(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Test Clothing']);
+        [$storeOne, $storeTwo] = $this->createStores();
+
+        $this->actingAs($manager)
+            ->post(route('admin.products.import'), [
+                'file' => $this->validProductImportWorkbook($category->name, 2),
+            ])
+            ->assertSessionHasNoErrors();
+        $batch = ProductImportBatch::query()->firstOrFail();
+        $firstProduct = Product::query()->where('name', 'Review Sample Dress')->firstOrFail();
+        $secondProduct = Product::query()->where('name', 'Review Sample Skirt')->firstOrFail();
+        $firstVariant = $firstProduct->variants()->where('sku', 'GNB-RV-M-BL')->firstOrFail();
+        $secondVariant = $secondProduct->variants()->where('sku', 'GNB-RS-M-GR')->firstOrFail();
+        $this->assertDatabaseCount('stock_movements', 0);
+
+        $pendingInventory = $firstVariant->inventories()->where('store_id', $storeOne->id)->firstOrFail();
+        $this->get(route('admin.inventory.index'))
+            ->assertOk()
+            ->assertDontSee('Review Sample Dress');
+        $this->from(route('admin.inventory.index'))
+            ->post(route('admin.inventory.adjustments.store', $pendingInventory), [
+                'adjustment_type' => 'correction',
+                'direction' => 'add',
+                'quantity' => 1,
+                'reason_code' => 'stock_count',
+                'note' => 'Attempt to adjust a pending import product.',
+            ])
+            ->assertRedirectToRoute('admin.inventory.index')
+            ->assertSessionHasErrors('inventory');
+        $this->assertDatabaseHas('inventories', [
+            'id' => $pendingInventory->id,
+            'quantity_on_hand' => 0,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
+
+        $this->post(route('admin.products.import-batches.products.approve', [$batch, $firstProduct]))
+            ->assertRedirectToRoute('admin.products.import-batches.show', $batch)
+            ->assertSessionHas('success');
+
+        $this->assertSame(ProductStatus::Draft, $firstProduct->fresh()->status);
+        $this->assertSame(ProductStatus::PendingReview, $secondProduct->fresh()->status);
+        $this->assertSame(ProductImportBatchStatus::PartiallyApproved, $batch->fresh()->status);
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $firstVariant->id,
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 2,
+        ]);
+        $this->assertDatabaseHas('inventories', [
+            'product_variant_id' => $secondVariant->id,
+            'store_id' => $storeOne->id,
+            'quantity_on_hand' => 0,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 3);
+
+        $this->get(route('admin.catalogue.index', ['status' => ProductStatus::PendingReview->value]))
+            ->assertOk()
+            ->assertSee('Review Sample Skirt')
+            ->assertDontSee('Review Sample Dress');
+        $this->get(route('admin.catalogue.index', ['status' => ProductStatus::Draft->value]))
+            ->assertOk()
+            ->assertSee('Review Sample Dress')
+            ->assertDontSee('Review Sample Skirt');
+    }
+
+    public function test_earlier_staged_import_can_be_prepared_for_product_by_product_review(): void
+    {
+        Storage::fake('local');
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Test Clothing']);
+        $this->createStores();
+        $file = $this->validProductImportWorkbook($category->name);
+        $filePath = $file->storeAs('product-imports', 'legacy-review.xlsx', 'local');
+        $preview = app(ImportProductsFromSpreadsheet::class)->preview($file);
+        foreach ($preview['items'] as &$item) {
+            unset($item['product_code']);
+        }
+        unset($item);
+        $batch = ProductImportBatch::factory()->create([
+            'created_by' => $manager->id,
+            'file_path' => $filePath,
+            'preview_data' => $preview,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('admin.products.import-batches.show', $batch))
+            ->assertOk()
+            ->assertSee('Prepare for product review')
+            ->assertSee('Needs preparation');
+
+        $this->post(route('admin.products.import-batches.prepare', $batch))
+            ->assertRedirectToRoute('admin.products.import-batches.show', $batch)
+            ->assertSessionHas('success');
+
+        $batch->refresh();
+        $product = Product::query()->where('name', 'Review Sample Dress')->firstOrFail();
+        $this->assertSame(ProductImportBatchStatus::PendingReview, $batch->status);
+        $this->assertNull($batch->file_path);
+        $this->assertSame($product->id, $batch->preview_data['items'][0]['product_id']);
+        $this->assertSame(ProductStatus::PendingReview, $product->status);
+        Storage::disk('local')->assertMissing('product-imports/legacy-review.xlsx');
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_cashier_cannot_view_or_stage_product_import_batches(): void
+    {
+        $cashier = User::factory()->cashierAt(Store::factory()->create())->create();
+
+        $this->actingAs($cashier)
+            ->get(route('admin.products.import-form'))
+            ->assertForbidden();
+
+        $this->post(route('admin.products.import'), ['file' => UploadedFile::fake()->create('products.xlsx')])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('product_import_batches', 0);
     }
 
     public function test_catalogue_output_escapes_product_names(): void
@@ -489,5 +748,37 @@ class CatalogueManagementTest extends TestCase
             Store::factory()->create(['code' => Store::STORE_ONE_CODE, 'name' => 'Store 1']),
             Store::factory()->create(['code' => Store::STORE_TWO_CODE, 'name' => 'Store 2']),
         ];
+    }
+
+    private function validProductImportWorkbook(string $categoryName, int $productCount = 1): UploadedFile
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Products');
+        $sheet->fromArray(ProductImportTemplate::HEADERS, null, 'A1');
+        $rows = [
+            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'M', 'Blue', 'GNB-RV-M-BL', '8902111111111', 2, 1],
+            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'L', 'Blue', 'GNB-RV-L-BL', '8902111111112', 1, 0],
+        ];
+        if ($productCount === 2) {
+            $rows[] = ['REVIEW-SKIRT', 'Review Sample Skirt', 'A second test product.', $categoryName, '', 'stitched', 1800, 1400, 'M', 'Green', 'GNB-RS-M-GR', '8902111111113', 3, 2];
+        }
+        foreach ($rows as $rowIndex => $row) {
+            foreach ($row as $columnIndex => $value) {
+                $cell = Coordinate::stringFromColumnIndex($columnIndex + 1).($rowIndex + 2);
+                $type = in_array($columnIndex, [6, 7, 12, 13], true)
+                    ? DataType::TYPE_NUMERIC
+                    : DataType::TYPE_STRING;
+                $sheet->setCellValueExplicit($cell, $value, $type);
+            }
+        }
+
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'product-import-');
+        (new Xlsx($spreadsheet))->save($temporaryPath);
+        $spreadsheet->disconnectWorksheets();
+        $contents = file_get_contents($temporaryPath);
+        unlink($temporaryPath);
+
+        return UploadedFile::fake()->createWithContent('sample-products.xlsx', $contents);
     }
 }

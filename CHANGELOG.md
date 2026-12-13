@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Product-level XLSX review with Pending Review product records, per-item approval into Draft, opening-stock writes only on approval, Pending Review-only removal, partial batch progress, legacy batch preparation, and audited review actions.
 - Connected the POS preview to published Admin products and active variant inventory, showing store-scoped stock for cashiers, live SKU/barcode search, variant cards, and current catalogue pricing.
 - Published Admin catalogue products dynamically on the storefront collection, with database-backed product cards, images, categories, variant swatches, MRP/selling prices, and public published-only product detail pages.
 - Interactive, permission-aware Admin dashboard with live catalogue/customer metrics, two-store stock summaries, low-stock and movement filters, recent products and audit activity, quick actions, and clear module-readiness states.
@@ -32,7 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Permission-aware catalogue navigation and the `/admin/catalogue` entry point.
 - Catalogue validation, authorization policies, audit records, filtering, output escaping, and automated tests.
 - Staff-user management with search, fixed role assignment, account activation/deactivation, and mandatory cashier store assignment.
-- XLSX product import template download and Admin upload for grouped products, size/colour variants, SKUs/barcodes, and per-store opening stock, with complete-file validation, duplicate checks, atomic writes, Draft-by-default products, and importable sample rows on the Products sheet.
+- XLSX product import template download and Admin upload for grouped products, size/colour variants, SKUs/barcodes, and per-store opening stock, with complete-file validation, duplicate checks, Pending Review products, and importable sample rows on the Products sheet.
 - Typed least-privilege permissions for Admin, Inventory Manager, Cashier 1, and Cashier 2, including reserved sensitive permissions that remain ungranted until business rules are approved.
 - Staff password recovery, disabled-account enforcement, sensitive session revocation, and audited authentication/access changes.
 - Protected Store 1 and Store 2 seed records plus reusable authenticated-user store-access checks.
@@ -53,7 +54,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Moved product uploads from the Catalogue listing into a dedicated Upload Products screen with a Catalogue submenu link, template download, and step-by-step workbook guidance.
 - Removed the duplicate template download action from the upload panel and added a direct link to Draft products in the catalogue.
 - Made the Products, Published, and Drafts catalogue summary cards open the corresponding catalogue filter.
-- Added audited soft deletion for Draft products with stock/reservation safeguards; deleted products leave active catalogue/inventory views while stock movement history remains readable.
+- Replaced Draft-product deletion with audited removal of imported Pending Review products only; Draft and Published products cannot be deleted.
 - Redesigned the Admin staff directory with account summaries, clearer role/store/access indicators, improved filters, responsive table styling, and a guided empty state.
 - Updated the Admin catalogue so a product's name opens its storefront preview without a separate View button; reconciled implementation boundaries, approved decisions, and remaining work across the project documentation.
 - Limited the storefront home page's latest arrivals section to eight published products and added a dedicated shop page for the full published catalogue.

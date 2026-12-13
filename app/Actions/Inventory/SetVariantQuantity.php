@@ -2,6 +2,7 @@
 
 namespace App\Actions\Inventory;
 
+use App\Enums\ProductStatus;
 use App\Enums\StockMovementType;
 use App\Models\Inventory;
 use App\Models\ProductVariant;
@@ -42,6 +43,13 @@ class SetVariantQuantity
             }
 
             $quantityBefore = $inventory->quantity_on_hand;
+            if ($quantity > $quantityBefore
+                && $variant->product()->where('status', ProductStatus::PendingReview)->exists()) {
+                throw ValidationException::withMessages([
+                    'variants' => 'Approve this Pending Review product before adding stock.',
+                ]);
+            }
+
             $quantityChange = $quantity - $quantityBefore;
             if ($quantityChange === 0) {
                 return $inventory;

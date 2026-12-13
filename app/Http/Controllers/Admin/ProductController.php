@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Catalogue\DeleteDraftProduct;
+use App\Actions\Catalogue\DeletePendingReviewProduct;
 use App\Actions\Catalogue\SaveProduct;
 use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
@@ -58,7 +58,7 @@ class ProductController extends Controller
             'products' => Product::query()->count(),
             'published' => Product::query()->where('status', ProductStatus::Published)->count(),
             'drafts' => Product::query()->where('status', ProductStatus::Draft)->count(),
-            'variants' => ProductVariant::query()->count(),
+            'pending_review' => Product::query()->where('status', ProductStatus::PendingReview)->count(),
         ];
 
         return view('admin.catalogue.products.index', [
@@ -66,6 +66,7 @@ class ProductController extends Controller
             'products' => $products,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => ProductStatus::cases(),
+            'bulkStatuses' => ProductStatus::editableCases(),
             'classifications' => ProductClassification::cases(),
         ]);
     }
@@ -113,19 +114,19 @@ class ProductController extends Controller
             ->with('success', 'Product updated successfully.');
     }
 
-    public function destroy(Request $request, Product $product, DeleteDraftProduct $deleteDraftProduct): RedirectResponse
+    public function destroy(Request $request, Product $product, DeletePendingReviewProduct $deletePendingReviewProduct): RedirectResponse
     {
         Gate::authorize('delete', $product);
 
         try {
-            $deleteDraftProduct->handle($product, $request->user(), $request);
+            $deletePendingReviewProduct->handle($product, $request->user(), $request);
         } catch (ValidationException $exception) {
             return back()->with('error', collect($exception->errors())->flatten()->first()
                 ?? 'This product cannot be deleted.');
         }
 
         return redirect()->route('admin.catalogue.index')
-            ->with('success', 'Draft product deleted. Its catalogue and stock history has been retained.');
+            ->with('success', 'Pending Review product removed. Its import and stock audit history has been retained.');
     }
 
     /** @return array{categories: Collection<int, Category>, collections: Collection<int, ProductCollection>, stores: Collection<int, Store>, classifications: list<ProductClassification>, statuses: list<ProductStatus>, colourOptions: list<string>, sizeOptions: list<string>} */
@@ -157,7 +158,7 @@ class ProductController extends Controller
                 ->orderBy('code')
                 ->get(),
             'classifications' => ProductClassification::cases(),
-            'statuses' => ProductStatus::cases(),
+            'statuses' => ProductStatus::editableCases(),
             'colourOptions' => $colourOptions,
             'sizeOptions' => $sizeOptions,
         ];

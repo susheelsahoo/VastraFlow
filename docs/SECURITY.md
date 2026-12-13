@@ -53,7 +53,7 @@ The local application uses server-side staff authentication, role policies, cash
 - Validate every initial-import row, enforce SKU/barcode uniqueness, and avoid partial application.
 - Restrict import and error-report downloads to authorized users.
 
-The current product importer accepts `.xlsx` files up to 10 MB, requires the expected `Products` sheet and exact headers, rejects formulas, limits imports to 500 variant rows, and validates catalogue names, identifiers, prices, and quantities before database writes. Upload and template routes require the product create/view permissions. Imported store stock uses the existing audited opening-stock action. Persistent batch controls and downloadable error reports remain pending.
+The current product importer accepts `.xlsx` files up to 10 MB, requires the expected `Products` sheet and exact headers, rejects formulas, limits imports to 500 variant rows, and validates catalogue names, identifiers, prices, and quantities before creating Pending Review products. Upload, review, approval, removal, and template routes require catalogue permissions. Pending products are excluded from storefront and POS publication; stock stays at zero until each product is approved. Approval checks batch ownership and product state, then applies status and stock changes transactionally. Only imported Pending Review products can be removed; Draft and Published products cannot. Batch and product lifecycle actions are audited. Downloadable error reports remain pending.
 
 ## Payments and Provider Integrations
 

@@ -68,6 +68,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('products.import-form');
         Route::post('/products/import', [ProductImportController::class, 'store'])
             ->name('products.import');
+        Route::get('/products/import/{batch}', [ProductImportController::class, 'show'])
+            ->name('products.import-batches.show');
+        Route::post('/products/import/{batch}/prepare', [ProductImportController::class, 'prepareLegacy'])
+            ->name('products.import-batches.prepare');
+        Route::post('/products/import/{batch}/products/{product}/approve', [ProductImportController::class, 'approve'])
+            ->name('products.import-batches.products.approve');
+        Route::delete('/products/import/{batch}', [ProductImportController::class, 'discard'])
+            ->name('products.import-batches.discard');
         Route::get('/products/{product}/preview', ProductPreviewController::class)
             ->name('products.preview');
         Route::patch('/products/bulk-status', BulkProductStatusController::class)

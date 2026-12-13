@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['category_id', 'name', 'slug', 'description', 'price', 'original_price', 'currency', 'classification', 'status', 'published_at'])]
+#[Fillable(['category_id', 'product_import_batch_id', 'name', 'slug', 'description', 'price', 'original_price', 'currency', 'classification', 'status', 'published_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -23,6 +23,12 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<ProductImportBatch, $this> */
+    public function importBatch(): BelongsTo
+    {
+        return $this->belongsTo(ProductImportBatch::class, 'product_import_batch_id');
     }
 
     /** @return BelongsToMany<ProductCollection, $this> */

@@ -1,0 +1,152 @@
+@extends('layouts.admin')
+
+@section('title', 'Review Product Upload')
+@section('page-title', 'Product review')
+@section('page-subtitle', 'Approve products one at a time. Approved products move to Draft with their opening stock.')
+
+@section('page-actions')
+    <a href="{{ route('admin.products.import-form') }}" class="btn btn-outline-secondary">All uploads</a>
+    <a href="{{ route('admin.catalogue.index') }}" class="btn btn-admin-primary">Product catalogue</a>
+@endsection
+
+@section('content')
+    <div class="product-review-page">
+        <section class="product-review-hero" aria-labelledby="import-batch-summary-heading">
+            <div class="product-review-hero-copy">
+                <span class="dashboard-section-kicker">Excel upload · Batch #{{ $batch->id }}</span>
+                <h2 id="import-batch-summary-heading">{{ $batch->original_filename }}</h2>
+                <p>Uploaded by {{ $batch->creator?->name ?? 'Staff account' }} on {{ $batch->created_at->format('d M Y, h:i A') }}. Each product can be approved or removed separately.</p>
+                <span @class([
+                    'product-review-batch-status',
+                    'is-awaiting' => in_array($batch->status, [App\Enums\ProductImportBatchStatus::PendingReview, App\Enums\ProductImportBatchStatus::PartiallyApproved], true),
+                    'is-complete' => in_array($batch->status, [App\Enums\ProductImportBatchStatus::Completed, App\Enums\ProductImportBatchStatus::Committed], true),
+                    'is-discarded' => $batch->status === App\Enums\ProductImportBatchStatus::Discarded,
+                ])>{{ $batch->status->label() }}</span>
+            </div>
+            <div class="product-review-hero-mark" aria-hidden="true">PR</div>
+        </section>
+
+        @if ($errors->any())
+            <div class="product-import-errors mt-3" role="alert">
+                <strong>This product could not be approved. Its status and stock were left unchanged.</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if ($isLegacy)
+            <section class="product-review-callout is-legacy" aria-label="Prepare earlier upload">
+                <div><strong>This upload used the earlier batch review.</strong><span>Prepare it to add products as Pending Review. No stock is recorded until you approve each product.</span></div>
+                <form method="POST" action="{{ route('admin.products.import-batches.prepare', $batch) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-admin-primary">Prepare for product review</button>
+                </form>
+            </section>
+        @endif
+
+        <section class="product-review-metrics" aria-label="Batch approval progress">
+            <article class="product-review-metric"><span>Products uploaded</span><strong>{{ number_format($batch->product_count) }}</strong></article>
+            <article class="product-review-metric is-pending"><span>Pending Review</span><strong>{{ number_format($pendingCount) }}</strong></article>
+            <article class="product-review-metric is-approved"><span>Moved to Draft</span><strong>{{ number_format($approvedCount) }}</strong></article>
+        </section>
+
+        @if ($pendingCount > 0)
+            <section class="product-review-callout" aria-label="Approval instructions">
+                <div><strong>Review product details before approval.</strong><span>Opening stock is recorded only when that product is approved. Draft and Published products cannot be deleted.</span></div>
+                <form method="POST" action="{{ route('admin.products.import-batches.discard', $batch) }}" onsubmit="return confirm('Remove all pending products in this batch? Already approved Draft products will stay in the catalogue.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove all pending</button>
+                </form>
+            </section>
+        @endif
+
+        <section class="product-review-list" aria-labelledby="import-products-preview-heading">
+            <div class="product-review-list-heading">
+                <div><span class="dashboard-section-kicker">Batch products</span><h2 id="import-products-preview-heading">Review and approve</h2></div>
+                <span class="small text-admin-muted">Prices include GST · store quantities are opening stock</span>
+            </div>
+
+            <div class="d-grid gap-3">
+                @foreach (($batch->preview_data['items'] ?? []) as $item)
+                    @php
+                        $product = $productsById->get($item['product_id'] ?? 0);
+                        $isRemoved = ! $isLegacy && ! $isHistorical && ($product === null || $product->trashed());
+                        $isPending = ! $isLegacy && ! $isHistorical && ! $isRemoved && $product->status === App\Enums\ProductStatus::PendingReview;
+                    @endphp
+                    <article id="product-{{ $item['product_id'] ?? 'unknown' }}" class="product-review-card @if ($isRemoved) is-removed @endif">
+                        <header class="product-review-card-header">
+                            <div class="product-review-product">
+                                <span class="product-review-category">{{ $item['category'] }} <span aria-hidden="true">·</span> {{ str($item['classification'])->title() }}</span>
+                                <h3>{{ $item['name'] }}</h3>
+                                <p>{{ $item['description'] ?: 'No description' }}</p>
+                                <span class="product-review-collections">Collections: {{ $item['collections'] !== [] ? implode(', ', $item['collections']) : 'None' }}</span>
+                            </div>
+                            <div class="product-review-price">
+                                <span class="product-import-preview-original">₹{{ number_format((float) $item['original_price'], 2) }}</span>
+                                <strong>₹{{ number_format((float) $item['price'], 2) }}</strong>
+                                @if ($isLegacy)
+                                    <span class="catalogue-status is-pending-review"><i></i>Needs preparation</span>
+                                @elseif ($isHistorical)
+                                    <span class="catalogue-status is-draft"><i></i>Imported previously</span>
+                                @elseif ($isRemoved)
+                                    <span class="catalogue-status is-draft"><i></i>Removed</span>
+                                @elseif ($isPending)
+                                    <span class="catalogue-status is-pending-review"><i></i>Pending Review</span>
+                                @else
+                                    <span class="catalogue-status is-draft"><i></i>Draft</span>
+                                @endif
+                            </div>
+                        </header>
+
+                        <div class="table-responsive product-review-table-wrap">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th scope="col">Size</th><th scope="col">Colour</th><th scope="col">SKU</th><th scope="col">Barcode</th><th scope="col" class="text-end">Store 1</th><th scope="col" class="text-end">Store 2</th></tr></thead>
+                                <tbody>
+                                    @foreach ($item['variants'] as $variant)
+                                        <tr>
+                                            <td>{{ $variant['size'] }}</td>
+                                            <td>{{ $variant['colour'] }}</td>
+                                            <td><code>{{ $variant['sku'] }}</code></td>
+                                            <td><code>{{ $variant['barcode'] }}</code></td>
+                                            <td class="text-end">{{ number_format($variant['store_one_quantity']) }}</td>
+                                            <td class="text-end">{{ number_format($variant['store_two_quantity']) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if ($isLegacy)
+                            <footer class="product-review-approved-note">Prepare this earlier batch to enable individual approval.</footer>
+                        @elseif ($isHistorical)
+                            <footer class="product-review-approved-note">This batch was imported before product-level review was added. Use the catalogue to manage current products.</footer>
+                        @elseif (! $isRemoved)
+                            <footer class="product-review-card-actions">
+                                <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View product</a>
+                                @if ($isPending)
+                                    <form method="POST" action="{{ route('admin.products.import-batches.products.approve', [$batch, $product]) }}" onsubmit="return confirm('Approve this product? It will move to Draft and its opening stock will be recorded.');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-admin-primary">Approve and move to Draft</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this Pending Review product? This will not affect any approved products.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger">Remove product</button>
+                                    </form>
+                                @else
+                                    <span class="product-review-approved-note">Approved. This product is now a Draft and is waiting for catalogue review before publication.</span>
+                                @endif
+                            </footer>
+                        @else
+                            <footer class="product-review-approved-note">Removed from review. No opening stock was recorded for this product.</footer>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@endsection

@@ -28,7 +28,10 @@ class BulkUpdateProductStatusRequest extends FormRequest
         return [
             'product_ids' => ['required', 'array', 'min:1', 'max:100'],
             'product_ids.*' => ['required', 'integer', 'distinct', Rule::exists(Product::class, 'id')],
-            'status' => ['required', Rule::enum(ProductStatus::class)],
+            'status' => ['required', Rule::in(array_map(
+                fn (ProductStatus $status): string => $status->value,
+                ProductStatus::editableCases(),
+            ))],
         ];
     }
 }

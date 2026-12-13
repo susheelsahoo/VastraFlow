@@ -45,7 +45,9 @@
             </a>
         </div>
         <div class="col-6 col-xl-3">
-            <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-info" aria-hidden="true">VR</div><div><span class="dashboard-stat-label">Variants</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['variants']) }}</strong><span class="dashboard-stat-detail">Size and colour combinations</span></div></article>
+            <a href="{{ route('admin.catalogue.index', ['status' => App\Enums\ProductStatus::PendingReview->value]) }}" class="catalogue-stat-link" aria-label="Show {{ number_format($catalogueSummary['pending_review']) }} products pending review" @if (request('status') === App\Enums\ProductStatus::PendingReview->value) aria-current="page" @endif>
+                <article class="dashboard-stat-card catalogue-stat-card h-100"><div class="dashboard-stat-icon dashboard-stat-icon-info" aria-hidden="true">RV</div><div><span class="dashboard-stat-label">Pending Review</span><strong class="dashboard-stat-value">{{ number_format($catalogueSummary['pending_review']) }}</strong><span class="dashboard-stat-detail">Approve to move to Draft</span></div></article>
+            </a>
         </div>
     </section>
 
@@ -55,7 +57,7 @@
                 <div>
                     <span class="dashboard-section-kicker">Product finder</span>
                     <h2 id="catalogue-filter-heading" class="h5 fw-bold mb-1">Search and filter</h2>
-                    <p class="small text-admin-muted mb-0">Find products by name, SKU, barcode, category, type, or publication status.</p>
+                    <p class="small text-admin-muted mb-0">Find products by name, SKU, barcode, category, type, or product status.</p>
                 </div>
                 @if (request()->hasAny(['search', 'category_id', 'classification', 'status']))
                     <a href="{{ route('admin.catalogue.index') }}" class="inventory-clear-link">Clear all filters</a>
@@ -88,10 +90,10 @@
                     </select>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-2">
-                    <label for="status" class="form-label fw-semibold">Visibility</label>
+                    <label for="status" class="form-label fw-semibold">Product status</label>
                     <select id="status" name="status" class="form-select">
                         <option value="">All statuses</option>
-                        @foreach ($statuses as $status)
+                        @foreach ($bulkStatuses as $status)
                             <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
                         @endforeach
                     </select>
@@ -161,7 +163,7 @@
                             $onHandQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum('quantity_on_hand'));
                         @endphp
                         <tr>
-                            <td class="catalogue-selection-column"><input type="checkbox" class="form-check-input" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, $selectedProductIds, true)) data-product-select form="catalogue-bulk-status-form" aria-label="Select {{ $product->name }}"></td>
+                            <td class="catalogue-selection-column"><input type="checkbox" class="form-check-input" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, $selectedProductIds, true)) @disabled($product->status === App\Enums\ProductStatus::PendingReview) data-product-select form="catalogue-bulk-status-form" aria-label="Select {{ $product->name }}"></td>
                             <td>
                                 <div class="catalogue-product-cell">
                                     @if ($primaryImage)
@@ -170,9 +172,13 @@
                                         <span class="catalogue-product-image catalogue-product-image-placeholder" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
                                     @endif
                                     <div class="catalogue-product-copy">
-                                        <a href="{{ route('admin.products.preview', $product) }}" class="catalogue-product-name-link" target="_blank" rel="noopener" aria-label="Preview {{ $product->name }} in storefront">
-                                            {{ $product->name }}
-                                        </a>
+                                        @if ($product->status === App\Enums\ProductStatus::PendingReview)
+                                            <span class="catalogue-product-name-link">{{ $product->name }}</span>
+                                        @else
+                                            <a href="{{ route('admin.products.preview', $product) }}" class="catalogue-product-name-link" target="_blank" rel="noopener" aria-label="Preview {{ $product->name }} in storefront">
+                                                {{ $product->name }}
+                                            </a>
+                                        @endif
                                         <span>{{ $product->slug }}</span>
                                     </div>
                                 </div>
@@ -209,20 +215,23 @@
                                 <span class="catalogue-price-tax">Selling price · GST inclusive</span>
                             </td>
                             <td>
-                                <span @class(['catalogue-status', 'is-published' => $product->status === App\Enums\ProductStatus::Published, 'is-draft' => $product->status === App\Enums\ProductStatus::Draft])>
+                                <span @class(['catalogue-status', 'is-published' => $product->status === App\Enums\ProductStatus::Published, 'is-draft' => $product->status === App\Enums\ProductStatus::Draft, 'is-pending-review' => $product->status === App\Enums\ProductStatus::PendingReview])>
                                     <i></i>{{ $product->status->label() }}
                                 </span>
                             </td>
                             <td>
                                 <div class="catalogue-row-actions">
+                                    @if ($product->status === App\Enums\ProductStatus::PendingReview)
+                                        <a href="{{ route('admin.products.import-batches.show', $product->product_import_batch_id) }}#product-{{ $product->id }}" class="catalogue-action-button" aria-label="Review {{ $product->name }} import">Review</a>
+                                    @endif
                                     @can('update', $product)
                                         <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
                                     @endcan
                                     @can('delete', $product)
-                                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Delete this Draft product? Products with stock on hand or reserved cannot be deleted. Stock history will be retained.');">
+                                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this Pending Review product? Draft and Published products cannot be deleted.');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="catalogue-action-button catalogue-delete-button" aria-label="Delete {{ $product->name }}">Delete</button>
+                                            <button type="submit" class="catalogue-action-button catalogue-delete-button" aria-label="Remove {{ $product->name }}">Remove</button>
                                         </form>
                                     @endcan
                                 </div>

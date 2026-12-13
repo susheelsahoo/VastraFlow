@@ -1,6 +1,3 @@
-<div>
-    <!-- The only way to do great work is to love what you do. - Steve Jobs -->
-</div>
 @extends('layouts.admin')
 
 @section('title', 'Upload Products')
@@ -21,7 +18,7 @@
                     <div class="flex-grow-1">
                         <span class="dashboard-section-kicker">Catalogue upload</span>
                         <h2 id="product-import-heading" class="h5 fw-bold mb-1">Import products from Excel</h2>
-                        <p class="small text-admin-muted mb-0">Use one row per size and colour variant. New products stay Draft so you can review them before publishing.</p>
+                        <p class="small text-admin-muted mb-0">Upload creates Pending Review products with no stock. Approve products individually when their details are correct.</p>
                     </div>
                     <a href="{{ route('admin.catalogue.index', ['status' => App\Enums\ProductStatus::Draft->value]) }}" class="btn btn-sm btn-outline-secondary">View draft products</a>
                 </div>
@@ -55,10 +52,10 @@
                             class="form-control @error('file') is-invalid @enderror"
                             required
                         >
-                        <div class="form-text">Maximum 10 MB and 500 variant rows. The whole file is checked before any products or stock are saved.</div>
+                        <div class="form-text">Maximum 10 MB and 500 variant rows. The workbook is validated before products are created.</div>
                         @error('file')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <button type="submit" class="btn btn-admin-primary">Upload and import</button>
+                    <button type="submit" class="btn btn-admin-primary">Upload and review</button>
                 </form>
             </div>
         </section>
@@ -72,10 +69,41 @@
                     <li><strong>Repeat product details</strong><span>Give each product a Product Code and repeat the same product information on each variant row.</span></li>
                     <li><strong>Check the catalogue values</strong><span>Category and collection names must match existing Admin records. Every variant needs a unique SKU and barcode.</span></li>
                     <li><strong>Enter store quantities</strong><span>Use whole-number opening quantities for Store 1 and Store 2. Use 0 when there is no stock.</span></li>
-                    <li><strong>Review before publishing</strong><span>Imported products are Draft. Add images and review product details before publishing them.</span></li>
+                    <li><strong>Approve products individually</strong><span>Approved products move to Draft and receive their listed Store 1 and Store 2 opening stock.</span></li>
                 </ol>
-                <p class="product-import-atomic-note mb-0">The complete workbook is validated first. If any row has an issue, no products or stock are saved.</p>
+                <p class="product-import-atomic-note mb-0">Pending Review products can be removed after an upload mistake. Stock stays at zero until each product is approved; Draft and Published products cannot be deleted.</p>
             </div>
         </aside>
     </div>
+
+    @if ($pendingBatches->isNotEmpty())
+        <section class="admin-card card mt-4" aria-labelledby="pending-product-imports-heading">
+            <div class="card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div>
+                    <span class="dashboard-section-kicker">Staged uploads</span>
+                    <h2 id="pending-product-imports-heading" class="h5 fw-bold mb-0">Waiting for review</h2>
+                </div>
+                    <span class="badge text-bg-light">{{ number_format($pendingBatches->count()) }} active batches</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th scope="col">Workbook</th><th scope="col">Products</th><th scope="col">Status</th><th scope="col">Uploaded by</th><th scope="col">Uploaded</th><th scope="col" class="text-end">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pendingBatches as $batch)
+                            <tr>
+                                <td class="fw-semibold">{{ $batch->original_filename }}</td>
+                                <td>{{ number_format($batch->product_count) }}</td>
+                                <td><span class="product-review-batch-status is-awaiting">{{ $batch->status->label() }}</span></td>
+                                <td>{{ $batch->creator?->name ?? 'Staff account' }}</td>
+                                <td>{{ $batch->created_at->format('d M Y, h:i A') }}</td>
+                                <td class="text-end"><a href="{{ route('admin.products.import-batches.show', $batch) }}" class="btn btn-sm btn-outline-primary">Review batch</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
 @endsection

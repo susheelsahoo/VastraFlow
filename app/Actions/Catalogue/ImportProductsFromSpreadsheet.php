@@ -7,6 +7,7 @@ use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
+use App\Models\ProductImportBatch;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
@@ -37,6 +38,135 @@ class ImportProductsFromSpreadsheet
      */
     public function handle(UploadedFile $file, User $actor, Request $request): array
     {
+        $products = $this->validatedProducts($file);
+
+        $variantCount = array_sum(array_map(fn (array $product): int => count($product['attributes']['variants']), $products));
+
+        DB::transaction(function () use ($products, $actor, $request): void {
+            foreach ($products as $product) {
+                $this->saveProduct->handle($product['attributes'], $actor, $request);
+            }
+        });
+
+        return [
+            'products' => count($products),
+            'variants' => $variantCount,
+        ];
+    }
+
+    /**
+     * Validate the complete workbook and return a safe review summary without writing catalogue or inventory records.
+     *
+     * @return array{products: int, variants: int, store_one_quantity: int, store_two_quantity: int, items: list<array{product_code: string, name: string, description: ?string, category: string, collections: list<string>, classification: string, original_price: string, price: string, variants: list<array{size: string, colour: string, sku: string, barcode: string, store_one_quantity: int, store_two_quantity: int}>}>}
+     *
+     * @throws ValidationException
+     */
+    public function preview(UploadedFile $file): array
+    {
+        $products = $this->validatedProducts($file);
+        $storeIds = Store::query()
+            ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
+            ->pluck('id', 'code');
+        $categoryIds = array_map(
+            fn (array $product): int => (int) $product['attributes']['category_id'],
+            $products,
+        );
+        $categoryNames = Category::query()
+            ->whereKey($categoryIds)
+            ->pluck('name', 'id');
+        $collectionIds = array_unique(array_merge(
+            ...array_map(fn (array $product): array => $product['attributes']['collection_ids'], $products),
+        ));
+        $collectionNames = ProductCollection::query()
+            ->whereKey($collectionIds)
+            ->pluck('name', 'id');
+        $items = [];
+        $storeOneQuantity = 0;
+        $storeTwoQuantity = 0;
+
+        foreach ($products as $product) {
+            $attributes = $product['attributes'];
+            $variants = [];
+
+            foreach ($attributes['variants'] as $variant) {
+                $storeOneVariantQuantity = (int) $variant['quantities'][$storeIds[Store::STORE_ONE_CODE]];
+                $storeTwoVariantQuantity = (int) $variant['quantities'][$storeIds[Store::STORE_TWO_CODE]];
+                $storeOneQuantity += $storeOneVariantQuantity;
+                $storeTwoQuantity += $storeTwoVariantQuantity;
+                $variants[] = [
+                    'size' => $variant['size'],
+                    'colour' => $variant['colour'],
+                    'sku' => $variant['sku'],
+                    'barcode' => $variant['barcode'],
+                    'store_one_quantity' => $storeOneVariantQuantity,
+                    'store_two_quantity' => $storeTwoVariantQuantity,
+                ];
+            }
+
+            $items[] = [
+                'product_code' => $product['product_code'],
+                'name' => $attributes['name'],
+                'description' => $attributes['description'],
+                'category' => (string) $categoryNames[$attributes['category_id']],
+                'collections' => array_values(array_map(
+                    fn (int $id): string => (string) $collectionNames[$id],
+                    $attributes['collection_ids'],
+                )),
+                'classification' => $attributes['classification'],
+                'original_price' => $attributes['original_price'],
+                'price' => $attributes['price'],
+                'variants' => $variants,
+            ];
+        }
+
+        return [
+            'products' => count($items),
+            'variants' => array_sum(array_map(fn (array $item): int => count($item['variants']), $items)),
+            'store_one_quantity' => $storeOneQuantity,
+            'store_two_quantity' => $storeTwoQuantity,
+            'items' => $items,
+        ];
+    }
+
+    /** @return array<string, int> Product Code to newly created product ID */
+    public function stagePendingProducts(
+        UploadedFile $file,
+        ProductImportBatch $batch,
+        User $actor,
+        Request $request,
+    ): array {
+        $products = $this->validatedProducts($file);
+        $productIds = [];
+        $storeIds = Store::query()
+            ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
+            ->pluck('id', 'code');
+
+        foreach ($products as $importedProduct) {
+            $attributes = $importedProduct['attributes'];
+            $attributes['status'] = ProductStatus::PendingReview->value;
+            foreach ($attributes['variants'] as &$variant) {
+                $variant['quantities'] = [
+                    (int) $storeIds[Store::STORE_ONE_CODE] => 0,
+                    (int) $storeIds[Store::STORE_TWO_CODE] => 0,
+                ];
+            }
+            unset($variant);
+
+            $product = $this->saveProduct->handle($attributes, $actor, $request);
+            $product->update(['product_import_batch_id' => $batch->id]);
+            $productIds[$importedProduct['product_code']] = (int) $product->id;
+        }
+
+        return $productIds;
+    }
+
+    /**
+     * @return list<array{product_code: string, row: int, attributes: array<string, mixed>}>
+     *
+     * @throws ValidationException
+     */
+    private function validatedProducts(UploadedFile $file): array
+    {
         $errors = [];
         $rows = $this->readRows($file, $errors);
         $products = $this->groupRows($rows, $errors);
@@ -51,18 +181,7 @@ class ImportProductsFromSpreadsheet
             $this->throwImportErrors($errors);
         }
 
-        $variantCount = array_sum(array_map(fn (array $product): int => count($product['attributes']['variants']), $products));
-
-        DB::transaction(function () use ($products, $actor, $request): void {
-            foreach ($products as $product) {
-                $this->saveProduct->handle($product['attributes'], $actor, $request);
-            }
-        });
-
-        return [
-            'products' => count($products),
-            'variants' => $variantCount,
-        ];
+        return $products;
     }
 
     /**

@@ -38,7 +38,8 @@ class ProductPolicy
      */
     public function update(User $user, Product $product): bool
     {
-        return $user->hasPermission(UserPermission::ManageCatalogue);
+        return $user->hasPermission(UserPermission::ManageCatalogue)
+            && $product->status !== ProductStatus::PendingReview;
     }
 
     /**
@@ -55,7 +56,8 @@ class ProductPolicy
     public function delete(User $user, Product $product): bool
     {
         return $user->hasPermission(UserPermission::ManageCatalogue)
-            && $product->status === ProductStatus::Draft;
+            && $product->status === ProductStatus::PendingReview
+            && $product->product_import_batch_id !== null;
     }
 
     /**
