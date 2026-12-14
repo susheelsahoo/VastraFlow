@@ -8,11 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Fixed Admin primary and outline-primary maroon button hover, focus, and active contrast states (`#fff` text on `--admin-primary-dark`) across all administration pages.
+- Fixed the storefront category carousel left/right arrow controls by querying the section container rather than only `[data-category-carousel]`.
+- Updated storefront product preview, card, and hero image containers (`3:4` and `4:4.3` with `top center` positioning) so portrait garment images do not crop.
 - Switched Admin pagination to Bootstrap 5 markup and added responsive, brand-aligned pagination controls.
 - Restored the dark desktop admin sidebar background overridden by Bootstrap's responsive offcanvas styles.
 
 ### Added
 
+- Added `GET /storefront/catalogue.json` (`StorefrontController::catalogueJson`) returning published products, galleries, variants, and category cards.
+- Added dedicated storefront pages for `/collections` (`storefront.collections`) and `/stitched-unstitched` (`storefront.stitched-unstitched`) linked from **View All Collection** and **Explore Stitched & Unstitched**.
+- Added **View** preview action and description summaries in the Admin catalogue table, product thumbnails in the Edit Product banner, and category product management inside Admin Categories (`View products` link and product list on Edit Category).
 - Connected the POS preview to published Admin products and active variant inventory, showing store-scoped stock for cashiers, live SKU/barcode search, variant cards, and current catalogue pricing.
 - Published Admin catalogue products dynamically on the storefront collection, with database-backed product cards, images, categories, variant swatches, MRP/selling prices, and public published-only product detail pages.
 - Interactive, permission-aware Admin dashboard with live catalogue/customer metrics, two-store stock summaries, low-stock and movement filters, recent products and audit activity, quick actions, and clear module-readiness states.
@@ -49,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Updated storefront home hero CTAs (**Shop New Arrivals** and **Explore Shop**) to link to `/shop`, moved **View all styles** centered below the arrivals grid, updated category filter tabs to a single-row layout, removed storefront **Sort by** dropdowns, and updated fallback/hero storefront imagery to use real product photos.
 - New products now always start as Draft; catalogue users can manually review and publish products individually or apply Draft/Published status changes to selected products in bulk, with audited changes.
 - Moved product uploads from the Catalogue listing into a dedicated Upload Products screen with a Catalogue submenu link, template download, and step-by-step workbook guidance.
 - Removed the duplicate template download action from the upload panel and added a direct link to Draft products in the catalogue.

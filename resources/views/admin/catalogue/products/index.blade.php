@@ -174,6 +174,9 @@
                                             {{ $product->name }}
                                         </a>
                                         <span>{{ $product->slug }}</span>
+                                        @if (filled($product->description))
+                                            <span title="{{ $product->description }}">{{ Illuminate\Support\Str::limit($product->description, 65) }}</span>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -215,6 +218,7 @@
                             </td>
                             <td>
                                 <div class="catalogue-row-actions">
+                                    <a href="{{ route('admin.products.preview', $product) }}" class="catalogue-action-button" target="_blank" rel="noopener" aria-label="View {{ $product->name }}">View</a>
                                     @can('update', $product)
                                         <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
                                     @endcan

@@ -18,7 +18,12 @@
 
 @section('content')
     <div class="product-edit-banner mb-4">
-        <div class="product-edit-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
+        @php($primaryImage = $product->images->first())
+        @if ($primaryImage)
+            <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image">
+        @else
+            <div class="product-edit-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
+        @endif
         <div class="product-edit-summary">
             <span class="dashboard-section-kicker">Editing product</span>
             <strong>{{ $product->name }}</strong>

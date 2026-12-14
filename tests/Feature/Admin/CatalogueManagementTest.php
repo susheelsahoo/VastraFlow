@@ -482,6 +482,32 @@ class CatalogueManagementTest extends TestCase
         $response->assertDontSee("<script>alert('xss')</script>", false);
     }
 
+    public function test_category_edit_and_index_expose_products_for_updating(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Bridal Velvet']);
+        $product = Product::factory()->for($category)->create([
+            'name' => 'Sarika Velvet Suit',
+            'description' => 'Hand-embroidered festive velvet ensemble.',
+            'price' => 6490.00,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('admin.categories.index'))
+            ->assertOk()
+            ->assertSee(route('admin.catalogue.index', ['category_id' => $category->id]), false)
+            ->assertSee('View products');
+
+        $this->actingAs($manager)
+            ->get(route('admin.categories.edit', $category))
+            ->assertOk()
+            ->assertSee('Products in Bridal Velvet')
+            ->assertSee('Sarika Velvet Suit')
+            ->assertSee('Hand-embroidered festive velvet ensemble.')
+            ->assertSee(route('admin.products.edit', $product), false)
+            ->assertSee(route('admin.products.preview', $product), false);
+    }
+
     /** @return array{Store, Store} */
     private function createStores(): array
     {

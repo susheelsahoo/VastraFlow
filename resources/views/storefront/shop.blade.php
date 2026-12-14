@@ -28,16 +28,6 @@
                         <button class="filter-tab" data-category="{{ $category->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category->name }}</button>
                     @endforeach
                 </div>
-
-                <div class="sort-wrap">
-                    <label for="catalogSort">Sort by</label>
-                    <select id="catalogSort" class="sort-select">
-                        <option value="featured">Latest</option>
-                        <option value="price-asc">Price: Low to High</option>
-                        <option value="price-desc">Price: High to Low</option>
-                        <option value="rating">Most Reviewed</option>
-                    </select>
-                </div>
             </div>
 
             <div class="products-grid" id="productsGrid" aria-live="polite">

@@ -17,11 +17,11 @@
             Discover bespoke stitched Anarkalis, embroidered Pakistani phirans, plush micro-velvet suits, and artisanal unstitched fabrics crafted for modern heritage wardrobes.
           </p>
           <div class="hero-cta-group">
-            <a href="#collection" class="btn btn-primary">
+            <a href="{{ route('storefront.shop') }}" class="btn btn-primary">
               Shop New Arrivals
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
-            <a href="#lookbook" class="btn btn-secondary">Explore Trousseau Edit</a>
+            <a href="{{ route('storefront.shop') }}" class="btn btn-secondary">Explore Shop</a>
           </div>
 
           <div class="hero-metrics">
@@ -40,16 +40,19 @@
           </div>
         </div>
 
+        @php
+          $heroFeatured = $catalogue[0] ?? null;
+        @endphp
         <div class="hero-visual">
           <div class="hero-image-frame">
-            <img src="assets/images/hero-gurniwaz.svg" alt="Gurniwaz royal maroon velvet embroidered Anarkali displayed beneath a sandstone arch with brass lantern and potli">
+            <img src="{{ asset('ecommerce/assets/images/corduroy-dress-camel.jpeg') }}" alt="Camel Embroidered Corduroy Midi Dress">
           </div>
-          <a href="product.html?id=asmaira-velvet-suit" class="hero-floating-card">
-            <img class="hero-floating-thumb" src="assets/images/gurniwaz-velvet-suit.svg" alt="Asmaira Velvet Embroidered Suit">
+          <a href="{{ $heroFeatured['url'] ?? route('storefront.shop') }}" class="hero-floating-card">
+            <img class="hero-floating-thumb" src="{{ $heroFeatured['image'] ?? asset('ecommerce/assets/images/punjabi-suit-royal-purple.jpeg') }}" alt="{{ $heroFeatured['name'] ?? 'Featured Gurniwaz Ensemble' }}">
             <div>
               <div class="hero-floating-tag">Latest Article</div>
-              <div class="hero-floating-title">Asmaira Velvet Suit</div>
-              <div class="hero-floating-price">₹3,499 • Zari &amp; Organza Dupatta</div>
+              <div class="hero-floating-title">{{ $heroFeatured['name'] ?? 'Gurniwaz Boutique Edit' }}</div>
+              <div class="hero-floating-price">₹{{ number_format((float) ($heroFeatured['price'] ?? 3499), 0) }} • {{ $heroFeatured['categoryName'] ?? ($heroFeatured['category'] ?? 'Boutique Edit') }}</div>
             </div>
           </a>
         </div>
@@ -115,7 +118,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
               </button>
             </div>
-            <a href="#collection" class="btn btn-secondary btn-sm" onclick="setCategoryFilter('All')">View All Collection</a>
+            <a href="{{ route('storefront.collections') }}" class="btn btn-secondary btn-sm">View All Collection</a>
           </div>
         </div>
 
@@ -152,32 +155,26 @@
             <span class="eyebrow">Latest Articles</span>
             <h2 class="section-heading">Festive &amp; Winter Arrivals</h2>
           </div>
-          <div class="latest-products-actions">
-            <p class="section-subtitle">Handcrafted silhouettes in plush velvet, pure crepe, organza, and breathable cotton—tailored for weddings, festivities, and effortless elegance.</p>
-            <a href="{{ route('storefront.shop') }}" class="btn btn-secondary btn-sm">View all styles</a>
-          </div>
+          <p class="section-subtitle">Handcrafted silhouettes in plush velvet, pure crepe, organza, and breathable cotton—tailored for weddings, festivities, and effortless elegance.</p>
         </div>
 
         <div class="catalog-controls">
           <div class="filter-tabs" role="tablist" aria-label="Filter products by category">
             <button class="filter-tab active" data-category="All" onclick="setCategoryFilter('All')">All Collection</button>
-            <button class="filter-tab" data-category="Stitched" onclick="setCategoryFilter('Stitched')">Stitched</button>
-            <button class="filter-tab" data-category="Unstitched Suits" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</button>
-          </div>
-
-          <div class="sort-wrap">
-            <label for="catalogSort">Sort by</label>
-            <select id="catalogSort" class="sort-select">
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Most Reviewed</option>
-            </select>
+            @foreach ($categories as $category)
+              @if ($category['productsCount'] > 0)
+                <button class="filter-tab" data-category="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category['name'] }}</button>
+              @endif
+            @endforeach
           </div>
         </div>
 
         <div class="products-grid" id="productsGrid">
           <!-- Populated dynamically by assets/js/store.js -->
+        </div>
+
+        <div class="latest-products-footer">
+          <a href="{{ route('storefront.shop') }}" class="btn btn-secondary">View all styles</a>
         </div>
       </div>
     </section>
@@ -186,7 +183,7 @@
     <section class="story-section" id="story">
       <div class="container story-grid">
         <div class="story-image-wrap">
-          <img src="assets/images/story-gurniwaz.svg" alt="Zari embroidery hoop and rich silk velvet bolts at the Gurniwaz atelier">
+          <img src="{{ asset('ecommerce/assets/images/embroidered-suit-ivory-maroon.jpeg') }}" alt="Ivory and Maroon Embroidered Suit crafted at Gurniwaz">
         </div>
         <div class="story-content">
           <span class="eyebrow" style="color: var(--accent-gold);">House of Gurniwaz</span>
@@ -204,7 +201,7 @@
               <p>Available from XS to XXL plus bespoke semi-stitched ensembles.</p>
             </div>
           </div>
-          <a href="#collection" class="btn btn-outline-light">Explore Stitched &amp; Unstitched</a>
+          <a href="{{ route('storefront.stitched-unstitched') }}" class="btn btn-outline-light">Explore Stitched &amp; Unstitched</a>
         </div>
       </div>
     </section>
@@ -220,40 +217,30 @@
               Curate your wedding season wardrobe with our signature Asmaira Velvet Suit, Noorani Phiran with Potli, and Hoor Bridal Organza ensemble.
             </p>
 
+            @php
+              $trousseauItems = array_slice($catalogue, 0, 3);
+              $trousseauTotal = array_sum(array_map(fn (array $item): float => (float) ($item['price'] ?? 0), $trousseauItems));
+            @endphp
             <div class="lookbook-items">
-              <a href="product.html?id=asmaira-velvet-suit" class="lookbook-item">
-                <img src="assets/images/gurniwaz-velvet-suit.svg" alt="Asmaira Velvet Suit">
-                <div class="lookbook-item-info">
-                  <h4>Asmaira Velvet Embroidered Suit</h4>
-                  <span>Royal Maroon • Stitched M</span>
-                </div>
-                <span class="lookbook-item-price">₹3,499</span>
-              </a>
-              <a href="product.html?id=noorani-phiran-potli" class="lookbook-item">
-                <img src="assets/images/gurniwaz-phiran-potli.svg" alt="Noorani Pakistani Phiran">
-                <div class="lookbook-item-info">
-                  <h4>Noorani Pakistani Phiran &amp; Potli</h4>
-                  <span>Emerald Zari • Includes Potli</span>
-                </div>
-                <span class="lookbook-item-price">₹3,999</span>
-              </a>
-              <a href="product.html?id=hoor-bridal-organza" class="lookbook-item">
-                <img src="assets/images/gurniwaz-organza-suit.svg" alt="Hoor Bridal Organza">
-                <div class="lookbook-item-info">
-                  <h4>Hoor Semi-Stitched Bridal Organza</h4>
-                  <span>Sindoor Rust • Gotta-Patti Work</span>
-                </div>
-                <span class="lookbook-item-price">₹4,899</span>
-              </a>
+              @foreach ($trousseauItems as $item)
+                <a href="{{ $item['url'] }}" class="lookbook-item">
+                  <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy">
+                  <div class="lookbook-item-info">
+                    <h4>{{ $item['name'] }}</h4>
+                    <span>{{ $item['swatches'][0]['name'] ?? ($item['categoryName'] ?? 'Boutique Edit') }} • {{ $item['sizes'][0] ?? 'Standard' }}</span>
+                  </div>
+                  <span class="lookbook-item-price">₹{{ number_format((float) $item['price'], 0) }}</span>
+                </a>
+              @endforeach
             </div>
 
             <button class="btn btn-accent" onclick="addTrousseauBundle()">
-              Add Trousseau Set to Bag — ₹12,397
+              Add Trousseau Set to Bag — ₹{{ number_format($trousseauTotal, 0) }}
             </button>
           </div>
 
           <div class="lookbook-visual">
-            <img src="assets/images/lookbook-gurniwaz.svg" alt="Gurniwaz Festive Trousseau Set with velvet kurta, dupatta, potli, and bangles">
+            <img src="{{ $catalogue[3]['image'] ?? asset('ecommerce/assets/images/winter-flared-dress-mocha.jpeg') }}" alt="{{ $catalogue[3]['name'] ?? 'Gurniwaz Festive Trousseau Edit' }}">
           </div>
         </div>
       </div>
@@ -318,36 +305,7 @@
 @endsection
 
 @push('overlays')
-<div class="modal-overlay" id="quickViewModal" onclick="if(event.target === this) closeQuickView()">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qvTitle">
-      <button class="modal-close" onclick="closeQuickView()" aria-label="Close quick view">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-      <div class="modal-media">
-        <img id="qvImage" src="" alt="">
-      </div>
-      <div class="modal-body">
-        <span class="eyebrow" id="qvCategory"></span>
-        <h2 id="qvTitle"></h2>
-        <div class="product-price" id="qvPrice" style="font-size: 1.2rem;"></div>
-        <p id="qvDesc" style="color: var(--ink-secondary); font-size: 0.92rem; line-height: 1.65;"></p>
-
-        <div class="variant-group">
-          <label>Shade / Color</label>
-          <div class="variant-pills" id="qvSwatches"></div>
-        </div>
-        <div class="variant-group">
-          <label>Size / Stitching</label>
-          <div class="variant-pills" id="qvSizes"></div>
-        </div>
-
-        <div style="display:flex; gap: 10px; margin-top: 8px;">
-          <button class="btn btn-primary" style="flex:1;" id="qvAddBtn">Add to Bag</button>
-          <a href="#" id="qvFullLink" class="btn btn-secondary">Full Details</a>
-        </div>
-      </div>
-    </div>
-  </div>
+    @include('storefront.partials.quick-view-modal')
 @endpush
 
 @push('catalogue-data')

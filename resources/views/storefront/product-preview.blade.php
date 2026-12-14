@@ -8,7 +8,7 @@
     $primaryImage = $product->images->first();
     $primaryImageUrl = $primaryImage
         ? Storage::disk('public')->url($primaryImage->path)
-        : asset('storefront/assets/images/gurniwaz-velvet-suit.svg');
+        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg');
     $variantOptions = $product->variants->map(fn ($variant) => [
         'id' => $variant->id,
         'sku' => $variant->sku,
@@ -185,7 +185,7 @@
                     <article class="product-card">
                         <div class="product-media">
                             <a href="{{ route('storefront.products.show', ['product' => $relatedProduct->slug]) }}">
-                                <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('storefront/assets/images/gurniwaz-velvet-suit.svg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
+                                <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
                             </a>
                         </div>
                         <div class="product-meta"><span>{{ $relatedProduct->category->name }}</span></div>

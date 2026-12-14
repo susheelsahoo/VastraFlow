@@ -2,7 +2,7 @@
 
 :root {
     --admin-primary: #7c2d4d;
-    --admin-primary-dark: #5f203a;
+    --admin-primary-dark: #63213c;
     --admin-surface: #ffffff;
     --admin-background: #f6f3f5;
     --admin-border: #e8dde2;
@@ -55,14 +55,57 @@ body {
     width: 2.75rem;
 }
 
-.btn-admin-primary {
+.btn-admin-primary,
+.btn-primary {
     --bs-btn-bg: var(--admin-primary);
     --bs-btn-border-color: var(--admin-primary);
     --bs-btn-hover-bg: var(--admin-primary-dark);
     --bs-btn-hover-border-color: var(--admin-primary-dark);
+    --bs-btn-hover-color: #fff;
     --bs-btn-active-bg: var(--admin-primary-dark);
     --bs-btn-active-border-color: var(--admin-primary-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-disabled-bg: var(--admin-primary);
+    --bs-btn-disabled-border-color: var(--admin-primary);
+    --bs-btn-disabled-color: #fff;
     --bs-btn-color: #fff;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn.btn-admin-primary:hover,
+.btn.btn-admin-primary:focus,
+.btn.btn-admin-primary:focus-visible,
+.btn.btn-admin-primary:active,
+.btn.btn-primary:hover,
+.btn.btn-primary:focus,
+.btn.btn-primary:focus-visible,
+.btn.btn-primary:active {
+    background-color: var(--admin-primary-dark);
+    border-color: var(--admin-primary-dark);
+    box-shadow: 0 0.35rem 0.9rem rgb(124 45 77 / 24%);
+    color: #fff;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--admin-primary);
+    --bs-btn-border-color: rgb(124 45 77 / 40%);
+    --bs-btn-hover-bg: var(--admin-primary);
+    --bs-btn-hover-border-color: var(--admin-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--admin-primary-dark);
+    --bs-btn-active-border-color: var(--admin-primary-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-disabled-color: var(--admin-primary);
+    --bs-btn-disabled-border-color: rgb(124 45 77 / 30%);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn.btn-outline-primary:hover,
+.btn.btn-outline-primary:focus-visible,
+.btn.btn-outline-primary:active {
+    background-color: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #fff;
 }
 
 .form-control:focus,
@@ -984,7 +1027,9 @@ body {
     white-space: nowrap;
 }
 
-.inventory-manage-button:hover {
+.inventory-manage-button:hover,
+.inventory-manage-button:focus-visible,
+.inventory-manage-button:active {
     background: var(--admin-primary);
     border-color: var(--admin-primary);
     color: #fff;
@@ -1831,7 +1876,9 @@ body {
     white-space: nowrap;
 }
 
-.catalogue-action-button:hover {
+.catalogue-action-button:hover,
+.catalogue-action-button:focus-visible,
+.catalogue-action-button:active {
     background: var(--admin-primary);
     border-color: var(--admin-primary);
     color: #fff;
@@ -1843,9 +1890,12 @@ body {
     cursor: pointer;
 }
 
-.catalogue-delete-button:hover {
+.catalogue-delete-button:hover,
+.catalogue-delete-button:focus-visible,
+.catalogue-delete-button:active {
     background: #9b2c2c;
     border-color: #9b2c2c;
+    color: #fff;
 }
 
 .product-edit-banner {

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductCollection;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 
 class StorefrontController extends Controller
@@ -17,32 +20,9 @@ class StorefrontController extends Controller
     {
         $products = $this->publishedProducts();
 
-        $categories = Category::query()
-            ->where('is_active', true)
-            ->withCount(['products as published_products_count' => fn (Builder $query): Builder => $query
-                ->where('status', ProductStatus::Published)])
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(function (Category $category) use ($products): array {
-                $firstProductImage = $products->firstWhere('category_id', $category->getKey())?->images->first()?->path;
-                $imagePath = $category->image_path ?? $firstProductImage;
-
-                return [
-                    'name' => $category->name,
-                    'description' => $category->description,
-                    'productsCount' => $category->published_products_count,
-                    'image' => $imagePath
-                        ? Storage::disk('public')->url($imagePath)
-                        : asset('storefront/assets/images/gurniwaz-velvet-suit.svg'),
-                ];
-            });
-
-        $catalogue = $this->catalogue($products->take(8));
-
         return view('storefront.index', [
-            'catalogue' => $catalogue,
-            'categories' => $categories,
+            'catalogue' => $this->catalogue($products->take(8)),
+            'categories' => $this->categoryCards($products),
         ]);
     }
 
@@ -62,6 +42,75 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function stitchedUnstitched(): View
+    {
+        $products = $this->publishedProducts();
+
+        return view('storefront.stitched-unstitched', [
+            'catalogue' => $this->catalogue($products),
+            'stitchedCount' => $products->where('classification', ProductClassification::Stitched)->count(),
+            'unstitchedCount' => $products->where('classification', ProductClassification::Unstitched)->count(),
+        ]);
+    }
+
+    public function collections(): View
+    {
+        $products = $this->publishedProducts();
+        $collections = ProductCollection::query()
+            ->where('is_active', true)
+            ->withCount(['products as published_products_count' => fn (Builder $query): Builder => $query
+                ->where('status', ProductStatus::Published)])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('storefront.collections', [
+            'catalogue' => $this->catalogue($products),
+            'categories' => $this->categoryCards($products),
+            'collections' => $collections,
+        ]);
+    }
+
+    public function catalogueJson(): JsonResponse
+    {
+        $products = $this->publishedProducts();
+
+        return response()->json([
+            'products' => $this->catalogue($products),
+            'categories' => $this->categoryCards($products),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, Product>  $products
+     * @return list<array{name: string, description: string|null, productsCount: int, image: string}>
+     */
+    private function categoryCards(Collection $products): array
+    {
+        return Category::query()
+            ->where('is_active', true)
+            ->withCount(['products as published_products_count' => fn (Builder $query): Builder => $query
+                ->where('status', ProductStatus::Published)])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Category $category) use ($products): array {
+                $firstProductImage = $products->firstWhere('category_id', $category->getKey())?->images->first()?->path;
+                $imagePath = $category->image_path ?? $firstProductImage;
+
+                return [
+                    'name' => $category->name,
+                    'description' => $category->description,
+                    'productsCount' => $category->published_products_count,
+                    'image' => $imagePath
+                        ? Storage::disk('public')->url($imagePath)
+                        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg'),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     /** @return Collection<int, Product> */
     private function publishedProducts(): Collection
     {
@@ -69,6 +118,7 @@ class StorefrontController extends Controller
             ->where('status', ProductStatus::Published)
             ->with([
                 'category:id,name',
+                'collections:id,name',
                 'images:id,product_id,path,alt_text',
                 'variants:id,product_id,size,colour',
             ])
@@ -82,33 +132,42 @@ class StorefrontController extends Controller
      */
     private function catalogue(Collection $products): array
     {
-        return $products->map(fn (Product $product): array => [
-            'id' => (string) $product->getKey(),
-            'name' => $product->name,
-            'category' => $product->classification->label(),
-            'categoryName' => $product->category->name,
-            'price' => (float) $product->price,
-            'compareAt' => (float) $product->original_price > (float) $product->price
-                ? (float) $product->original_price
-                : null,
-            'badge' => null,
-            'badgeType' => null,
-            'rating' => null,
-            'reviews' => null,
-            'image' => $product->images->first()
-                ? Storage::disk('public')->url($product->images->first()->path)
-                : asset('storefront/assets/images/gurniwaz-velvet-suit.svg'),
-            'swatches' => $product->variants->pluck('colour')->unique()->take(5)->map(fn (string $colour): array => [
-                'name' => $colour,
-                'hex' => $this->colourHex($colour),
-            ])->values()->all(),
-            'sizes' => $product->variants->pluck('size')->unique()->values()->all(),
-            'description' => $product->description ?? '',
-            'materials' => '',
-            'dimensions' => '',
-            'shipping' => '',
-            'url' => route('storefront.products.show', ['product' => $product->slug]),
-        ])->values()->all();
+        return $products->map(function (Product $product): array {
+            $gallery = $product->images
+                ->map(fn ($image): string => Storage::disk('public')->url($image->path))
+                ->values()
+                ->all();
+            $primaryImage = $gallery[0] ?? asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg');
+
+            return [
+                'id' => (string) $product->getKey(),
+                'slug' => $product->slug,
+                'name' => $product->name,
+                'category' => $product->classification->label(),
+                'categoryName' => $product->category->name,
+                'collections' => $product->collections->pluck('name')->values()->all(),
+                'price' => (float) $product->price,
+                'compareAt' => (float) $product->original_price > (float) $product->price
+                    ? (float) $product->original_price
+                    : null,
+                'badge' => null,
+                'badgeType' => null,
+                'rating' => null,
+                'reviews' => null,
+                'image' => $primaryImage,
+                'gallery' => $gallery !== [] ? $gallery : [$primaryImage],
+                'swatches' => $product->variants->pluck('colour')->unique()->take(5)->map(fn (string $colour): array => [
+                    'name' => $colour,
+                    'hex' => $this->colourHex($colour),
+                ])->values()->all(),
+                'sizes' => $product->variants->pluck('size')->unique()->values()->all(),
+                'description' => $product->description ?? '',
+                'materials' => '',
+                'dimensions' => '',
+                'shipping' => '',
+                'url' => route('storefront.products.show', ['product' => $product->slug]),
+            ];
+        })->values()->all();
     }
 
     private function colourHex(string $colour): string
@@ -122,9 +181,13 @@ class StorefrontController extends Controller
             'maroon' => '#762c3e',
             'navy' => '#263957',
             'sage' => '#8b9b7d',
+            'olive' => '#636b50',
             'rust' => '#a54e35',
+            'camel' => '#b3916c',
+            'beige' => '#c8b79b',
             'cream' => '#e8ddc5',
             'gold' => '#c3a04d',
+            'mustard' => '#d6a328',
             'yellow' => '#e0bf46',
             'brown' => '#79533d',
             'black' => '#262326',

@@ -2,7 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProductClassification;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductCollection;
+use App\Models\ProductImage;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StorefrontPreviewTest extends TestCase
@@ -41,5 +47,97 @@ class StorefrontPreviewTest extends TestCase
         $response->assertSee('Boutique Checkout Preview');
         $response->assertSee('no order is saved and no real payment is processed');
         $response->assertSee('Client Care');
+    }
+
+    public function test_storefront_catalogue_json_returns_only_published_products_with_image_name_and_price(): void
+    {
+        $category = Category::factory()->create(['name' => 'Festive Suits', 'is_active' => true]);
+
+        $publishedProduct = Product::factory()
+            ->published()
+            ->for($category)
+            ->create([
+                'name' => 'Zariya Organza Suit',
+                'slug' => 'zariya-organza-suit',
+                'price' => 3899.00,
+                'original_price' => 4599.00,
+            ]);
+
+        ProductImage::factory()
+            ->for($publishedProduct)
+            ->create([
+                'path' => 'products/zariya.jpg',
+                'sort_order' => 0,
+            ]);
+
+        Product::factory()
+            ->for($category)
+            ->create([
+                'name' => 'Hidden Draft Suit',
+            ]);
+
+        $response = $this->getJson(route('storefront.catalogue'));
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'categories');
+        $response->assertJsonPath('categories.0.name', 'Festive Suits');
+        $response->assertJsonPath('categories.0.productsCount', 1);
+        $response->assertJsonPath('categories.0.image', Storage::disk('public')->url('products/zariya.jpg'));
+        $response->assertJsonCount(1, 'products');
+        $response->assertJsonPath('products.0.name', 'Zariya Organza Suit');
+        $response->assertJsonPath('products.0.price', 3899);
+        $response->assertJsonPath('products.0.compareAt', 4599);
+        $response->assertJsonPath('products.0.image', Storage::disk('public')->url('products/zariya.jpg'));
+        $response->assertJsonPath('products.0.gallery.0', Storage::disk('public')->url('products/zariya.jpg'));
+        $response->assertJsonMissing(['name' => 'Hidden Draft Suit']);
+    }
+
+    public function test_client_can_navigate_to_stitched_and_unstitched_page(): void
+    {
+        $category = Category::factory()->create(['is_active' => true]);
+
+        Product::factory()->published()->for($category)->create([
+            'name' => 'Ready Stitched Dress',
+            'classification' => ProductClassification::Stitched,
+        ]);
+        Product::factory()->published()->for($category)->create([
+            'name' => 'Unstitched Punjabi Suit',
+            'classification' => ProductClassification::Unstitched,
+        ]);
+
+        $this->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee(route('storefront.stitched-unstitched'), false);
+
+        $this->get(route('storefront.stitched-unstitched'))
+            ->assertOk()
+            ->assertViewIs('storefront.stitched-unstitched')
+            ->assertSee('Stitched &amp; Unstitched Dresses', false)
+            ->assertSee('Stitched (1)')
+            ->assertSee('Unstitched (1)')
+            ->assertSee('Ready Stitched Dress')
+            ->assertSee('Unstitched Punjabi Suit');
+    }
+
+    public function test_client_can_view_all_collections_page(): void
+    {
+        $category = Category::factory()->create(['name' => 'Winter Suits', 'is_active' => true]);
+        $collection = ProductCollection::factory()->create(['name' => 'Winter Edit', 'is_active' => true]);
+        $product = Product::factory()->published()->for($category)->create([
+            'name' => 'Paisley Winter Suit',
+        ]);
+        $product->collections()->attach($collection);
+
+        $this->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee(route('storefront.collections'), false);
+
+        $this->get(route('storefront.collections'))
+            ->assertOk()
+            ->assertViewIs('storefront.collections')
+            ->assertSee('All Collections')
+            ->assertSee('Winter Suits')
+            ->assertSee('Winter Edit')
+            ->assertSee('Paisley Winter Suit');
     }
 }
