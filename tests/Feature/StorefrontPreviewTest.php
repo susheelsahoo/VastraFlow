@@ -140,4 +140,22 @@ class StorefrontPreviewTest extends TestCase
             ->assertSee('Winter Edit')
             ->assertSee('Paisley Winter Suit');
     }
+
+    public function test_client_can_navigate_to_home_and_contact_page(): void
+    {
+        $this->get(route('storefront.home'))
+            ->assertOk()
+            ->assertSee('Home')
+            ->assertSee('Festive Ensembles')
+            ->assertSee(route('storefront.shop', ['category' => 'Festive Ensembles']), false)
+            ->assertSee('Contact Us')
+            ->assertSee(route('storefront.contact'), false)
+            ->assertDontSee('Pakistani Edit');
+
+        $this->get(route('storefront.contact'))
+            ->assertOk()
+            ->assertViewIs('storefront.contact')
+            ->assertSee('Contact Us')
+            ->assertSee('Client Inquiry');
+    }
 }

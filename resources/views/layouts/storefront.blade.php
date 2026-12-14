@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('storefront/assets/css/styles.css') }}?v=12">
+    <link rel="stylesheet" href="{{ asset('storefront/assets/css/styles.css') }}?v=15">
     @stack('styles')
 </head>
 <body>
@@ -32,7 +32,7 @@
     @stack('overlays')
 
     @stack('catalogue-data')
-    <script src="{{ asset('storefront/assets/js/store.js') }}?v=10"></script>
+    <script src="{{ asset('storefront/assets/js/store.js') }}?v=11"></script>
     @stack('scripts')
 </body>
 </html>

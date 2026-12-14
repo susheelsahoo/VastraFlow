@@ -13,12 +13,12 @@
         </a>
 
         <nav class="nav-links" id="mainNavLinks" aria-label="Main navigation">
-            <a href="{{ route('storefront.shop') }}">All Collection</a>
-            <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Stitched')">Stitched</a>
-            <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</a>
-            <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Pakistani Collection')">Pakistani Edit</a>
-            <a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Co-ord Sets')">Co-ord Sets</a>
-            <a href="{{ route('storefront.home') }}#lookbook">Trousseau</a>
+            <a href="{{ route('storefront.home') }}" @class(['active' => request()->routeIs('storefront.home')])>Home</a>
+            <a href="{{ route('storefront.shop') }}" @class(['active' => request()->routeIs('storefront.shop') && ! request()->filled('category')])>All Collection</a>
+            <a href="{{ route('storefront.shop', ['category' => 'Stitched']) }}" @class(['active' => request()->routeIs('storefront.shop') && request()->query('category') === 'Stitched'])>Stitched</a>
+            <a href="{{ route('storefront.shop', ['category' => 'Unstitched Suits']) }}" @class(['active' => request()->routeIs('storefront.shop') && request()->query('category') === 'Unstitched Suits'])>Unstitched Suits</a>
+            <a href="{{ route('storefront.shop', ['category' => 'Festive Ensembles']) }}" @class(['active' => request()->routeIs('storefront.shop') && request()->query('category') === 'Festive Ensembles'])>Festive Ensembles</a>
+            <a href="{{ route('storefront.contact') }}" @class(['active' => request()->routeIs('storefront.contact')])>Contact Us</a>
         </nav>
 
         <div class="header-actions">

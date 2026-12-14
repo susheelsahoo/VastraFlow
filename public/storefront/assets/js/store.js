@@ -416,6 +416,7 @@ function getFilteredProducts() {
     const matchCat = StoreState.activeCategory === 'All'
       || p.category === StoreState.activeCategory
       || p.categoryName === StoreState.activeCategory
+      || (StoreState.activeCategory === 'Unstitched Suits' && p.category === 'Unstitched')
       || (Array.isArray(p.collections) && p.collections.includes(StoreState.activeCategory));
     const q = StoreState.searchQuery.toLowerCase();
     const matchSearch = !q
@@ -678,9 +679,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Render home catalog if present
+  // Render catalog if present (apply ?category= filter from URL when redirected to /shop)
   if (document.getElementById('productsGrid')) {
-    renderCatalog();
+    const urlCategory = new URLSearchParams(window.location.search).get('category');
+    if (urlCategory) {
+      setCategoryFilter(urlCategory);
+    } else {
+      renderCatalog();
+    }
   }
 });
 

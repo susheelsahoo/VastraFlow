@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
+use App\Models\Store;
+use App\Models\WebsiteSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -68,6 +70,21 @@ class StorefrontController extends Controller
             'catalogue' => $this->catalogue($products),
             'categories' => $this->categoryCards($products),
             'collections' => $collections,
+        ]);
+    }
+
+    public function contact(): View
+    {
+        $websiteSetting = WebsiteSetting::query()->first();
+        $stores = Store::query()
+            ->where('is_active', true)
+            ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
+            ->orderBy('code')
+            ->get();
+
+        return view('storefront.contact', [
+            'websiteSetting' => $websiteSetting,
+            'stores' => $stores,
         ]);
     }
 
