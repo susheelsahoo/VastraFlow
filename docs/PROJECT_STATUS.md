@@ -10,7 +10,7 @@
 
 The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes, inventory corrections and movement history, customer administration, and website settings. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. A staff-authenticated POS preview is available and displays live published products and store-scoped stock for cashiers.
 
-The storefront checkout and POS basket are presentation-only; neither records transactions or changes stock. XLSX uploads create linked Pending Review products with zero stock; staff can approve items individually into Draft, which records their opening stock, or remove them before approval. The catalogue includes a Pending Review filter and count. Downloadable error reports, batch-scoped stock reconciliation, CI, production deployment, and client acceptance remain open. Supplier purchasing, transactional sales and online orders, payments, returns/refunds, provider integrations, and formal operational reports are also pending.
+The storefront checkout and POS basket are presentation-only; neither records transactions or changes stock. XLSX uploads create linked Pending Review products with zero stock; staff can approve items individually into Draft, which records their opening stock, or remove them before approval. The catalogue includes a Pending Review filter and count. The first CI run exposed vulnerable locked Composer versions and a stale product-preview test assertion; both are fixed locally, and a successful GitHub rerun is pending. Downloadable error reports, batch-scoped stock reconciliation, production deployment, and client acceptance remain open. Supplier purchasing, transactional sales and online orders, payments, returns/refunds, provider integrations, and formal operational reports are also pending.
 
 ## Implemented Locally
 
@@ -18,7 +18,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 
 - Commercial proposal covering scope, timeline, team, budget, exclusions, and support
 - Proposal-aligned requirements, architecture, logical database design, security, testing, deployment, and project-status documentation
-- Laravel 13.45 application scaffold with PHP 8.4-compatible dependencies
+- Laravel 13.46 application scaffold with PHP 8.4-compatible dependencies
 - MySQL environment defaults, Vite asset pipeline, PHPUnit, Laravel Pint, and Laravel Boost
 - Composer/npm dependency installation and initial frontend build
 - Baseline welcome-route smoke test
@@ -41,7 +41,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Client confirmation of business rules and integration/hardware choices
 - Client acceptance of the implemented Admin, storefront, and POS preview screens is not recorded
 - Transactional POS sales, online carts/orders, payments, receipts, purchase receiving, returns/refunds, and stock reservation writes
-- Remaining policy decisions, provider/hardware selection, downloadable import error reports and reconciliation, CI, staging/production deployment, training, and handover
+- Remaining policy decisions, provider/hardware selection, downloadable import error reports and reconciliation, successful CI rerun, staging/production deployment, training, and handover
 
 ## Module Completion Roadmap
 
@@ -56,7 +56,7 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 ### Module 0 — Project Foundation
 
-**Status:** Local application foundation and Git remote are in place; CI and release setup remain pending
+**Status:** Local application foundation and Git remote are in place; CI is configured and its first-run failures are fixed locally; successful GitHub rerun and release setup remain pending
 
 - [x] Install Laravel 13 and lock Composer dependencies.
 - [x] Configure the MySQL connection and application environment.
@@ -65,7 +65,8 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Configure PHPUnit, Laravel Pint, Laravel Boost, and project instructions.
 - [x] Create requirements, architecture, database, security, testing, deployment, and status documentation.
 - [x] Connect the Git repository to the configured `origin` remote and use the current `master` branch.
-- [ ] Configure continuous integration for formatting, tests, builds, and dependency audits.
+- [x] Configure GitHub Actions for Pint formatting, Laravel tests, the Vite build, and Composer/npm dependency audits on pushes and pull requests, with a weekly audit run.
+- [ ] Push the Composer lockfile and test fix, then complete a successful GitHub Actions run.
 
 **Done when:** A new developer can install dependencies, connect MySQL, run migrations, build assets, execute tests, and follow the documented workflow.
 
@@ -421,7 +422,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Add indexes based on actual queries and remove N+1 behavior.
 - [ ] Profile catalogue, POS, checkout, inventory, and report queries with representative data.
 - [ ] Configure queue monitoring, scheduler monitoring, failed-job handling, logs, and alerts.
-- [ ] Run Composer/npm audits and secret scans.
+- [ ] Run the configured Composer/npm audits and complete secret scans.
 - [ ] Review backup encryption, retention, access, restoration, and incident response.
 - [ ] Complete the security checklist in `docs/SECURITY.md`.
 
@@ -439,7 +440,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Add calculation/state tests for pricing, inventory, orders, returns, and refunds.
 - [ ] Add MySQL concurrency tests for final-unit POS/online sales and reservations.
 - [ ] Prevent stray network calls and fake exact provider endpoints.
-- [ ] Run full tests, formatting, asset build, dependency audits, migration checks, and secret scans in CI.
+- [ ] Complete a successful CI run covering tests, formatting, asset build, and dependency audits; add migration checks and secret scans to release verification.
 - [ ] Execute the manual acceptance checklist in `docs/TESTING.md`.
 - [ ] Test the exact scanners, label printers, and receipt printers.
 - [ ] Record client UAT findings, fixes, retests, and milestone approval.

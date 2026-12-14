@@ -91,6 +91,6 @@ class ProductPreviewTest extends TestCase
             ->get(route('admin.products.index'))
             ->assertOk()
             ->assertSee(route('admin.products.preview', $product), false)
-            ->assertSee('View');
+            ->assertSee($product->name);
     }
 }
