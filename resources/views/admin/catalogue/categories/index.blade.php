@@ -114,6 +114,7 @@
                             <span>{{ $category->image_path ? 'Home page image set' : 'Fallback image in use' }}</span>
                         </div>
                         <div class="category-admin-actions">
+                            <a href="{{ route('admin.catalogue.index', ['category_id' => $category->id]) }}" class="btn btn-sm btn-outline-primary">View products</a>
                             @can('update', $category)
                                 <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-sm btn-outline-secondary">Edit category</a>
                             @endcan

@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -101,6 +102,11 @@ class CategoryController extends Controller
     public function edit(Category $category): View
     {
         Gate::authorize('update', $category);
+        $category->load([
+            'products' => fn (HasMany $query): HasMany => $query
+                ->with(['images', 'variants.inventories'])
+                ->orderBy('name'),
+        ]);
 
         return view('admin.catalogue.categories.edit', ['category' => $category]);
     }

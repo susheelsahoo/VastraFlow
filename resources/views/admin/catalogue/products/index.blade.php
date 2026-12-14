@@ -180,6 +180,9 @@
                                             </a>
                                         @endif
                                         <span>{{ $product->slug }}</span>
+                                        @if (filled($product->description))
+                                            <span title="{{ $product->description }}">{{ Illuminate\Support\Str::limit($product->description, 65) }}</span>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

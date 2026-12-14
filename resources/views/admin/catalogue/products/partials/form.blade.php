@@ -65,7 +65,7 @@
                         <select id="category_id" name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                             <option value="">Select a category</option>
                             @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected((string) old('category_id', $product->category_id ?? '') === (string) $category->id)>
+                                <option value="{{ $category->id }}" @selected((string) old('category_id', $product->category_id ?? request('category_id', '')) === (string) $category->id)>
                                     {{ $category->name }}{{ $category->is_active ? '' : ' (inactive)' }}
                                 </option>
                             @endforeach

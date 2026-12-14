@@ -23,7 +23,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 4.9,
     reviews: 194,
-    image: 'assets/images/gurniwaz-velvet-suit.svg',
+    image: '/ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg',
     swatches: [
       { name: 'Royal Maroon', hex: '#7A1F2B' },
       { name: 'Deep Emerald', hex: '#1F4D3E' },
@@ -45,7 +45,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'new',
     rating: 4.9,
     reviews: 128,
-    image: 'assets/images/gurniwaz-phiran-potli.svg',
+    image: '/ecommerce/assets/images/punjabi-suit-royal-purple.jpeg',
     swatches: [
       { name: 'Emerald Zari', hex: '#1F4D3E' },
       { name: 'Wine Velvet', hex: '#6B1824' }
@@ -66,7 +66,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 5.0,
     reviews: 162,
-    image: 'assets/images/gurniwaz-anarkali.svg',
+    image: '/ecommerce/assets/images/embroidered-suit-ivory-maroon.jpeg',
     swatches: [
       { name: 'Peacock Slate', hex: '#2B4C65' },
       { name: 'Sindoor Maroon', hex: '#7A1F2B' },
@@ -88,7 +88,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 4.8,
     reviews: 89,
-    image: 'assets/images/gurniwaz-kaftan-coord.svg',
+    image: '/ecommerce/assets/images/corduroy-belted-dress-rust.jpeg',
     swatches: [
       { name: 'Rust Terracotta', hex: '#9E522B' },
       { name: 'Charcoal Black', hex: '#262322' },
@@ -110,7 +110,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 4.9,
     reviews: 141,
-    image: 'assets/images/gurniwaz-knitted-suit.svg',
+    image: '/ecommerce/assets/images/winter-suit-grey-47037.jpeg',
     swatches: [
       { name: 'Mulberry Plum', hex: '#634257' },
       { name: 'Warm Sand', hex: '#C9B396' }
@@ -131,7 +131,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'new',
     rating: 4.9,
     reviews: 218,
-    image: 'assets/images/gurniwaz-cotton-suit.svg',
+    image: '/ecommerce/assets/images/punjabi-suit-yellow-teal.jpeg',
     swatches: [
       { name: 'Sage Mist', hex: '#6E8574' },
       { name: 'Ivory Cream', hex: '#EAE2D4' },
@@ -153,7 +153,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 4.8,
     reviews: 74,
-    image: 'assets/images/gurniwaz-velvet-dress.svg',
+    image: '/ecommerce/assets/images/winter-flared-dress-mocha.jpeg',
     swatches: [
       { name: 'Aubergine Plum', hex: '#4E2A4F' },
       { name: 'Crimson Wine', hex: '#7A1F2B' }
@@ -174,7 +174,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 5.0,
     reviews: 103,
-    image: 'assets/images/gurniwaz-organza-suit.svg',
+    image: '/ecommerce/assets/images/velvet-lehenga-choli-maroon.jpeg',
     swatches: [
       { name: 'Sindoor Rust', hex: '#B85D43' },
       { name: 'Rani Pink', hex: '#9E2A5B' }
@@ -415,9 +415,15 @@ function getFilteredProducts() {
   let list = CATALOG.filter(p => {
     const matchCat = StoreState.activeCategory === 'All'
       || p.category === StoreState.activeCategory
-      || p.categoryName === StoreState.activeCategory;
+      || p.categoryName === StoreState.activeCategory
+      || (Array.isArray(p.collections) && p.collections.includes(StoreState.activeCategory));
     const q = StoreState.searchQuery.toLowerCase();
-    const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.categoryName || '').toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+    const matchSearch = !q
+      || p.name.toLowerCase().includes(q)
+      || p.category.toLowerCase().includes(q)
+      || (p.categoryName || '').toLowerCase().includes(q)
+      || (Array.isArray(p.collections) && p.collections.some(c => c.toLowerCase().includes(q)))
+      || p.description.toLowerCase().includes(q);
     return matchCat && matchSearch;
   });
 
@@ -556,10 +562,15 @@ function closeQuickView() {
 }
 
 function addTrousseauBundle() {
-  addToCart('asmaira-velvet-suit', 'Royal Maroon • M', 1, false);
-  addToCart('noorani-phiran-potli', 'Emerald Zari • M', 1, false);
-  addToCart('hoor-bridal-organza', 'Sindoor Rust • Semi-Stitched (Up to 46" Bust)', 1, true);
-  showToast('Added Festive Trousseau 3-Piece Edit to bag!');
+  const bundleItems = CATALOG.slice(0, 3);
+  if (bundleItems.length === 0) return;
+
+  bundleItems.forEach((prod, index) => {
+    const swatch = prod.swatches?.[0]?.name || 'Standard';
+    const size = prod.sizes?.[0] || 'Standard';
+    addToCart(prod.id, `${swatch} • ${size}`, 1, index === bundleItems.length - 1);
+  });
+  showToast(`Added ${bundleItems.length}-piece curated edit to bag!`);
 }
 
 /* ==========================================================================
@@ -571,8 +582,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const categoryCarousel = document.querySelector('[data-category-carousel]');
   const categoryTrack = categoryCarousel?.querySelector('[data-category-track]');
-  const previousCategories = categoryCarousel?.querySelector('[data-category-prev]');
-  const nextCategories = categoryCarousel?.querySelector('[data-category-next]');
+  const categorySection = categoryCarousel?.closest('section') || document;
+  const previousCategories = categorySection.querySelector('[data-category-prev]');
+  const nextCategories = categorySection.querySelector('[data-category-next]');
 
   if (categoryCarousel && categoryTrack && previousCategories && nextCategories) {
     const updateCategoryControls = () => {

@@ -25,7 +25,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', StorefrontController::class)->name('storefront.home');
 Route::get('/shop', [StorefrontController::class, 'shop'])->name('storefront.shop');
+Route::get('/collections', [StorefrontController::class, 'collections'])->name('storefront.collections');
+Route::get('/stitched-unstitched', [StorefrontController::class, 'stitchedUnstitched'])->name('storefront.stitched-unstitched');
 Route::get('/storefront/index.html', StorefrontController::class);
+Route::get('/storefront/catalogue.json', [StorefrontController::class, 'catalogueJson'])->name('storefront.catalogue');
 Route::get('/products/{product:slug}', StorefrontProductController::class)->name('storefront.products.show');
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::view('/storefront/checkout.html', 'storefront.checkout')->name('storefront.checkout');

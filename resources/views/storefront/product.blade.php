@@ -15,7 +15,7 @@
     <section class="pdp-grid">
       <div class="pdp-gallery">
         <div class="pdp-main-img">
-          <img id="pdpImage" src="assets/images/gurniwaz-velvet-suit.svg" alt="Gurniwaz couture photo">
+          <img id="pdpImage" src="{{ asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="Gurniwaz couture photo">
         </div>
       </div>
 
