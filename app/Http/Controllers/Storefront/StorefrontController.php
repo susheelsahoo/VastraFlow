@@ -89,6 +89,91 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function privacyPolicy(): View
+    {
+        return $this->renderPolicyPage(
+            title: 'Privacy Policy',
+            eyebrow: 'Client Care & Data Protection',
+            intro: 'How Gurniwaz Boutique collects, protects, and uses customer contact and order information.',
+            sections: [
+                [
+                    'heading' => 'Information we collect',
+                    'body' => 'When you place an order, inquire about sizing, or visit our boutiques, we may collect your name, phone number, email address, and delivery address solely to process and deliver your order.',
+                ],
+                [
+                    'heading' => 'How we use your details',
+                    'body' => 'Your contact details are used to confirm orders, coordinate bespoke stitching or dispatch updates, and respond to client care inquiries. We do not sell or rent customer information to third parties.',
+                ],
+                [
+                    'heading' => 'Data access & support',
+                    'body' => 'To update or remove your saved contact details, reach out via our Contact Us page or email our client care desk.',
+                ],
+            ],
+        );
+    }
+
+    public function terms(): View
+    {
+        return $this->renderPolicyPage(
+            title: 'Terms & Conditions',
+            eyebrow: 'Boutique Terms of Service',
+            intro: 'Guidelines governing browsing, pricing, custom tailoring, and orders with Gurniwaz Boutique.',
+            sections: [
+                [
+                    'heading' => 'Pricing & GST',
+                    'body' => 'All product prices are listed in Indian Rupees (INR) and are inclusive of applicable GST unless expressly stated otherwise. Shipping charges, if applicable, are shown clearly before order confirmation.',
+                ],
+                [
+                    'heading' => 'Handcrafted garments & colours',
+                    'body' => 'Because many ensembles feature hand-embroidered zari, gotta-patti, or artisanal weaves, minor variations in motif placement and screen-to-fabric shade are natural characteristics of handcrafted couture.',
+                ],
+                [
+                    'heading' => 'Availability & cancellations',
+                    'body' => 'Order acceptance is subject to stock availability across our boutiques. Please contact our client care team promptly for any order modification requests prior to dispatch.',
+                ],
+            ],
+        );
+    }
+
+    public function returnPolicy(): View
+    {
+        return $this->renderPolicyPage(
+            title: '7 Days Return Policy',
+            eyebrow: 'Returns & Size Exchanges',
+            intro: 'Clear 7-day return and size-exchange guidelines for eligible Gurniwaz Boutique purchases.',
+            sections: [
+                [
+                    'heading' => '7-day return & exchange window',
+                    'body' => 'Eligible unused garments may be requested for return or size exchange within 7 days of delivery, provided original tags, packaging, and invoice are intact.',
+                ],
+                [
+                    'heading' => 'Condition & non-returnable items',
+                    'body' => 'Items must be unworn, unwashed, and free of alterations or perfume. Custom-stitched outfits, altered garments, and opened unstitched fabric lengths are not eligible for return unless received damaged or incorrect.',
+                ],
+                [
+                    'heading' => 'How to raise a request',
+                    'body' => 'Share your order reference and issue photos via our Contact Us page within 48 hours for damaged/incorrect items, or within 7 days for standard size exchanges.',
+                ],
+            ],
+        );
+    }
+
+    /**
+     * @param  list<array{heading: string, body: string}>  $sections
+     */
+    private function renderPolicyPage(string $title, string $eyebrow, string $intro, array $sections): View
+    {
+        $websiteSetting = WebsiteSetting::query()->first();
+
+        return view('storefront.policy', [
+            'policyTitle' => $title,
+            'policyEyebrow' => $eyebrow,
+            'policyIntro' => $intro,
+            'policySections' => $sections,
+            'contactEmail' => $websiteSetting?->contact_email ?: 'care@gurniwaz.in',
+        ]);
+    }
+
     public function catalogueJson(): JsonResponse
     {
         $products = $this->publishedProducts();
