@@ -5,10 +5,66 @@ namespace App\Http\Requests\Admin\Concerns;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
 trait ValidatesProductVariants
 {
+    protected function prepareVariantIdentifiers(): void
+    {
+        $variants = $this->input('variants', []);
+        if (! is_array($variants)) {
+            return;
+        }
+
+        $productSlug = Str::slug((string) ($this->input('slug') ?: $this->input('name', 'product')));
+        $productToken = Str::upper(substr(str_replace('-', '', $productSlug), 0, 20)) ?: 'PRODUCT';
+        $productHash = strtoupper(substr(hash('sha256', $productSlug), 0, 6));
+        $usedSkus = [];
+        $usedBarcodes = [];
+
+        foreach ($variants as $index => $variant) {
+            if (! is_array($variant)) {
+                continue;
+            }
+
+            $sku = trim((string) ($variant['sku'] ?? ''));
+            $barcode = trim((string) ($variant['barcode'] ?? ''));
+
+            if (! empty($variant['id'])) {
+                $existing = ProductVariant::query()->find((int) $variant['id']);
+                $sku = $sku !== '' ? $sku : (string) $existing?->sku;
+                $barcode = $barcode !== '' ? $barcode : (string) $existing?->barcode;
+            }
+
+            $sizeToken = Str::upper(substr(Str::slug((string) ($variant['size'] ?? ''), ''), 0, 12)) ?: 'SIZE';
+            $colourToken = Str::upper(substr(Str::slug((string) ($variant['colour'] ?? ''), ''), 0, 12)) ?: 'COLOUR';
+
+            if ($sku === '') {
+                $baseSku = "GNB-{$productToken}-{$sizeToken}-{$colourToken}-{$productHash}";
+                $sku = $baseSku;
+                $suffix = 1;
+
+                while (isset($usedSkus[mb_strtolower($sku)]) || ProductVariant::query()->where('sku', $sku)->exists()) {
+                    $sku = $baseSku.'-'.$suffix++;
+                }
+            }
+
+            if ($barcode === '') {
+                do {
+                    $barcode = 'GUR'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+                } while (isset($usedBarcodes[$barcode]) || ProductVariant::query()->where('barcode', $barcode)->exists());
+            }
+
+            $variants[$index]['sku'] = $sku;
+            $variants[$index]['barcode'] = $barcode;
+            $usedSkus[mb_strtolower($sku)] = true;
+            $usedBarcodes[$barcode] = true;
+        }
+
+        $this->merge(['variants' => $variants]);
+    }
+
     /** @return array<string, array<mixed>> */
     protected function variantRules(bool $updating): array
     {

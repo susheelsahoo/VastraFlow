@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Transactional POS barcode lookup and sale completion with store-scoped stock validation, immutable sale item snapshots, payment recording, audit history, and duplicate-submit protection.
+- Admin Code 128 barcode label preview/printing in a 50 × 25 mm layout, with adjustable copy counts for active product variants.
 - Product-level XLSX review with Pending Review product records, per-item approval into Draft, opening-stock writes only on approval, Pending Review-only removal, partial batch progress, legacy batch preparation, and audited review actions.
 - Connected the POS preview to published Admin products and active variant inventory, showing store-scoped stock for cashiers, live SKU/barcode search, variant cards, and current catalogue pricing.
 - Published Admin catalogue products dynamically on the storefront collection, with database-backed product cards, images, categories, variant swatches, MRP/selling prices, and public published-only product detail pages.

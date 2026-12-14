@@ -67,5 +67,6 @@ class StoreProductRequest extends FormRequest
             'currency' => 'INR',
             'status' => ProductStatus::Draft->value,
         ]);
+        $this->prepareVariantIdentifiers();
     }
 }

@@ -94,5 +94,6 @@ class UpdateProductRequest extends FormRequest
             'slug' => Str::slug($this->string('slug')->toString() ?: $this->string('name')->toString()),
             'currency' => 'INR',
         ]);
+        $this->prepareVariantIdentifiers();
     }
 }

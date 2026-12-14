@@ -6,6 +6,7 @@
 
 @section('page-actions')
     <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Preview product</a>
+    <a href="{{ route('admin.products.labels', $product) }}" class="btn btn-outline-secondary">Print barcode labels</a>
     <a href="{{ route('admin.catalogue.index') }}" class="btn btn-outline-secondary">Back to catalogue</a>
     @can('delete', $product)
         <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Delete this Draft product? Products with stock on hand or reserved cannot be deleted. Stock history will be retained.');">

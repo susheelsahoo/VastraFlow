@@ -49,6 +49,12 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('size')->orderBy('colour');
     }
 
+    /** @return HasMany<ProductReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Actions\Catalogue\ImportProductsFromSpreadsheet;
 use App\Actions\Catalogue\ProductImportTemplate;
+use App\Actions\Catalogue\SaveProduct;
 use App\Enums\ProductClassification;
 use App\Enums\ProductImportBatchStatus;
 use App\Enums\ProductStatus;
@@ -19,11 +20,13 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use RuntimeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -532,7 +535,17 @@ class CatalogueManagementTest extends TestCase
         ]);
         $this->get(route('admin.products.import-batches.show', $batch))
             ->assertOk()
+            ->assertViewHas('reconciliation', fn (array $reconciliation): bool =>
+                $reconciliation['status'] === 'Awaiting approval'
+                && $reconciliation['expected_products'] === 1
+                && $reconciliation['actual_products'] === 1
+                && $reconciliation['pending_products'] === 1
+                && $reconciliation['stores'][0]['expected_approved'] === 0
+                && $reconciliation['stores'][0]['recorded'] === 0
+            )
             ->assertSee('Approve and move to Draft')
+            ->assertSee('Import reconciliation')
+            ->assertSee('Awaiting approval')
             ->assertSee('View product')
             ->assertSee(route('admin.products.preview', $product), false)
             ->assertSee('Review Sample Dress');
@@ -565,11 +578,82 @@ class CatalogueManagementTest extends TestCase
             'quantity_on_hand' => 1,
         ]);
         $this->assertDatabaseCount('stock_movements', 3);
+        $this->assertSame(3, $batch->stockMovements()->count());
+        $this->assertDatabaseMissing('stock_movements', ['product_import_batch_id' => null]);
+        $this->get(route('admin.products.import-batches.show', $batch))
+            ->assertOk()
+            ->assertViewHas('reconciliation', fn (array $reconciliation): bool =>
+                $reconciliation['status'] === 'Reconciled'
+                && $reconciliation['is_balanced']
+                && $reconciliation['pending_products'] === 0
+                && $reconciliation['stores'][0]['expected_approved'] === 3
+                && $reconciliation['stores'][0]['recorded'] === 3
+                && $reconciliation['stores'][0]['variance'] === 0
+                && $reconciliation['stores'][1]['expected_approved'] === 1
+                && $reconciliation['stores'][1]['recorded'] === 1
+                && $reconciliation['stores'][1]['variance'] === 0
+            );
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $manager->id,
             'event' => 'catalogue.product_import.product_approved',
             'auditable_id' => $product->id,
         ]);
+    }
+
+    public function test_malformed_workbook_is_rejected_without_creating_import_records(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $malformedWorkbook = UploadedFile::fake()->createWithContent('broken.xlsx', 'This is not an Excel workbook.');
+
+        $this->actingAs($manager)
+            ->from(route('admin.products.import-form'))
+            ->post(route('admin.products.import'), ['file' => $malformedWorkbook])
+            ->assertRedirect(route('admin.products.import-form'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('product_import_batches', 0);
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_variants', 0);
+        $this->assertDatabaseCount('inventories', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_import_rolls_back_all_records_after_a_simulated_partial_failure(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $category = Category::factory()->create(['name' => 'Test Clothing']);
+        $this->createStores();
+        $realSaveProduct = app(SaveProduct::class);
+        $saveProduct = \Mockery::mock(SaveProduct::class);
+        $calls = 0;
+        $saveProduct->shouldReceive('handle')
+            ->twice()
+            ->andReturnUsing(function (array $attributes, User $actor, Request $request) use (&$calls, $realSaveProduct): Product {
+                $calls++;
+                if ($calls === 2) {
+                    throw new RuntimeException('Simulated failure after the first product was saved.');
+                }
+
+                return $realSaveProduct->handle($attributes, $actor, $request);
+            });
+        $this->instance(SaveProduct::class, $saveProduct);
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($manager)->post(route('admin.products.import'), [
+                'file' => $this->validProductImportWorkbook($category->name, 2),
+            ]);
+            $this->fail('The simulated second-product failure should be rethrown.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated failure after the first product was saved.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('product_import_batches', 0);
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_variants', 0);
+        $this->assertDatabaseCount('inventories', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
 
     public function test_inventory_manager_can_discard_pending_products_without_removing_approved_drafts(): void

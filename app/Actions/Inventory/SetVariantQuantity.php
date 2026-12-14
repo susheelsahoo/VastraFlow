@@ -23,8 +23,9 @@ class SetVariantQuantity
         StockMovementType $movementType,
         string $reasonCode,
         ?string $note = null,
+        ?int $productImportBatchId = null,
     ): Inventory {
-        return DB::transaction(function () use ($variant, $store, $quantity, $actor, $movementType, $reasonCode, $note): Inventory {
+        return DB::transaction(function () use ($variant, $store, $quantity, $actor, $movementType, $reasonCode, $note, $productImportBatchId): Inventory {
             $inventoryId = Inventory::query()->firstOrCreate(
                 ['product_variant_id' => $variant->id, 'store_id' => $store->id],
                 [
@@ -65,6 +66,7 @@ class SetVariantQuantity
                 'product_variant_id' => $variant->id,
                 'store_id' => $store->id,
                 'actor_id' => $actor->id,
+                'product_import_batch_id' => $productImportBatchId,
                 'movement_type' => $movementType,
                 'quantity_change' => $quantityChange,
                 'quantity_before' => $quantityBefore,

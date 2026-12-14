@@ -122,7 +122,7 @@
                             <div>
                                 <span class="dashboard-section-kicker">Variant setup</span>
                                 <h2 class="h5 fw-bold mb-1">Sizes, colours, and store stock</h2>
-                                <p class="small text-admin-muted mb-0">Each size and colour combination has its own SKU, barcode, and store quantities.</p>
+                                <p class="small text-admin-muted mb-0">Each size and colour combination gets a unique SKU, barcode, and store quantities. Leave the identifiers blank to generate them automatically.</p>
                             </div>
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-add-variant>Add one variant</button>
                         </div>

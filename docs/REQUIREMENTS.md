@@ -9,11 +9,12 @@ The system must provide a common catalogue and shared inventory model while pres
 ## Approved Decisions and Current Implementation Boundary
 
 - Size and colour form each sellable variant, with separate inventory quantities for each of the two stores.
-- Each sellable variant has a globally unique barcode and SKU. The compact SKU convention is `GNB-{product}-{size}-{colour}`.
+- Each sellable variant has a globally unique barcode and SKU. The SKU identifies the product, size, and colour; the Admin generates it when left blank. For example, an Emerald Embroidered Suit in S, M, and L has three variants (`GNB-EMSUIT-S-EM`, `GNB-EMSUIT-M-EM`, and `GNB-EMSUIT-L-EM`), each with its own barcode; units of the same variant share that barcode. The Admin generates a unique internal barcode identifier when left blank. Code 128 and a 50 × 25 mm browser-print label are selected; final printer alignment awaits hardware acceptance.
 - Customer-facing prices include GST. The applicable GST percentage, HSN mapping, invoice breakup, and rounding rules remain unset pending confirmation.
 - Storefront currency is INR, display timezone is India, and the default low-stock threshold is 5.
-- New online orders start as Pending, reserve stock when placed, deduct the reservation on fulfilment, and release it on cancellation. Store allocation, split fulfilment, reservation expiry, and payment-failure behavior remain unresolved.
-- The local app provides a database-backed home page and `/shop` page. The home page shows the eight newest published products; the shop page lists the full published catalogue. These pages are browsing previews; the cart and checkout do not persist transactions.
+- New online orders start as Pending and use one staff-assigned fulfilment store with enough stock; split fulfilment and inter-store transfers are deferred from release one. Orders reserve stock when placed, deduct the reservation on fulfilment, and release it on cancellation. Reservation expiry and payment-failure behavior remain unresolved.
+- Release-one product variants use size and colour only. Additional design options are deferred until the core catalogue workflows are accepted.
+- The local app provides database-backed storefront browsing. The checkout creates a basic Pending order and item snapshots from published products, but payment processing, stock reservation/deduction, shipping, and customer order history are not implemented yet.
 - Admin product, category, collection, inventory, customer-management, settings, dashboard, product-preview, and POS-preview screens are implemented locally. The POS preview does not finalize sales or write stock.
 - Admin provides an XLSX import template and product/variant/opening-stock upload. Each row represents a variant; products are grouped by a repeated Product Code, category/collection names must match existing records, and Store 1 and Store 2 quantities are whole numbers. Upload validates the workbook and creates linked products in Pending Review with zero on-hand stock. Staff approve products individually; approval moves each product to Draft and records its listed opening quantities as audited stock movements atomically. Pending Review products can be removed after a mistake, while Draft and Published products cannot be deleted. Downloadable row-error workbooks and batch-scoped stock reconciliation remain pending.
 - Catalogue managers can remove imported Pending Review products only when every store has zero on-hand and reserved stock. Removal is soft and audited, preserving variant and inventory history; Draft and Published products cannot be deleted.
@@ -44,13 +45,13 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 - Display responsive product lists and detail pages with relevant photos, options, availability, and pricing.
 - Keep product and variant identity stable so transaction history remains valid after catalogue changes.
 
-### Inventory and Purchasing
+### Inventory
 
 - Maintain stock separately for Store 1 and Store 2.
 - Track available, reserved, sold, returned, and damaged stock states or derive them from auditable movements.
-- Record stock receipts, opening balances, authorized adjustments with reasons, sales, reservations, releases, cancellations, returns, and damage.
+- Record opening balances through the approved import and authorized stock adjustments with reasons, sales, reservations, releases, cancellations, returns, and damage.
 - Provide current stock, low-stock thresholds and alerts, and movement history by store and variant.
-- Include supplier and purchase/receiving records required by the Week 4 proposal milestone.
+- Supplier purchasing and formal goods receipts are excluded from the current release. Revisit them only through an approved scope change.
 - Import the initial catalogue and opening stock once using an agreed, validated template.
 - Reject invalid or duplicate import rows and provide a usable error report without partially corrupting inventory.
 - Support inter-store transfers only if the client approves them for the first release.
@@ -58,8 +59,9 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 ### SKU, Barcode, and Labels
 
 - Use variant-level barcode identity, approved on 2026-12-11: every sellable size/colour variant has one globally unique SKU and barcode shared by all physical units of that variant.
+- Example: Emerald/S, Emerald/M, and Emerald/L are separate sellable variants. Each gets a different barcode, while all identical Emerald/M units use the same barcode. Fabric and embroidery remain product details unless separately stocked.
 - Enforce SKU and barcode uniqueness at both application and database levels.
-- Generate and print barcode labels in a format compatible with approved label hardware.
+- Use Code 128 for the internal alphanumeric variant barcodes and browser-print labels sized 50 × 25 mm. Labels show product name, size/colour, barcode, SKU, and GST-inclusive selling price; final printer alignment remains subject to hardware acceptance.
 - Find a sellable item by scanning or manually entering its barcode.
 - Support standard USB or Bluetooth scanners that behave as keyboard input; hardware procurement and specialized drivers are excluded.
 
@@ -88,6 +90,20 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 - Confirm orders, send transactional updates, expose registered-customer order history, and manage order statuses.
 - Release or restore inventory when an order expires, is cancelled, returned, or refunded according to the approved policy.
 - Retain immutable order-item and pricing snapshots.
+- Accept cancellation requests within 7 calendar days of order placement while the order is not fulfilled or dispatched; after dispatch, use the return workflow.
+- Accept return/refund requests within 7 calendar days of delivery for online orders or purchase for in-store sales when the item is unused and proof of purchase is available. The customer pays return shipping. Refund to the original payment source within 3 working days after an unfulfilled cancellation is accepted or after a returned item is received and approved as unused.
+
+### Transaction Status Defaults
+
+- Orders: `pending` → `processing` → `fulfilled`; pending or processing orders may be cancelled.
+- Payments: `pending`, `paid`, `failed`, or `refunded`.
+- Shipments: `pending` → `shipped` → `delivered`.
+- Returns: `requested` → `approved` or `rejected`; approved returns proceed to `received` → `inspected`.
+- Refunds: `pending` → `processed` or `failed`.
+- Reservations: `active` → `fulfilled`, `released`, or `expired`.
+- Purchases: `draft` → `ordered` → `partially_received` → `received`, with cancellation before completion.
+- POS sales: `completed` or `voided`; returns and refunds use their own linked records and statuses.
+- Transfers are deferred from release one; define transfer statuses if that feature is later approved.
 
 ### Shared Inventory Rules
 
@@ -100,7 +116,8 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 ### Discounts and Coupons
 
 - Support fixed-amount and percentage discounts.
-- Support coupon codes with approved eligibility, validity, usage, and stacking rules.
+- Allow one coupon per order and do not stack coupons. Admins can set optional minimum order, maximum discount, validity dates, total usage, and per-customer usage limits.
+- Confirm how discounts affect GST calculation and invoice values before implementing transaction pricing.
 - Require explicit permissions for cashier-entered discounts and preserve who authorized them.
 
 ### Customers
@@ -139,6 +156,7 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 - Delivery includes one agreed initial product and opening-stock import.
 - Post-delivery coverage includes 60 days of bug fixes and agreed-scope changes plus one year of technical guidance on application use.
 - New features outside the agreed proposal require separate scope and estimation.
+- Supplier management, purchase orders, and formal goods-receipt workflows are deferred from the current release; opening stock import and authorized inventory adjustments remain in scope.
 
 ## Scope Exclusions
 
@@ -157,14 +175,12 @@ Every cashier account must be assigned to one store. Cashiers must not view or m
 
 | Decision | Affected areas |
 |---|---|
-| Additional design options and permitted combinations beyond approved size/colour variants | Catalogue, variants, import, storefront, barcodes |
-| Online fulfilment-store selection and split fulfilment | Availability, reservations, orders, reporting, returns |
-| Whether first-release inter-store transfers are required | Inventory schema, permissions, movement workflow, testing |
-| Payment gateway and shipping provider | Checkout, callbacks, statuses, credentials, deployment |
-| Tax, discount, cancellation, return, and refund rules | Calculations, POS, checkout, accounting records, tests |
-| Scanner, label printer, and receipt printer models | Label/receipt formats, browser printing, acceptance testing |
+| Payment gateway, shipping provider, and transactional email provider | Checkout, callbacks, statuses, credentials, deployment |
+| GST rates, HSN, invoice breakup, and rounding | Calculations, POS, checkout, accounting records, tests |
+| Discount tax treatment and return/cancellation exceptions, reasons, and permissions | POS, checkout, inventory, payments, customer support |
+| Scanner, label printer, and receipt printer models | Hardware compatibility and acceptance testing; Code 128 and 50 × 25 mm label layout are selected |
 | Initial import template and source-data condition | Validation, mapping, deduplication, opening balances |
 
 These items are unresolved proposal assumptions, not implementation defaults. Record approval before finalizing the affected schema or workflow.
 
-Approved on 2026-12-11: product prices are displayed as GST-inclusive; the specific GST rate, invoice breakup, HSN treatment, and rounding rules remain unresolved. New online orders start as Pending, reserve stock when placed, deduct the reservation from on-hand stock on fulfilment, and release it on cancellation. Fulfilment-store selection, split fulfilment, reservation expiry, payment failure, and post-fulfilment cancellation rules remain unresolved.
+Approved on 2026-12-11: product prices are displayed as GST-inclusive; the specific GST rate, invoice breakup, HSN treatment, and rounding rules remain unresolved. On 2026-12-14, the business confirmed simple non-stackable fixed/percentage coupons, a seven-calendar-day return/refund request window for unused items (from delivery online or purchase in-store) subject to proof of purchase, customer-paid return shipping, a seven-calendar-day cancellation request window before fulfilment/dispatch, and refunds to the original payment source within three working days of approved cancellation or return. Discount tax treatment, cancellation/return exceptions, reasons, and permissions remain unresolved. New online orders start as Pending, use one staff-assigned fulfilment store with sufficient stock, and reserve stock when placed; split fulfilment and inter-store transfers are deferred from release one. Reservations are deducted from on-hand stock on fulfilment and released on cancellation. Reservation expiry and payment failure remain unresolved.

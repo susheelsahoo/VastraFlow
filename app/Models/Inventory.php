@@ -33,6 +33,12 @@ class Inventory extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    /** @return HasMany<InventoryReservation, $this> */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(InventoryReservation::class);
+    }
+
     public function availableQuantity(): int
     {
         return max(0, $this->quantity_on_hand - $this->quantity_reserved);

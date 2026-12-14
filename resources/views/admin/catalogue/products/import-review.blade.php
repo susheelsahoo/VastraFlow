@@ -53,6 +53,49 @@
             <article class="product-review-metric is-approved"><span>Moved to Draft</span><strong>{{ number_format($approvedCount) }}</strong></article>
         </section>
 
+        @if ($reconciliation)
+            <section class="admin-card card mb-4" aria-labelledby="batch-reconciliation-heading">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                        <div>
+                            <span class="dashboard-section-kicker">Batch audit</span>
+                            <h2 id="batch-reconciliation-heading" class="h5 mb-1">Import reconciliation</h2>
+                            <p class="text-admin-muted mb-0">Compares imported records and approved opening stock with the batch-linked movement history.</p>
+                        </div>
+                        <span @class(['badge', 'text-bg-success' => $reconciliation['is_balanced'] && $reconciliation['pending_products'] === 0, 'text-bg-warning' => $reconciliation['pending_products'] > 0, 'text-bg-danger' => ! $reconciliation['is_balanced'] && $reconciliation['pending_products'] === 0])>
+                            {{ $reconciliation['status'] }}
+                        </span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-lg-3"><span class="small text-admin-muted d-block">Products</span><strong>{{ number_format($reconciliation['actual_products']) }} / {{ number_format($reconciliation['expected_products']) }}</strong></div>
+                        <div class="col-6 col-lg-3"><span class="small text-admin-muted d-block">Variants</span><strong>{{ number_format($reconciliation['actual_variants']) }} / {{ number_format($reconciliation['expected_variants']) }}</strong></div>
+                        <div class="col-6 col-lg-3"><span class="small text-admin-muted d-block">Awaiting approval</span><strong>{{ number_format($reconciliation['pending_products']) }}</strong></div>
+                        <div class="col-6 col-lg-3"><span class="small text-admin-muted d-block">Removed before approval</span><strong>{{ number_format($reconciliation['removed_products']) }}</strong></div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Store</th><th class="text-end">Approved stock expected</th><th class="text-end">Opening stock recorded</th><th class="text-end">Difference</th></tr></thead>
+                            <tbody>
+                                @foreach ($reconciliation['stores'] as $storeReconciliation)
+                                    <tr>
+                                        <th scope="row">{{ $storeReconciliation['name'] }}</th>
+                                        <td class="text-end">{{ number_format($storeReconciliation['expected_approved']) }}</td>
+                                        <td class="text-end">{{ number_format($storeReconciliation['recorded']) }}</td>
+                                        <td class="text-end">{{ number_format($storeReconciliation['variance']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @if ($reconciliation['pending_products'] > 0)
+                        <p class="small text-admin-muted mt-3 mb-0">Stock totals include approved products only. Pending products will be included as each one is approved.</p>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         @if ($pendingCount > 0)
             <section class="product-review-callout" aria-label="Approval instructions">
                 <div><strong>Review product details before approval.</strong><span>Opening stock is recorded only when that product is approved. Draft and Published products cannot be deleted.</span></div>

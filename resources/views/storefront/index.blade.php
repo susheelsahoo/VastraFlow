@@ -125,7 +125,7 @@
         <div class="category-carousel" data-category-carousel role="region" aria-label="Shop by category" aria-roledescription="carousel">
           <div class="categories-grid" data-category-track>
             @forelse ($categories as $category)
-              <a href="#collection" class="category-card" data-category-name="{{ $category['name'] }}" aria-roledescription="slide" onclick="setCategoryFilter(this.dataset.categoryName)">
+              <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}" class="category-card" aria-roledescription="slide">
                 <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
                 <div class="category-card-body">
                   <div>

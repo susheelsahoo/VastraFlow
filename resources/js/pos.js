@@ -5,7 +5,8 @@ window.bootstrap = bootstrap;
 const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
 }).format(amount);
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -25,13 +26,26 @@ const products = [...document.querySelectorAll('[data-pos-product]')].map((card)
     price: Number(card.dataset.price),
     sku: card.dataset.sku,
     stock: Number(card.dataset.stock),
+    variantId: Number(card.dataset.variantId),
     variant: card.dataset.variant,
 }));
 
-const cart = [];
+const previousItems = (() => {
+    try {
+        return JSON.parse(document.querySelector('[data-sale-items]')?.value || '[]');
+    } catch {
+        return [];
+    }
+})();
+const cart = previousItems.flatMap((previousItem) => {
+    const product = products.find((item) => item.variantId === Number(previousItem.variant_id));
+    const quantity = Number(previousItem.quantity);
+    return product && Number.isInteger(quantity) && quantity > 0 && quantity <= product.stock
+        ? [{ ...product, quantity }]
+        : [];
+});
 
 let activeCategory = 'All';
-let selectedPaymentMethod = 'Cash';
 let toastTimer;
 
 const showToast = (message) => {
@@ -77,13 +91,14 @@ const renderCart = () => {
     document.querySelector('[data-cart-subtotal]').textContent = formatCurrency(total);
     document.querySelector('[data-cart-total]').textContent = formatCurrency(total);
     document.querySelector('[data-pay-total]').textContent = formatCurrency(total);
+    document.querySelector('[data-complete-sale]').disabled = cart.length === 0;
 };
 
 const addProduct = (product) => {
-    const existing = cart.find((item) => item.barcode === product.barcode);
+    const existing = cart.find((item) => item.variantId === product.variantId);
     if (existing) {
         if (existing.quantity >= product.stock) {
-            showToast(`Only ${product.stock} preview units are available.`);
+            showToast(`Only ${product.stock} units are available at this store.`);
             return;
         }
 
@@ -93,7 +108,7 @@ const addProduct = (product) => {
     }
 
     renderCart();
-    showToast(`${product.name} added to the preview cart.`);
+    showToast(`${product.name} added to the cart.`);
 };
 
 const filterProducts = () => {
@@ -146,7 +161,7 @@ document.addEventListener('click', (event) => {
             item.quantity += 1;
             renderCart();
         } else if (item) {
-            showToast(`Only ${item.stock} preview units are available.`);
+            showToast(`Only ${item.stock} units are available at this store.`);
         }
         return;
     }
@@ -168,31 +183,46 @@ document.addEventListener('click', (event) => {
     if (clearButton) {
         cart.splice(0, cart.length);
         renderCart();
-        showToast('Preview cart cleared.');
+        showToast('Cart cleared.');
         return;
     }
 
     const paymentButton = event.target.closest('[data-payment-method]');
     if (paymentButton) {
-        selectedPaymentMethod = paymentButton.dataset.paymentMethod;
+        document.querySelector('[data-selected-payment]').value = paymentButton.dataset.paymentMethod;
         document.querySelectorAll('[data-payment-method]').forEach((button) => {
             button.classList.toggle('is-active', button === paymentButton);
         });
         return;
     }
 
-    if (event.target.closest('[data-complete-sale]')) {
-        showToast(`Preview only: ${selectedPaymentMethod} payment and sale were not submitted.`);
+    if (event.target.closest('[data-focus-search]')) {
+        document.querySelector('[data-product-search]')?.focus();
         return;
     }
 
-    const previewAction = event.target.closest('[data-preview-action]');
-    if (previewAction) {
-        showToast(previewAction.dataset.previewAction);
+});
+
+document.querySelector('[data-pos-sale-form]')?.addEventListener('submit', (event) => {
+    if (cart.length === 0) {
+        event.preventDefault();
+        return;
     }
+
+    document.querySelector('[data-sale-items]').value = JSON.stringify(cart.map((item) => ({
+        variant_id: item.variantId,
+        quantity: item.quantity,
+    })));
+    document.querySelector('[data-complete-sale]').disabled = true;
 });
 
 document.querySelector('[data-product-search]')?.addEventListener('input', filterProducts);
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'F2') {
+        event.preventDefault();
+        document.querySelector('[data-product-search]')?.focus();
+    }
+});
 document.querySelector('[data-product-search]')?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') {
         return;
@@ -203,6 +233,9 @@ document.querySelector('[data-product-search]')?.addEventListener('keydown', (ev
     const product = products.find((item) => item.barcode === barcode);
     if (product) {
         addProduct(product);
+        event.currentTarget.select();
+    } else if (barcode !== '') {
+        showToast(`No product found for barcode ${barcode}.`);
         event.currentTarget.select();
     }
 });

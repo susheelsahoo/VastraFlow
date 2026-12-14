@@ -6,6 +6,7 @@ use App\Actions\Catalogue\ApproveImportedProduct;
 use App\Actions\Catalogue\DiscardProductImportBatch;
 use App\Actions\Catalogue\PrepareLegacyProductImportBatch;
 use App\Actions\Catalogue\ProductImportTemplate;
+use App\Actions\Catalogue\ReconcileProductImportBatch;
 use App\Actions\Catalogue\StageProductImport;
 use App\Enums\ProductImportBatchStatus;
 use App\Enums\ProductStatus;
@@ -39,7 +40,7 @@ class ProductImportController extends Controller
         ]);
     }
 
-    public function show(ProductImportBatch $batch): View
+    public function show(ProductImportBatch $batch, ReconcileProductImportBatch $reconcileProductImportBatch): View
     {
         Gate::authorize('create', Product::class);
 
@@ -67,6 +68,7 @@ class ProductImportController extends Controller
             'approvedCount' => $approvedCount,
             'isLegacy' => $isLegacy,
             'isHistorical' => $isHistorical,
+            'reconciliation' => $reconcileProductImportBatch->handle($batch),
         ]);
     }
 

@@ -43,6 +43,18 @@ class Store extends Model
         return $this->hasMany(Inventory::class);
     }
 
+    /** @return HasMany<Sale, $this> */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
+    /** @return HasMany<Shipment, $this> */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

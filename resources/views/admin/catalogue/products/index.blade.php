@@ -227,6 +227,9 @@
                                     @if ($product->status === App\Enums\ProductStatus::PendingReview)
                                         <a href="{{ route('admin.products.import-batches.show', $product->product_import_batch_id) }}#product-{{ $product->id }}" class="catalogue-action-button" aria-label="Review {{ $product->name }} import">Review</a>
                                     @endif
+                                    @if ($product->status !== App\Enums\ProductStatus::PendingReview && $product->variants->contains(fn ($variant) => $variant->is_active))
+                                        <a href="{{ route('admin.products.labels', $product) }}" class="catalogue-action-button" aria-label="Print barcode labels for {{ $product->name }}">Labels</a>
+                                    @endif
                                     @can('update', $product)
                                         <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
                                     @endcan

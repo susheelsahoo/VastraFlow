@@ -44,8 +44,8 @@ class StorefrontPreviewTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('storefront.checkout');
-        $response->assertSee('Boutique Checkout Preview');
-        $response->assertSee('no order is saved and no real payment is processed');
+        $response->assertSee('Delivery &amp; Payment', false);
+        $response->assertSee('Payment is not processed online.');
         $response->assertSee('Client Care');
     }
 
@@ -147,7 +147,7 @@ class StorefrontPreviewTest extends TestCase
             ->assertOk()
             ->assertSee('Home')
             ->assertSee('Festive Ensembles')
-            ->assertSee(route('storefront.shop', ['category' => 'Festive Ensembles']), false)
+            ->assertSee(route('storefront.collections'), false)
             ->assertSee('Contact Us')
             ->assertSee(route('storefront.contact'), false)
             ->assertDontSee('Pakistani Edit');

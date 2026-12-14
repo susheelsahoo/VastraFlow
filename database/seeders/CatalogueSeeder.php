@@ -97,7 +97,7 @@ class CatalogueSeeder extends Seeder
     private function seedCategories(): array
     {
         $categories = [
-            'stitched-suits' => [
+            'stitched-suits-anarkalis' => [
                 'name' => 'Stitched Suits & Anarkalis',
                 'description' => 'Ready-to-wear embroidered suits and Anarkali sets.',
                 'sort_order' => 1,
@@ -235,7 +235,7 @@ class CatalogueSeeder extends Seeder
                 'description' => 'A rich maroon velvet suit finished with intricate zari embroidery for winter celebrations.',
                 'price' => '8990.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'stitched-suits',
+                'category' => 'stitched-suits-anarkalis',
                 'collections' => ['new-arrivals', 'winter-edit', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-velvet-suit.svg',
                 'variants' => [
@@ -262,7 +262,7 @@ class CatalogueSeeder extends Seeder
                 'description' => 'A flowing rose Anarkali set with tonal embroidery and a coordinated dupatta.',
                 'price' => '7490.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'stitched-suits',
+                'category' => 'stitched-suits-anarkalis',
                 'collections' => ['new-arrivals', 'festive-trousseau'],
                 'image' => 'products/demo/gurniwaz-anarkali.svg',
                 'variants' => [

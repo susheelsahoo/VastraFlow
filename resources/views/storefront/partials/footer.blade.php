@@ -15,10 +15,10 @@
                 <h4>Collections</h4>
                 <ul>
                     <li><a href="{{ route('storefront.collections') }}">All Collection</a></li>
-                    <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Stitched')">Stitched Suits &amp; Anarkali</a></li>
-                    <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Unstitched Suits')">Unstitched Suits</a></li>
-                    <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Pakistani Collection')">Pakistani Collection</a></li>
-                    <li><a href="{{ route('storefront.home') }}#collection" onclick="setCategoryFilter('Co-ord Sets')">Kaftans &amp; Co-ord Sets</a></li>
+                    <li><a href="{{ route('storefront.collections.category', ['category' => 'stitched-suits-anarkalis']) }}">Stitched Suits &amp; Anarkali</a></li>
+                    <li><a href="{{ route('storefront.collections.category', ['category' => 'unstitched-suits']) }}">Unstitched Suits</a></li>
+                    <li><a href="{{ route('storefront.collections.category', ['category' => 'dresses-co-ords']) }}">Dresses &amp; Co-ords</a></li>
+                    <li><a href="{{ route('storefront.collections.category', ['category' => 'festive-ensembles']) }}">Festive Ensembles</a></li>
                 </ul>
             </div>
             <div class="footer-col">

@@ -23,7 +23,7 @@
 
             <div class="categories-grid categories-grid--wrap">
                 @forelse ($categories as $category)
-                    <a href="#collection-products" class="category-card" data-category-name="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.categoryName)">
+                    <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}#collection-products" class="category-card">
                         <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
                         <div class="category-card-body">
                             <div>

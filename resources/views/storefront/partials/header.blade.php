@@ -15,9 +15,9 @@
         <nav class="nav-links" id="mainNavLinks" aria-label="Main navigation">
             <a href="{{ route('storefront.home') }}" @class(['active' => request()->routeIs('storefront.home')])>Home</a>
             <a href="{{ route('storefront.collections') }}" @class(['active' => request()->routeIs('storefront.collections')])>All Collection</a>
-            <a href="{{ route('storefront.collections.category', ['category' => 'Stitched']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'Stitched'])>Stitched</a>
-            <a href="{{ route('storefront.collections.category', ['category' => 'Unstitched Suits']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'Unstitched Suits'])>Unstitched Suits</a>
-            <a href="{{ route('storefront.collections.category', ['category' => 'Festive Ensembles']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'Festive Ensembles'])>Festive Ensembles</a>
+            <a href="{{ route('storefront.collections.category', ['category' => 'stitched-suits-anarkalis']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'stitched-suits-anarkalis'])>Stitched</a>
+            <a href="{{ route('storefront.collections.category', ['category' => 'unstitched-suits']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'unstitched-suits'])>Unstitched Suits</a>
+            <a href="{{ route('storefront.collections.category', ['category' => 'festive-ensembles']) }}" @class(['active' => request()->routeIs('storefront.collections.category') && request()->route('category') === 'festive-ensembles'])>Festive Ensembles</a>
             <a href="{{ route('storefront.contact') }}" @class(['active' => request()->routeIs('storefront.contact')])>Contact Us</a>
         </nav>
 

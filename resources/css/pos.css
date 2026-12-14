@@ -750,7 +750,22 @@ input {
 .pos-payment-methods {
     display: grid;
     gap: 0.45rem;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.pos-store-selector {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    max-width: 28rem;
+}
+
+.pos-store-selector label {
+    color: var(--pos-muted);
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-weight: 700;
 }
 
 .pos-payment-methods button {

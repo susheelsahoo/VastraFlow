@@ -21,6 +21,9 @@ class StorefrontProductController extends Controller
                 ->where('is_active', true)
                 ->with('inventories:id,product_variant_id,quantity_on_hand,quantity_reserved'),
         ]);
+        $product->load(['reviews' => fn ($query) => $query->where('is_approved', true)->latest()]);
+        $product->loadCount(['reviews as approved_reviews_count' => fn ($query) => $query->where('is_approved', true)]);
+        $product->loadAvg('reviews as reviews_avg_rating', 'rating');
 
         $relatedProducts = Product::query()
             ->whereKeyNot($product->getKey())

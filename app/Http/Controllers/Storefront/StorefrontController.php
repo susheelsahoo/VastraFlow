@@ -55,7 +55,19 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function collections(?string $category = null): View
+    public function collections(): View
+    {
+        return $this->collectionsView(null);
+    }
+
+    public function categoryCollections(Category $category): View
+    {
+        abort_unless($category->is_active, 404);
+
+        return $this->collectionsView($category->name);
+    }
+
+    private function collectionsView(?string $category): View
     {
         $products = $this->publishedProducts();
         $collections = ProductCollection::query()
@@ -101,7 +113,7 @@ class StorefrontController extends Controller
 
     /**
      * @param  Collection<int, Product>  $products
-     * @return list<array{name: string, description: string|null, productsCount: int, image: string}>
+     * @return list<array{name: string, slug: string, description: string|null, productsCount: int, image: string}>
      */
     private function categoryCards(Collection $products): array
     {
@@ -118,6 +130,7 @@ class StorefrontController extends Controller
 
                 return [
                     'name' => $category->name,
+                    'slug' => $category->slug,
                     'description' => $category->description,
                     'productsCount' => $category->published_products_count,
                     'image' => $imagePath
@@ -134,11 +147,13 @@ class StorefrontController extends Controller
     {
         return Product::query()
             ->where('status', ProductStatus::Published)
+            ->whereHas('category', fn (Builder $query): Builder => $query->where('is_active', true))
             ->with([
                 'category:id,name',
                 'collections:id,name',
                 'images:id,product_id,path,alt_text',
-                'variants:id,product_id,size,colour',
+                'variants' => fn ($query) => $query->where('is_active', true)
+                    ->select('id', 'product_id', 'size', 'colour', 'is_active'),
             ])
             ->latest('published_at')
             ->get();
@@ -179,6 +194,11 @@ class StorefrontController extends Controller
                     'hex' => $this->colourHex($colour),
                 ])->values()->all(),
                 'sizes' => $product->variants->pluck('size')->unique()->values()->all(),
+                'variants' => $product->variants->map(fn ($variant): array => [
+                    'id' => $variant->getKey(),
+                    'colour' => $variant->colour,
+                    'size' => $variant->size,
+                ])->values()->all(),
                 'description' => $product->description ?? '',
                 'materials' => '',
                 'dimensions' => '',

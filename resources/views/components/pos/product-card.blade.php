@@ -6,6 +6,7 @@
     'stock',
     'image',
     'barcode',
+    'variantId',
     'sku',
     'variant',
 ])
@@ -19,6 +20,7 @@
     data-stock="{{ $stock }}"
     data-image="{{ $image }}"
     data-barcode="{{ $barcode }}"
+    data-variant-id="{{ $variantId }}"
     data-sku="{{ $sku }}"
     data-variant="{{ $variant }}"
 >

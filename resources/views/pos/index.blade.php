@@ -1,6 +1,6 @@
 @extends('layouts.pos')
 
-@section('title', 'Point of Sale Preview')
+@section('title', 'Point of Sale')
 
 @section('content')
     <div class="pos-workspace">
@@ -12,11 +12,29 @@
                     <p>Scan a barcode or select an available item.</p>
                 </div>
                 <div class="pos-session-card">
-                    <span>Today’s preview</span>
-                    <strong>₹0.00</strong>
-                    <small>0 completed sales</small>
+                    <span>Sales are recorded</span>
+                    <strong>Live POS</strong>
+                    <small>Prices include GST</small>
                 </div>
             </div>
+
+            @if ($staffUser->isAdmin())
+                <form method="GET" action="{{ route('pos.preview') }}" class="pos-store-selector">
+                    <label for="posStore">Selling from</label>
+                    <select id="posStore" name="store_id" class="form-select" onchange="this.form.submit()">
+                        @foreach ($stores as $store)
+                            <option value="{{ $store->id }}" @selected((int) $selectedStoreId === $store->id)>{{ $store->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+
+            @if ($completedSale)
+                <div class="alert alert-success" role="status">Sale {{ $completedSale['sale_number'] }} completed for ₹{{ number_format((float) $completedSale['total'], 2) }}.</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+            @endif
 
             <div class="pos-search-panel">
                 <div class="pos-barcode-input">
@@ -24,7 +42,7 @@
                     <input type="search" data-product-search aria-label="Scan barcode or search products" placeholder="Scan barcode, enter SKU, or search products">
                     <kbd>F2</kbd>
                 </div>
-                <button type="button" class="btn pos-scan-button" data-preview-action="Scanner input will use the approved barcode model and hardware.">
+                <button type="button" class="btn pos-scan-button" data-focus-search>
                     Scan item
                 </button>
             </div>
@@ -48,6 +66,7 @@
                             :stock="$availableQuantity"
                             :image="$primaryImage ? Illuminate\Support\Facades\Storage::disk('public')->url($primaryImage->path) : asset('storefront/assets/images/gurniwaz-velvet-suit.svg')"
                             :barcode="$variant->barcode"
+                            :variant-id="$variant->id"
                             :sku="$variant->sku"
                             :variant="$variant->colour.' · '.$variant->size"
                         />

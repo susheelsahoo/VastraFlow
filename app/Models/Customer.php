@@ -21,6 +21,18 @@ class Customer extends Model
         return $this->hasMany(CustomerAddress::class);
     }
 
+    /** @return HasMany<Sale, $this> */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
+    /** @return HasMany<ReturnRequest, $this> */
+    public function returnRequests(): HasMany
+    {
+        return $this->hasMany(ReturnRequest::class);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'public_id';

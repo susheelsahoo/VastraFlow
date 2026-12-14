@@ -27,6 +27,18 @@ class ProductVariant extends Model
         return $this->hasMany(Inventory::class);
     }
 
+    /** @return HasMany<SaleItem, $this> */
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
+
+    /** @return HasMany<ReturnItem, $this> */
+    public function returnItems(): HasMany
+    {
+        return $this->hasMany(ReturnItem::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

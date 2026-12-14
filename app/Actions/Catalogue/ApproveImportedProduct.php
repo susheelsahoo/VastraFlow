@@ -96,6 +96,7 @@ class ApproveImportedProduct
                         movementType: StockMovementType::OpeningStock,
                         reasonCode: 'initial_import',
                         note: 'Opening quantity from product import batch '.$batch->id,
+                        productImportBatchId: $batch->id,
                     );
                 }
             }

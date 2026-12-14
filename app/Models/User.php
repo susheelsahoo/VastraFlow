@@ -62,6 +62,12 @@ class User extends Authenticatable
         return $this->belongsTo(Store::class);
     }
 
+    /** @return HasMany<Sale, $this> */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'cashier_id');
+    }
+
     /**
      * Get the attributes that should be cast.
      *

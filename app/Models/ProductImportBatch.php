@@ -28,6 +28,12 @@ class ProductImportBatch extends Model
         return $this->hasMany(Product::class, 'product_import_batch_id');
     }
 
+    /** @return HasMany<StockMovement, $this> */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

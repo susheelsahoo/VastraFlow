@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-#[Fillable(['inventory_id', 'product_variant_id', 'store_id', 'actor_id', 'movement_type', 'quantity_change', 'quantity_before', 'quantity_after', 'reason_code', 'note', 'occurred_at'])]
+#[Fillable(['inventory_id', 'product_variant_id', 'store_id', 'actor_id', 'product_import_batch_id', 'movement_type', 'quantity_change', 'quantity_before', 'quantity_after', 'reason_code', 'note', 'occurred_at'])]
 class StockMovement extends Model
 {
     /** @use HasFactory<StockMovementFactory> */
@@ -40,6 +40,12 @@ class StockMovement extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    /** @return BelongsTo<ProductImportBatch, $this> */
+    public function productImportBatch(): BelongsTo
+    {
+        return $this->belongsTo(ProductImportBatch::class);
     }
 
     /** @return array<string, string> */

@@ -55,6 +55,24 @@
                     CRM Customers
                 </a>
             @endcan
+            @can('viewAny', App\Models\Coupon::class)
+                <a
+                    href="{{ route('admin.coupons.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.coupons.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.coupons.')) aria-current="page" @endif
+                >
+                    Coupons
+                </a>
+            @endcan
+            @can('viewAny', App\Models\ProductReview::class)
+                <a
+                    href="{{ route('admin.reviews.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.reviews.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.reviews.')) aria-current="page" @endif
+                >
+                    Product Reviews
+                </a>
+            @endcan
             @can('viewAny', App\Models\Product::class)
                 <button
                     type="button"
@@ -136,7 +154,15 @@
             @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
                 <a href="{{ route('pos.preview') }}" class="nav-link">Point of Sale Preview</a>
             @endif
-            <span class="nav-link disabled" aria-disabled="true">Online Orders</span>
+            @can('viewAny', App\Models\Order::class)
+                <a
+                    href="{{ route('admin.orders.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.orders.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.orders.')) aria-current="page" @endif
+                >
+                    Online Orders
+                </a>
+            @endcan
 
             @can('viewAny', App\Models\WebsiteSetting::class)
                 <span class="admin-sidebar-section mt-3">Administration</span>

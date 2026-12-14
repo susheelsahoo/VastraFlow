@@ -235,6 +235,8 @@ function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
   const prod = CATALOG.find(p => p.id === productId);
   if (!prod) return;
   const chosenVariant = variantText || `${prod.swatches[0].name} • ${prod.sizes[0]}`;
+  const [colour, size] = chosenVariant.split(/\s+[•·]\s+/);
+  const selectedVariant = prod.variants?.find(variant => variant.colour === colour && variant.size === size);
   const existing = StoreState.cart.find(item => item.id === productId && item.variant === chosenVariant);
   if (existing) {
     existing.qty += qty;
@@ -245,6 +247,7 @@ function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
       price: prod.price,
       image: prod.image,
       variant: chosenVariant,
+      variantId: selectedVariant?.id,
       qty
     });
   }

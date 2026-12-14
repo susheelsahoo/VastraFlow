@@ -20,8 +20,7 @@
                 value="{{ $variant['sku'] ?? '' }}"
                 class="form-control @error('variants.'.$index.'.sku') is-invalid @enderror"
                 maxlength="80"
-                placeholder="Example: GNB-NZ-L-WN"
-                required
+                placeholder="Generated automatically if left blank"
             >
             @error('variants.'.$index.'.sku')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
@@ -34,8 +33,7 @@
                 value="{{ $variant['barcode'] ?? '' }}"
                 class="form-control @error('variants.'.$index.'.barcode') is-invalid @enderror"
                 maxlength="64"
-                placeholder="Scan or enter barcode"
-                required
+                placeholder="Generated automatically if left blank"
             >
             @error('variants.'.$index.'.barcode')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
