@@ -55,7 +55,7 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function collections(): View
+    public function collections(?string $category = null): View
     {
         $products = $this->publishedProducts();
         $collections = ProductCollection::query()
@@ -70,6 +70,7 @@ class StorefrontController extends Controller
             'catalogue' => $this->catalogue($products),
             'categories' => $this->categoryCards($products),
             'collections' => $collections,
+            'selectedCategory' => $category,
         ]);
     }
 

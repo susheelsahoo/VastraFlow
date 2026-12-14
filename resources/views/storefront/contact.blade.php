@@ -31,7 +31,7 @@
                     <h1 class="section-heading">Contact Us</h1>
                     <p>Connect with {{ $websiteBrandName ?? 'Gurniwaz Boutique' }} for sizing guidance, custom stitching, or in-store visits.</p>
                 </div>
-                <a href="{{ route('storefront.shop') }}" class="btn btn-secondary btn-sm">Explore All Collection</a>
+                <a href="{{ route('storefront.collections') }}" class="btn btn-secondary btn-sm">Explore All Collection</a>
             </div>
 
             <div class="contact-layout">

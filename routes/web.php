@@ -24,7 +24,8 @@ use App\Http\Controllers\Storefront\StorefrontProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', StorefrontController::class)->name('storefront.home');
-Route::get('/shop', [StorefrontController::class, 'shop'])->name('storefront.shop');
+Route::get('/collections/category/{category}', [StorefrontController::class, 'collections'])
+    ->name('storefront.collections.category');
 Route::get('/collections', [StorefrontController::class, 'collections'])->name('storefront.collections');
 Route::get('/stitched-unstitched', [StorefrontController::class, 'stitchedUnstitched'])->name('storefront.stitched-unstitched');
 Route::get('/contact', [StorefrontController::class, 'contact'])->name('storefront.contact');

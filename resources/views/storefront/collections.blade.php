@@ -84,5 +84,6 @@
 @push('catalogue-data')
     <script>
         window.storefrontCatalog = {{ Illuminate\Support\Js::from($catalogue) }};
+        window.storefrontSelectedCategory = {{ Illuminate\Support\Js::from($selectedCategory) }};
     </script>
 @endpush

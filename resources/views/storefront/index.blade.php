@@ -17,11 +17,11 @@
             Discover bespoke stitched Anarkalis, embroidered Pakistani phirans, plush micro-velvet suits, and artisanal unstitched fabrics crafted for modern heritage wardrobes.
           </p>
           <div class="hero-cta-group">
-            <a href="{{ route('storefront.shop') }}" class="btn btn-primary">
+            <a href="{{ route('storefront.collections') }}" class="btn btn-primary">
               Shop New Arrivals
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
-            <a href="{{ route('storefront.shop') }}" class="btn btn-secondary">Explore Shop</a>
+            <a href="{{ route('storefront.collections') }}" class="btn btn-secondary">Explore Collections</a>
           </div>
 
           <div class="hero-metrics">
@@ -47,7 +47,7 @@
           <div class="hero-image-frame">
             <img src="{{ asset('ecommerce/assets/images/corduroy-dress-camel.jpeg') }}" alt="Camel Embroidered Corduroy Midi Dress">
           </div>
-          <a href="{{ $heroFeatured['url'] ?? route('storefront.shop') }}" class="hero-floating-card">
+          <a href="{{ $heroFeatured['url'] ?? route('storefront.collections') }}" class="hero-floating-card">
             <img class="hero-floating-thumb" src="{{ $heroFeatured['image'] ?? asset('ecommerce/assets/images/punjabi-suit-royal-purple.jpeg') }}" alt="{{ $heroFeatured['name'] ?? 'Featured Gurniwaz Ensemble' }}">
             <div>
               <div class="hero-floating-tag">Latest Article</div>
@@ -174,7 +174,7 @@
         </div>
 
         <div class="latest-products-footer">
-          <a href="{{ route('storefront.shop') }}" class="btn btn-secondary">View all styles</a>
+          <a href="{{ route('storefront.collections') }}" class="btn btn-secondary">View all styles</a>
         </div>
       </div>
     </section>
