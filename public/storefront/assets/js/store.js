@@ -682,10 +682,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Render catalog with the selected category from the collections route.
+  // Render catalog with the selected category from the collections route or ?category= query parameter.
   if (document.getElementById('productsGrid')) {
-    if (window.storefrontSelectedCategory) {
-      setCategoryFilter(window.storefrontSelectedCategory);
+    const selectedCategory = window.storefrontSelectedCategory
+      || new URLSearchParams(window.location.search).get('category');
+    if (selectedCategory) {
+      setCategoryFilter(selectedCategory);
     } else {
       renderCatalog();
     }

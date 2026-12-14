@@ -36,7 +36,9 @@ Route::get('/collections/category/{category:slug}', [StorefrontController::class
 Route::get('/collections', [StorefrontController::class, 'collections'])->name('storefront.collections');
 Route::get('/stitched-unstitched', [StorefrontController::class, 'stitchedUnstitched'])->name('storefront.stitched-unstitched');
 Route::get('/contact', [StorefrontController::class, 'contact'])->name('storefront.contact');
-Route::get('/storefront', StorefrontController::class)->name('storefront.legacy-home');
+Route::get('/privacy-policy', [StorefrontController::class, 'privacyPolicy'])->name('storefront.privacy-policy');
+Route::get('/terms-and-conditions', [StorefrontController::class, 'terms'])->name('storefront.terms');
+Route::get('/return-policy', [StorefrontController::class, 'returnPolicy'])->name('storefront.return-policy');
 Route::get('/storefront/index.html', StorefrontController::class);
 Route::get('/storefront/catalogue.json', [StorefrontController::class, 'catalogueJson'])->name('storefront.catalogue');
 Route::get('/products/{product:slug}', StorefrontProductController::class)->name('storefront.products.show');

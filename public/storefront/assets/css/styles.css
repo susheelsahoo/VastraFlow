@@ -1447,28 +1447,73 @@ ul {
   max-width: 300px;
 }
 
+.footer-social {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--bg-dark-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(250, 248, 245, 0.85);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.footer-social-link:hover {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  background-color: rgba(196, 154, 69, 0.12);
+  transform: translateY(-2px);
+}
+
 .footer-col h4 {
-  font-size: 0.78rem;
+  position: relative;
+  font-size: 0.76rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: rgba(250, 248, 245, 0.55);
+  letter-spacing: 0.16em;
+  color: rgba(250, 248, 245, 0.72);
+  padding-bottom: 12px;
   margin-bottom: 18px;
+}
+
+.footer-col h4::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--accent-gold);
 }
 
 .footer-col ul {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
 }
 
 .footer-col a {
+  display: inline-flex;
+  align-items: center;
   font-size: 0.9rem;
-  color: rgba(250, 248, 245, 0.82);
-  transition: color var(--transition-fast);
+  line-height: 1.5;
+  color: rgba(250, 248, 245, 0.8);
+  transition: color var(--transition-fast), transform var(--transition-fast);
 }
 
 .footer-col a:hover {
   color: var(--accent-gold);
+  transform: translateX(4px);
 }
 
 .footer-bottom {
@@ -2173,6 +2218,78 @@ ul {
   text-align: center;
 }
 
+/* Client Care Policy Pages */
+.policy-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 0.7fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.policy-card {
+  display: grid;
+  gap: 24px;
+}
+
+.policy-section + .policy-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--border-light);
+}
+
+.policy-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.policy-section p {
+  color: var(--ink-secondary);
+  line-height: 1.7;
+  margin: 0;
+}
+
+.policy-aside h3 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+  margin: 6px 0 14px;
+}
+
+.policy-links {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.policy-links a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+  color: var(--ink-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.policy-links a:hover,
+.policy-links a.active {
+  background-color: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.policy-contact-note {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.policy-contact-note a {
+  color: var(--accent-terracotta);
+  font-weight: 600;
+}
+
 .radio-cards {
   display: grid;
   gap: 10px;
@@ -2243,7 +2360,8 @@ ul {
   .lookbook-box,
   .pdp-grid,
   .checkout-layout,
-  .contact-layout {
+  .contact-layout,
+  .policy-layout {
     grid-template-columns: 1fr;
   }
 }

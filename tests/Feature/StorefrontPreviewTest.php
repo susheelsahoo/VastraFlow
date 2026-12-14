@@ -22,8 +22,8 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.index');
         $response->assertSee('GURNIWAZ');
-        $response->assertSee('Client preview');
-        $response->assertSee('orders, payments, and stock changes are not recorded');
+        $response->assertSee('First Order Offer');
+        $response->assertSee('GURNIWAZ10');
         $response->assertSee('Client Care');
     }
 
@@ -34,7 +34,7 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.product');
         $response->assertSee('Ensemble Details');
-        $response->assertSee('Client preview');
+        $response->assertSee('First Order Offer');
         $response->assertSee('Client Care');
     }
 
@@ -147,15 +147,50 @@ class StorefrontPreviewTest extends TestCase
             ->assertOk()
             ->assertSee('Home')
             ->assertSee('Festive Ensembles')
-            ->assertSee(route('storefront.collections'), false)
+            ->assertSee(route('storefront.collections.category', ['category' => 'Festive Ensembles']), false)
             ->assertSee('Contact Us')
             ->assertSee(route('storefront.contact'), false)
             ->assertDontSee('Pakistani Edit');
+
+        $this->get(route('storefront.collections.category', ['category' => 'Stitched']))
+            ->assertOk()
+            ->assertViewIs('storefront.collections')
+            ->assertSee('Filtered Collection')
+            ->assertSee('Stitched')
+            ->assertDontSee('Signature Boutique Edits');
 
         $this->get(route('storefront.contact'))
             ->assertOk()
             ->assertViewIs('storefront.contact')
             ->assertSee('Contact Us')
             ->assertSee('Client Inquiry');
+    }
+
+    public function test_footer_displays_menu_collections_and_client_care_policies_without_client_preview_label(): void
+    {
+        $this->get(route('storefront.home'))
+            ->assertOk()
+            ->assertDontSee('Client Preview Storefront.')
+            ->assertSee('7 Days Return Policy')
+            ->assertSee('Privacy Policy')
+            ->assertSee('Terms &amp; Conditions', false)
+            ->assertSee(route('storefront.return-policy'), false)
+            ->assertSee(route('storefront.privacy-policy'), false)
+            ->assertSee(route('storefront.terms'), false);
+
+        $this->get(route('storefront.privacy-policy'))
+            ->assertOk()
+            ->assertViewIs('storefront.policy')
+            ->assertSee('Privacy Policy');
+
+        $this->get(route('storefront.terms'))
+            ->assertOk()
+            ->assertViewIs('storefront.policy')
+            ->assertSee('Terms &amp; Conditions', false);
+
+        $this->get(route('storefront.return-policy'))
+            ->assertOk()
+            ->assertViewIs('storefront.policy')
+            ->assertSee('7 Days Return Policy');
     }
 }
