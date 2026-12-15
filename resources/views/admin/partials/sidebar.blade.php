@@ -36,41 +36,13 @@
                 Dashboard
             </a>
 
-            <span class="admin-sidebar-section mt-3">Management</span>
-            @can('viewAny', App\Models\User::class)
+            @can('viewAny', App\Models\Order::class)
                 <a
-                    href="{{ route('admin.users.index') }}"
-                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.users.')])
-                    @if (str_starts_with($currentRoute ?? '', 'admin.users.')) aria-current="page" @endif
+                    href="{{ route('admin.orders.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.orders.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.orders.')) aria-current="page" @endif
                 >
-                    Staff Users
-                </a>
-            @endcan
-            @can('viewAny', App\Models\Customer::class)
-                <a
-                    href="{{ route('admin.customers.index') }}"
-                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.customers.')])
-                    @if (str_starts_with($currentRoute ?? '', 'admin.customers.')) aria-current="page" @endif
-                >
-                    CRM Customers
-                </a>
-            @endcan
-            @can('viewAny', App\Models\Coupon::class)
-                <a
-                    href="{{ route('admin.coupons.index') }}"
-                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.coupons.')])
-                    @if (str_starts_with($currentRoute ?? '', 'admin.coupons.')) aria-current="page" @endif
-                >
-                    Coupons
-                </a>
-            @endcan
-            @can('viewAny', App\Models\ProductReview::class)
-                <a
-                    href="{{ route('admin.reviews.index') }}"
-                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.reviews.')])
-                    @if (str_starts_with($currentRoute ?? '', 'admin.reviews.')) aria-current="page" @endif
-                >
-                    Product Reviews
+                    Online Orders
                 </a>
             @endcan
             @can('viewAny', App\Models\Product::class)
@@ -151,18 +123,46 @@
                     </nav>
                 </div>
             @endcan
+            <span class="admin-sidebar-section mt-3">Management</span>
+            @can('viewAny', App\Models\User::class)
+                <a
+                    href="{{ route('admin.users.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.users.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.users.')) aria-current="page" @endif
+                >
+                    Staff Users
+                </a>
+            @endcan
+            @can('viewAny', App\Models\Customer::class)
+                <a
+                    href="{{ route('admin.customers.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.customers.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.customers.')) aria-current="page" @endif
+                >
+                    CRM Customers
+                </a>
+            @endcan
+            @can('viewAny', App\Models\Coupon::class)
+                <a
+                    href="{{ route('admin.coupons.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.coupons.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.coupons.')) aria-current="page" @endif
+                >
+                    Coupons
+                </a>
+            @endcan
+            @can('viewAny', App\Models\ProductReview::class)
+                <a
+                    href="{{ route('admin.reviews.index') }}"
+                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.reviews.')])
+                    @if (str_starts_with($currentRoute ?? '', 'admin.reviews.')) aria-current="page" @endif
+                >
+                    Product Reviews
+                </a>
+            @endcan
             @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
                 <a href="{{ route('pos.preview') }}" class="nav-link">Point of Sale Preview</a>
             @endif
-            @can('viewAny', App\Models\Order::class)
-                <a
-                    href="{{ route('admin.orders.index') }}"
-                    @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.orders.')])
-                    @if (str_starts_with($currentRoute ?? '', 'admin.orders.')) aria-current="page" @endif
-                >
-                    Online Orders
-                </a>
-            @endcan
 
             @can('viewAny', App\Models\WebsiteSetting::class)
                 <span class="admin-sidebar-section mt-3">Administration</span>

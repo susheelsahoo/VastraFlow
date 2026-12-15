@@ -12,10 +12,14 @@ use Illuminate\Support\Facades\DB;
 
 class StageProductImport
 {
-    public function __construct(private readonly ImportProductsFromSpreadsheet $importProducts) {}
+    public function __construct(
+        private readonly ImportProductsFromSpreadsheet $importProducts,
+        private readonly ReleaseDiscardedProductIdentifiers $releaseDiscardedProductIdentifiers,
+    ) {}
 
     public function handle(UploadedFile $file, User $actor, Request $request): ProductImportBatch
     {
+        $this->releaseDiscardedProductIdentifiers->handle();
         $preview = $this->importProducts->preview($file);
 
         return DB::transaction(function () use ($file, $preview, $actor, $request): ProductImportBatch {

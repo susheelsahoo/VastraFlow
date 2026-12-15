@@ -13,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class DeletePendingReviewProduct
 {
-    public function __construct(private readonly UpdateProductImportBatchStatus $updateBatchStatus) {}
+    public function __construct(
+        private readonly UpdateProductImportBatchStatus $updateBatchStatus,
+        private readonly ReleaseDiscardedProductIdentifiers $releaseDiscardedProductIdentifiers,
+    ) {}
 
     public function handle(Product $product, User $actor, Request $request): void
     {
@@ -46,6 +49,8 @@ class DeletePendingReviewProduct
                 'import_batch_id' => $batch->id,
             ];
             $product->delete();
+            $this->updateBatchStatus->handle($batch);
+            $this->releaseDiscardedProductIdentifiers->handle();
 
             AuditLog::record(
                 event: 'catalogue.product_import.product_removed',
@@ -55,8 +60,6 @@ class DeletePendingReviewProduct
                 newValues: ['deleted_at' => $product->deleted_at?->toISOString()],
                 request: $request,
             );
-
-            $this->updateBatchStatus->handle($batch);
         });
     }
 }
