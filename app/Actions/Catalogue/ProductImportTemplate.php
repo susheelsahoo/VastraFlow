@@ -27,7 +27,6 @@ class ProductImportTemplate
         'Size',
         'Colour',
         'SKU',
-        'Barcode',
         'Store 1 Quantity',
         'Store 2 Quantity',
     ];
@@ -53,7 +52,7 @@ class ProductImportTemplate
             ['Product Code groups variants in this workbook. Keep it identical for all variants of a product and unique between products.'],
             ['Category Name and Collection Names must match existing Admin catalogue names. Separate multiple collection names with |.'],
             ['Classification must be stitched or unstitched. Prices are in INR, and Original Price must be at least the Selling Price.'],
-            ['Enter SKU and Barcode as text so Excel does not remove leading zeros. Each variant needs a unique SKU and Barcode.'],
+            ['Enter SKU as text so Excel does not remove leading zeros. VastraFlow generates a unique barcode for every variant during upload.'],
             ['Store quantities are opening on-hand stock for Store 1 and Store 2. They must be whole numbers from 0 to 1,000,000.'],
             ['Imported products start as Pending Review with zero stock. Approve each product after review to move it to Draft and add the listed store quantities; publish it manually later in Admin.'],
             ['Product images are not imported from this workbook. Add images from the product editor after import.'],
@@ -75,8 +74,8 @@ class ProductImportTemplate
         $this->styleProductSheet($example);
         if ($sampleRows !== []) {
             $lastSampleRow = count($sampleRows) + 1;
-            $example->getStyle('A2:N'.$lastSampleRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF8E7');
-            $example->getStyle('K2:L'.$lastSampleRow)->getNumberFormat()->setFormatCode('@');
+            $example->getStyle('A2:M'.$lastSampleRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF8E7');
+            $example->getStyle('K2:K'.$lastSampleRow)->getNumberFormat()->setFormatCode('@');
         }
 
         return response()->streamDownload(function () use ($spreadsheet): void {
@@ -105,7 +104,6 @@ class ProductImportTemplate
         }
 
         $token = Str::upper(Str::random(8));
-        $barcode = (string) random_int(1000000000000, 9999999999998);
         $base = [
             'SAMPLE-'.$token,
             'Sample Import Product '.$token,
@@ -118,8 +116,8 @@ class ProductImportTemplate
         ];
 
         return [
-            [...$base, 'M', 'Maroon', 'GNB-'.$token.'-M-MR', $barcode, 0, 0],
-            [...$base, 'L', 'Maroon', 'GNB-'.$token.'-L-MR', (string) ((int) $barcode + 1), 0, 0],
+            [...$base, 'M', 'Maroon', 'GNB-'.$token.'-M-MR', 0, 0],
+            [...$base, 'L', 'Maroon', 'GNB-'.$token.'-L-MR', 0, 0],
         ];
     }
 
@@ -140,14 +138,14 @@ class ProductImportTemplate
     private function styleProductSheet(Worksheet $worksheet): void
     {
         $worksheet->freezePane('A2');
-        $worksheet->setAutoFilter('A1:N501');
+        $worksheet->setAutoFilter('A1:M501');
         $worksheet->getRowDimension(1)->setRowHeight(32);
-        $worksheet->getStyle('A1:N1')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
-        $worksheet->getStyle('A1:N1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF7C2D4D');
-        $worksheet->getStyle('A1:N1')->getAlignment()->setWrapText(true)->setVertical('center');
+        $worksheet->getStyle('A1:M1')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+        $worksheet->getStyle('A1:M1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF7C2D4D');
+        $worksheet->getStyle('A1:M1')->getAlignment()->setWrapText(true)->setVertical('center');
         $worksheet->getStyle('G2:H501')->getNumberFormat()->setFormatCode('0.00');
-        $worksheet->getStyle('K2:L501')->getNumberFormat()->setFormatCode('@');
-        $worksheet->getStyle('M2:N501')->getNumberFormat()->setFormatCode('0');
+        $worksheet->getStyle('K2:K501')->getNumberFormat()->setFormatCode('@');
+        $worksheet->getStyle('L2:M501')->getNumberFormat()->setFormatCode('0');
 
         foreach ([
             'A' => 18,
@@ -161,9 +159,8 @@ class ProductImportTemplate
             'I' => 14,
             'J' => 16,
             'K' => 22,
-            'L' => 22,
+            'L' => 20,
             'M' => 20,
-            'N' => 20,
         ] as $column => $width) {
             $worksheet->getColumnDimension($column)->setWidth($width);
         }

@@ -31,7 +31,7 @@ class StageProductImport
                 'variant_count' => $preview['variants'],
                 'preview_data' => $preview,
             ]);
-            $productIds = $this->importProducts->stagePendingProducts($file, $batch, $actor, $request);
+            $productIds = $this->importProducts->stagePendingProducts($file, $batch, $actor, $request, $preview);
             $preview['items'] = array_map(
                 fn (array $item): array => [
                     ...$item,

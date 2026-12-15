@@ -52,7 +52,7 @@ class PrepareLegacyProductImportBatch
                 true,
             );
             $preview = $this->importProducts->preview($file);
-            $productIds = $this->importProducts->stagePendingProducts($file, $batch, $actor, $request);
+            $productIds = $this->importProducts->stagePendingProducts($file, $batch, $actor, $request, $preview);
             $preview['items'] = array_map(
                 fn (array $item): array => [
                     ...$item,

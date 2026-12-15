@@ -134,8 +134,15 @@ class ImportProductsFromSpreadsheet
         ProductImportBatch $batch,
         User $actor,
         Request $request,
+        array $preview,
     ): array {
-        $products = $this->validatedProducts($file);
+        $barcodeBySku = [];
+        foreach ($preview['items'] as $item) {
+            foreach ($item['variants'] as $variant) {
+                $barcodeBySku[$variant['sku']] = $variant['barcode'];
+            }
+        }
+        $products = $this->validatedProducts($file, $barcodeBySku);
         $productIds = [];
         $storeIds = Store::query()
             ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
@@ -165,11 +172,11 @@ class ImportProductsFromSpreadsheet
      *
      * @throws ValidationException
      */
-    private function validatedProducts(UploadedFile $file): array
+    private function validatedProducts(UploadedFile $file, array $barcodeBySku = []): array
     {
         $errors = [];
         $rows = $this->readRows($file, $errors);
-        $products = $this->groupRows($rows, $errors);
+        $products = $this->groupRows($rows, $errors, $barcodeBySku);
 
         if ($products === []) {
             $errors[] = 'The Products sheet has no product rows. Download a fresh template with a sample product, or add product rows before uploading.';
@@ -223,8 +230,13 @@ class ImportProductsFromSpreadsheet
     {
         $expectedHeaders = ProductImportTemplate::HEADERS;
         $highestColumn = Coordinate::columnIndexFromString($worksheet->getHighestDataColumn());
+        $legacyHeaders = array_merge(
+            array_slice($expectedHeaders, 0, 11),
+            ['Barcode'],
+            array_slice($expectedHeaders, 11),
+        );
 
-        if ($highestColumn !== count($expectedHeaders)) {
+        if (! in_array($highestColumn, [count($expectedHeaders), count($legacyHeaders)], true)) {
             $errors[] = 'The Products sheet must use the template columns without adding or removing columns.';
 
             return [];
@@ -242,11 +254,12 @@ class ImportProductsFromSpreadsheet
             $headers[] = is_string($cell->getValue()) ? trim($cell->getValue()) : '';
         }
 
-        if ($headers !== $expectedHeaders) {
+        if (! in_array($headers, [$expectedHeaders, $legacyHeaders], true)) {
             $errors[] = 'The Products sheet headings do not match the template. Download a fresh template and keep its header row unchanged.';
 
             return [];
         }
+        $hasLegacyBarcodeColumn = $headers === $legacyHeaders;
 
         $highestRow = $worksheet->getHighestDataRow();
         if ($highestRow - 1 > self::MAX_VARIANT_ROWS) {
@@ -259,7 +272,7 @@ class ImportProductsFromSpreadsheet
         for ($row = 2; $row <= $highestRow; $row++) {
             $cells = [];
             $hasFormula = false;
-            for ($column = 1; $column <= count($expectedHeaders); $column++) {
+            for ($column = 1; $column <= $highestColumn; $column++) {
                 $cell = $worksheet->getCell(Coordinate::stringFromColumnIndex($column).$row);
                 if ($cell->getDataType() === DataType::TYPE_FORMULA) {
                     $errors[] = "Row {$row}: formulas are not supported. Replace formula cells with plain values.";
@@ -270,6 +283,9 @@ class ImportProductsFromSpreadsheet
                 }
 
                 $cells[] = $cell->getValue();
+            }
+            if ($hasLegacyBarcodeColumn) {
+                array_splice($cells, 11, 1);
             }
 
             if ($hasFormula || ! $this->isBlankRow($cells)) {
@@ -285,7 +301,7 @@ class ImportProductsFromSpreadsheet
      * @param  list<string>  $errors
      * @return list<array{product_code: string, row: int, attributes: array<string, mixed>}>
      */
-    private function groupRows(array $rows, array &$errors): array
+    private function groupRows(array $rows, array &$errors, array $barcodeBySku): array
     {
         $stores = Store::query()
             ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
@@ -323,9 +339,8 @@ class ImportProductsFromSpreadsheet
             $size = $this->requiredText($cells[8], 'Size', $row, 50, $errors);
             $colour = $this->requiredText($cells[9], 'Colour', $row, 80, $errors);
             $sku = $this->identifier($cells[10], 'SKU', $row, 80, $errors);
-            $barcode = $this->identifier($cells[11], 'Barcode', $row, 64, $errors);
-            $storeOneQuantity = $this->quantity($cells[12], 'Store 1 Quantity', $row, $errors);
-            $storeTwoQuantity = $this->quantity($cells[13], 'Store 2 Quantity', $row, $errors);
+            $storeOneQuantity = $this->quantity($cells[11], 'Store 1 Quantity', $row, $errors);
+            $storeTwoQuantity = $this->quantity($cells[12], 'Store 2 Quantity', $row, $errors);
 
             if ($productCode !== null && ! preg_match('/^[A-Z0-9][A-Z0-9._-]*$/', mb_strtoupper($productCode))) {
                 $errors[] = "Row {$row}: Product Code may contain only letters, numbers, dots, underscores, and hyphens.";
@@ -333,7 +348,7 @@ class ImportProductsFromSpreadsheet
 
             if ($productCode === null || $name === null || $categoryName === null || $classificationValue === null
                 || $originalPrice === null || $price === null || $size === null || $colour === null
-                || $sku === null || $barcode === null || $storeOneQuantity === null || $storeTwoQuantity === null) {
+                || $sku === null || $storeOneQuantity === null || $storeTwoQuantity === null) {
                 continue;
             }
 
@@ -374,6 +389,7 @@ class ImportProductsFromSpreadsheet
 
             $productCode = mb_strtoupper($productCode);
             $sku = mb_strtoupper($sku);
+            $barcode = $barcodeBySku[$sku] ?? $this->generateUniqueBarcode($seenBarcodes);
             $barcode = mb_strtoupper($barcode);
             $combination = $this->normalize($size).'|'.$this->normalize($colour);
             if (isset($seenSkus[$this->normalize($sku)])) {
@@ -381,11 +397,7 @@ class ImportProductsFromSpreadsheet
             } else {
                 $seenSkus[$this->normalize($sku)] = $row;
             }
-            if (isset($seenBarcodes[$this->normalize($barcode)])) {
-                $errors[] = "Row {$row}: Barcode '{$barcode}' is duplicated with row {$seenBarcodes[$this->normalize($barcode)]} in this workbook.";
-            } else {
-                $seenBarcodes[$this->normalize($barcode)] = $row;
-            }
+            $seenBarcodes[$this->normalize($barcode)] = $row;
 
             $profile = [
                 'name' => $name,
@@ -454,6 +466,17 @@ class ImportProductsFromSpreadsheet
             ],
             $groups,
         ));
+    }
+
+    /** @param array<string, int> $seenBarcodes */
+    private function generateUniqueBarcode(array $seenBarcodes): string
+    {
+        do {
+            $barcode = 'GUR'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+        } while (isset($seenBarcodes[$this->normalize($barcode)])
+            || ProductVariant::query()->whereRaw('LOWER(barcode) = ?', [mb_strtolower($barcode)])->exists());
+
+        return $barcode;
     }
 
     /**

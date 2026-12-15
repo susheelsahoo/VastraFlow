@@ -26,6 +26,7 @@
                 <div class="product-import-notes">
                     <span>Category and collection names must already exist.</span>
                     <span>Store quantities are imported as opening stock.</span>
+                    <span>Unique barcodes are generated for each variant and shown during review.</span>
                     <span>Images are added later in the product editor.</span>
                 </div>
 

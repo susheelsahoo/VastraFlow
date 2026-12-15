@@ -110,7 +110,7 @@
         <section class="product-review-list" aria-labelledby="import-products-preview-heading">
             <div class="product-review-list-heading">
                 <div><span class="dashboard-section-kicker">Batch products</span><h2 id="import-products-preview-heading">Review and approve</h2></div>
-                <span class="small text-admin-muted">Prices include GST · store quantities are opening stock</span>
+                <span class="small text-admin-muted">Prices include GST · generated barcode is assigned to each variant</span>
             </div>
 
             <div class="d-grid gap-3">
