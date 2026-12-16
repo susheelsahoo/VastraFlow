@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -69,7 +70,7 @@ class OrderController extends Controller
             if ($target === 'processing') {
                 $store = Store::query()->where('is_active', true)->find($validated['store_id'] ?? null);
                 if (! $store) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'store_id' => 'Choose an active fulfilment store to start processing.',
                     ]);
                 }
@@ -77,7 +78,7 @@ class OrderController extends Controller
                 $lockedOrder->update(['status' => 'processing', 'store_id' => $store->getKey()]);
                 foreach ($lockedOrder->items as $item) {
                     if (! $item->product_variant_id) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'order' => 'An order item is missing its product variant and cannot reserve stock.',
                         ]);
                     }
@@ -86,7 +87,7 @@ class OrderController extends Controller
                         ->where('product_variant_id', $item->product_variant_id)
                         ->first();
                     if (! $inventory) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'store_id' => 'The selected store has no inventory record for every item in this order.',
                         ]);
                     }
@@ -95,7 +96,7 @@ class OrderController extends Controller
             } elseif ($target === 'fulfilled') {
                 $reservations = $lockedOrder->reservations()->where('status', InventoryReservationStatus::Active->value)->get();
                 if ($reservations->count() !== $lockedOrder->items->count()) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'order' => 'Every order item must have an active stock reservation before fulfilment.',
                     ]);
                 }

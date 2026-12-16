@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Enums\SaleStatus;
+use App\Models\Concerns\GeneratesReferenceNumber;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\Concerns\GeneratesReferenceNumber;
 
 #[Fillable([
     'sale_number', 'store_id', 'cashier_id', 'customer_id', 'status', 'subtotal',

@@ -45,8 +45,7 @@ class CheckoutController extends Controller
     public function store(
         StoreOrderRequest $request,
         ResolveCheckoutCustomer $resolveCheckoutCustomer,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $validated = $request->validated();
         $cart = collect($validated['cart']);
         $products = Product::query()
@@ -69,8 +68,7 @@ class CheckoutController extends Controller
             if (! $variant && ! empty($item['variant'])) {
                 $parts = preg_split('/\s+[•·]\s+/', $item['variant'], 2);
                 if (count($parts) === 2) {
-                    $variant = $product->variants->first(fn (ProductVariant $candidate): bool =>
-                        $candidate->colour === $parts[0] && $candidate->size === $parts[1]
+                    $variant = $product->variants->first(fn (ProductVariant $candidate): bool => $candidate->colour === $parts[0] && $candidate->size === $parts[1]
                     );
                 }
             }

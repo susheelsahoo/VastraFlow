@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Storefront;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductReviewRequest;
-use App\Models\Product;
 use App\Models\OrderItem;
+use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 
 class ProductReviewController extends Controller

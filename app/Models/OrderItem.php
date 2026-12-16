@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['order_id', 'product_id', 'product_variant_id', 'product_name', 'variant', 'quantity', 'unit_price', 'line_total'])]
 class OrderItem extends Model

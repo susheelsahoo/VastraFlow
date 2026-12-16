@@ -95,8 +95,8 @@ class ReconcileProductImportBatch
     }
 
     /** @param Collection<int, array<string, mixed>> $items
-     *  @param list<int> $approvedProductIds
-     *  @return array<string, int>
+     * @param  list<int>  $approvedProductIds
+     * @return array<string, int>
      */
     private function expectedApprovedQuantities(Collection $items, array $approvedProductIds): array
     {

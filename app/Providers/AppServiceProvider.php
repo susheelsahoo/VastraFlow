@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Models\Customer;
-use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Pagination\Paginator;

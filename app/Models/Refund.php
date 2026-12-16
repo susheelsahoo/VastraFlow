@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Enums\RefundStatus;
+use App\Models\Concerns\GeneratesReferenceNumber;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\Concerns\GeneratesReferenceNumber;
 
 #[Fillable([
     'refund_number', 'payment_id', 'return_id', 'processed_by', 'status', 'amount',

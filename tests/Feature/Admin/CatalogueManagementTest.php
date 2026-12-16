@@ -19,15 +19,15 @@ use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use RuntimeException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class CatalogueManagementTest extends TestCase
@@ -535,8 +535,7 @@ class CatalogueManagementTest extends TestCase
         ]);
         $this->get(route('admin.products.import-batches.show', $batch))
             ->assertOk()
-            ->assertViewHas('reconciliation', fn (array $reconciliation): bool =>
-                $reconciliation['status'] === 'Awaiting approval'
+            ->assertViewHas('reconciliation', fn (array $reconciliation): bool => $reconciliation['status'] === 'Awaiting approval'
                 && $reconciliation['expected_products'] === 1
                 && $reconciliation['actual_products'] === 1
                 && $reconciliation['pending_products'] === 1
@@ -582,8 +581,7 @@ class CatalogueManagementTest extends TestCase
         $this->assertDatabaseMissing('stock_movements', ['product_import_batch_id' => null]);
         $this->get(route('admin.products.import-batches.show', $batch))
             ->assertOk()
-            ->assertViewHas('reconciliation', fn (array $reconciliation): bool =>
-                $reconciliation['status'] === 'Reconciled'
+            ->assertViewHas('reconciliation', fn (array $reconciliation): bool => $reconciliation['status'] === 'Reconciled'
                 && $reconciliation['is_balanced']
                 && $reconciliation['pending_products'] === 0
                 && $reconciliation['stores'][0]['expected_approved'] === 3
