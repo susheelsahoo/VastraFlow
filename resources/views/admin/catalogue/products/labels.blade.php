@@ -70,7 +70,7 @@
                         </tbody>
                     </table>
                     <div class="label-actions">
-                        <a href="{{ route('admin.products.edit', $product) }}">Back to product</a>
+                        <a href="{{ $backUrl }}">Back</a>
                         <button type="submit">Preview labels</button>
                         @if ($labels !== [])
                             <button type="button" onclick="window.print()">Print {{ count($labels) }} labels</button>

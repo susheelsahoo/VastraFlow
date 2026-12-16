@@ -110,7 +110,7 @@
         <section class="product-review-list" aria-labelledby="import-products-preview-heading">
             <div class="product-review-list-heading">
                 <div><span class="dashboard-section-kicker">Batch products</span><h2 id="import-products-preview-heading">Review and approve</h2></div>
-                <span class="small text-admin-muted">Prices include GST · generated barcode is assigned to each variant</span>
+                <span class="small text-admin-muted">Prices include GST · barcodes are generated on upload and can be printed before approval</span>
             </div>
 
             <div class="d-grid gap-3">
@@ -169,6 +169,9 @@
                             <footer class="product-review-approved-note">This batch was imported before product-level review was added. Use the catalogue to manage current products.</footer>
                         @elseif (! $isRemoved)
                             <footer class="product-review-card-actions">
+                                @if (! $isLegacy && ! $isHistorical && $product !== null)
+                                    <a href="{{ route('admin.products.import-batches.products.labels', [$batch, $product]) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Generate &amp; print barcode labels</a>
+                                @endif
                                 <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View product</a>
                                 @if ($isPending)
                                     <form method="POST" action="{{ route('admin.products.import-batches.products.approve', [$batch, $product]) }}" onsubmit="return confirm('Approve this product? It will move to Draft and its opening stock will be recorded.');">

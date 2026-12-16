@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductImportBatch;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,29 @@ class ProductLabelController extends Controller
     {
         Gate::authorize('view', $product);
 
+        $backUrl = $product->product_import_batch_id === null
+            ? route('admin.products.edit', $product)
+            : route('admin.products.import-batches.show', $product->product_import_batch_id)
+                .'#product-'.$product->getKey();
+
+        return $this->renderLabels($request, $product, $backUrl);
+    }
+
+    public function showForImport(Request $request, ProductImportBatch $batch, Product $product): View
+    {
+        Gate::authorize('create', Product::class);
+
+        abort_unless((int) $product->product_import_batch_id === (int) $batch->getKey(), 404);
+
+        return $this->renderLabels(
+            $request,
+            $product,
+            route('admin.products.import-batches.show', $batch).'#product-'.$product->getKey(),
+        );
+    }
+
+    private function renderLabels(Request $request, Product $product, string $backUrl): View
+    {
         $variants = $product->variants()
             ->where('is_active', true)
             ->orderBy('size')
@@ -75,6 +99,7 @@ class ProductLabelController extends Controller
             'variants' => $variants,
             'quantities' => $quantities,
             'labels' => $labels,
+            'backUrl' => $backUrl,
         ]);
     }
 }

@@ -26,7 +26,7 @@
                 <div class="product-import-notes">
                     <span>Category and collection names must already exist.</span>
                     <span>Store quantities are imported as opening stock.</span>
-                    <span>Unique barcodes are generated for each variant and shown during review.</span>
+                    <span>Unique barcodes are generated for each variant; print product labels from the review page.</span>
                     <span>Images are added later in the product editor.</span>
                 </div>
 
@@ -68,7 +68,7 @@
                 <ol class="product-import-steps">
                     <li><strong>Download the template</strong><span>Use the Products sheet for your upload. The Example sheet shows the expected row format.</span></li>
                     <li><strong>Repeat product details</strong><span>Give each product a Product Code and repeat the same product information on each variant row.</span></li>
-                    <li><strong>Check the catalogue values</strong><span>Category and collection names must match existing Admin records. Every variant needs a unique SKU and barcode.</span></li>
+                    <li><strong>Check the catalogue values</strong><span>Category and collection names must match existing Admin records. Every variant needs a unique SKU; its barcode is generated automatically.</span></li>
                     <li><strong>Enter store quantities</strong><span>Use whole-number opening quantities for Store 1 and Store 2. Use 0 when there is no stock.</span></li>
                     <li><strong>Approve products individually</strong><span>Approved products move to Draft and receive their listed Store 1 and Store 2 opening stock.</span></li>
                 </ol>

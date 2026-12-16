@@ -24,10 +24,10 @@ use App\Http\Controllers\Admin\WebsiteSettingController;
 use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
 use App\Http\Controllers\Pos\FinalizePosSaleController;
 use App\Http\Controllers\Pos\PosPreviewController;
+use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
-use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
-use App\Http\Controllers\Storefront\CheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', StorefrontController::class)->name('storefront.home');
@@ -100,6 +100,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('products.import-batches.prepare');
         Route::post('/products/import/{batch}/products/{product}/approve', [ProductImportController::class, 'approve'])
             ->name('products.import-batches.products.approve');
+        Route::get('/products/import/{batch}/products/{product}/labels', [ProductLabelController::class, 'showForImport'])
+            ->name('products.import-batches.products.labels');
         Route::delete('/products/import/{batch}', [ProductImportController::class, 'discard'])
             ->name('products.import-batches.discard');
         Route::get('/products/{product}/preview', ProductPreviewController::class)

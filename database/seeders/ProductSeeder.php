@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-class CatalogueSeeder extends Seeder
+class ProductSeeder extends Seeder
 {
     /**
      * Run the database seeds.
@@ -31,16 +31,43 @@ class CatalogueSeeder extends Seeder
             ->keyBy('code');
 
         if ($stores->count() !== 2) {
-            throw new RuntimeException('Run StoreSeeder before CatalogueSeeder.');
+            throw new RuntimeException('Run FoundationSeeder before ProductSeeder.');
         }
 
-        $this->copyProductImages();
+        $products = $this->products();
+        $categorySlugs = collect($products)->pluck('category')->unique();
 
-        DB::transaction(function () use ($stores): void {
-            $categories = $this->seedCategories();
-            $collections = $this->seedCollections();
+        $categories = Category::query()
+            ->whereIn('slug', $categorySlugs)
+            ->get()
+            ->keyBy('slug');
 
-            foreach ($this->products() as $productData) {
+        $missingCategories = $categorySlugs->diff($categories->keys());
+
+        if ($missingCategories->isNotEmpty()) {
+            throw new RuntimeException('Run CategorySeeder before ProductSeeder.');
+        }
+
+        $collectionSlugs = collect($products)
+            ->pluck('collections')
+            ->flatten()
+            ->unique();
+
+        $collections = ProductCollection::query()
+            ->whereIn('slug', $collectionSlugs)
+            ->get()
+            ->keyBy('slug');
+
+        $missingCollections = $collectionSlugs->diff($collections->keys());
+
+        if ($missingCollections->isNotEmpty()) {
+            throw new RuntimeException('Run ProductCollectionSeeder before ProductSeeder.');
+        }
+
+        $this->copyProductImages($products);
+
+        DB::transaction(function () use ($categories, $collections, $products, $stores): void {
+            foreach ($products as $productData) {
                 $product = Product::query()->updateOrCreate(
                     ['slug' => $productData['slug']],
                     [
@@ -48,15 +75,15 @@ class CatalogueSeeder extends Seeder
                         'name' => $productData['name'],
                         'description' => $productData['description'],
                         'price' => $productData['price'],
-                        'original_price' => $productData['original_price'] ?? $productData['price'],
+                        'original_price' => $productData['original_price'],
                         'currency' => 'INR',
                         'classification' => $productData['classification'],
                         'status' => ProductStatus::Published,
-                        'published_at' => '2026-12-01 09:00:00',
+                        'published_at' => now(),
                     ],
                 );
 
-                $product->collections()->syncWithoutDetaching(
+                $product->collections()->sync(
                     collect($productData['collections'])
                         ->map(fn (string $slug): int => $collections[$slug]->id)
                         ->all(),
@@ -93,80 +120,18 @@ class CatalogueSeeder extends Seeder
         });
     }
 
-    /** @return array<string, Category> */
-    private function seedCategories(): array
+    /** @param list<array<string, mixed>> $products */
+    private function copyProductImages(array $products): void
     {
-        $categories = [
-            'stitched-suits-anarkalis' => [
-                'name' => 'Stitched Suits & Anarkalis',
-                'description' => 'Ready-to-wear embroidered suits and Anarkali sets.',
-                'sort_order' => 1,
-            ],
-            'unstitched-suits' => [
-                'name' => 'Unstitched Suits',
-                'description' => 'Unstitched suit materials for custom tailoring.',
-                'sort_order' => 2,
-            ],
-            'dresses-co-ords' => [
-                'name' => 'Dresses & Co-ords',
-                'description' => 'Occasion dresses, kaftans, and coordinated sets.',
-                'sort_order' => 3,
-            ],
-            'festive-ensembles' => [
-                'name' => 'Festive Ensembles',
-                'description' => 'Complete festive looks and heritage-inspired sets.',
-                'sort_order' => 4,
-            ],
-        ];
+        foreach ($products as $product) {
+            $source = public_path('storefront/assets/images/'.basename($product['image']));
 
-        return collect($categories)->mapWithKeys(function (array $attributes, string $slug): array {
-            $category = Category::query()->updateOrCreate(
-                ['slug' => $slug],
-                [...$attributes, 'is_active' => true],
-            );
+            if (! File::isFile($source)) {
+                throw new RuntimeException("Seed image not found: {$source}");
+            }
 
-            return [$slug => $category];
-        })->all();
-    }
-
-    /** @return array<string, ProductCollection> */
-    private function seedCollections(): array
-    {
-        $collections = [
-            'new-arrivals' => [
-                'name' => 'New Arrivals',
-                'description' => 'The latest additions to the Gurniwaz Boutique catalogue.',
-                'is_new_arrival' => true,
-                'sort_order' => 1,
-            ],
-            'winter-edit' => [
-                'name' => 'Winter Edit',
-                'description' => 'Velvet, knitted, and warm occasion wear.',
-                'is_new_arrival' => false,
-                'sort_order' => 2,
-            ],
-            'festive-trousseau' => [
-                'name' => 'Festive Trousseau',
-                'description' => 'Embroidered statement pieces for celebrations.',
-                'is_new_arrival' => false,
-                'sort_order' => 3,
-            ],
-            'everyday-elegance' => [
-                'name' => 'Everyday Elegance',
-                'description' => 'Comfortable silhouettes with refined detailing.',
-                'is_new_arrival' => false,
-                'sort_order' => 4,
-            ],
-        ];
-
-        return collect($collections)->mapWithKeys(function (array $attributes, string $slug): array {
-            $collection = ProductCollection::query()->updateOrCreate(
-                ['slug' => $slug],
-                [...$attributes, 'is_active' => true],
-            );
-
-            return [$slug => $collection];
-        })->all();
+            Storage::disk('public')->put($product['image'], File::get($source));
+        }
     }
 
     private function seedOpeningInventory(ProductVariant $variant, Store $store, int $quantity): void
@@ -195,22 +160,9 @@ class CatalogueSeeder extends Seeder
             'quantity_before' => 0,
             'quantity_after' => $quantity,
             'reason_code' => 'catalogue_demo_seeded',
-            'note' => 'Opening quantity created by CatalogueSeeder.',
+            'note' => 'Opening inventory created by ProductSeeder.',
             'occurred_at' => now(),
         ]);
-    }
-
-    private function copyProductImages(): void
-    {
-        foreach ($this->products() as $product) {
-            $source = public_path('storefront/assets/images/'.basename($product['image']));
-
-            if (! File::isFile($source)) {
-                throw new RuntimeException("Seed image not found: {$source}");
-            }
-
-            Storage::disk('public')->put($product['image'], File::get($source));
-        }
     }
 
     /**
@@ -219,11 +171,18 @@ class CatalogueSeeder extends Seeder
      *     name: string,
      *     description: string,
      *     price: string,
+     *     original_price: string,
      *     classification: ProductClassification,
      *     category: string,
      *     collections: list<string>,
      *     image: string,
-     *     variants: list<array{sku: string, barcode: string, size: string, colour: string, quantities: array<string, int>}>
+     *     variants: list<array{
+     *         sku: string,
+     *         barcode: string,
+     *         size: string,
+     *         colour: string,
+     *         quantities: array<string, int>
+     *     }>
      * }>
      */
     private function products(): array
@@ -234,9 +193,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Asmaira Velvet Embroidered Suit',
                 'description' => 'A rich maroon velvet suit finished with intricate zari embroidery for winter celebrations.',
                 'price' => '8990.00',
+                'original_price' => '8990.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'stitched-suits-anarkalis',
-                'collections' => ['new-arrivals', 'winter-edit', 'festive-trousseau'],
+                'category' => 'heavy-party-wear-suits',
+                'collections' => ['punjabi-suits', 'party-wear-collection', 'wedding-collection'],
                 'image' => 'products/demo/gurniwaz-velvet-suit.svg',
                 'variants' => [
                     ['sku' => 'GNB-AS-M-MR', 'barcode' => '8901000000001', 'size' => 'M', 'colour' => 'Maroon', 'quantities' => ['store-1' => 12, 'store-2' => 8]],
@@ -248,9 +208,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Zariya Organza Embroidered Suit',
                 'description' => 'An ivory unstitched organza ensemble with delicate threadwork and festive detailing.',
                 'price' => '6490.00',
+                'original_price' => '6490.00',
                 'classification' => ProductClassification::Unstitched,
                 'category' => 'unstitched-suits',
-                'collections' => ['new-arrivals', 'festive-trousseau'],
+                'collections' => ['punjabi-suits', 'wedding-collection', 'new-arrivals'],
                 'image' => 'products/demo/gurniwaz-organza-suit.svg',
                 'variants' => [
                     ['sku' => 'GNB-ZR-US-IV', 'barcode' => '8901000000003', 'size' => 'Unstitched', 'colour' => 'Ivory', 'quantities' => ['store-1' => 14, 'store-2' => 10]],
@@ -261,9 +222,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Meher Embroidered Anarkali Set',
                 'description' => 'A flowing rose Anarkali set with tonal embroidery and a coordinated dupatta.',
                 'price' => '7490.00',
+                'original_price' => '7490.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'stitched-suits-anarkalis',
-                'collections' => ['new-arrivals', 'festive-trousseau'],
+                'category' => 'anarkali-suits',
+                'collections' => ['punjabi-suits', 'party-wear-collection', 'wedding-collection', 'new-arrivals'],
                 'image' => 'products/demo/gurniwaz-anarkali.svg',
                 'variants' => [
                     ['sku' => 'GNB-MH-S-RS', 'barcode' => '8901000000004', 'size' => 'S', 'colour' => 'Rose', 'quantities' => ['store-1' => 8, 'store-2' => 7]],
@@ -275,9 +237,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Rumi Knitted Winter Suit',
                 'description' => 'An unstitched charcoal winter suit with a soft knitted texture and understated motifs.',
                 'price' => '4290.00',
+                'original_price' => '4290.00',
                 'classification' => ProductClassification::Unstitched,
                 'category' => 'unstitched-suits',
-                'collections' => ['winter-edit', 'everyday-elegance'],
+                'collections' => ['punjabi-suits'],
                 'image' => 'products/demo/gurniwaz-knitted-suit.svg',
                 'variants' => [
                     ['sku' => 'GNB-RM-US-CH', 'barcode' => '8901000000006', 'size' => 'Unstitched', 'colour' => 'Charcoal', 'quantities' => ['store-1' => 16, 'store-2' => 12]],
@@ -288,9 +251,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Nazaakat Velvet Evening Dress',
                 'description' => 'A wine velvet evening dress with an elegant fall and fine hand-finished accents.',
                 'price' => '7790.00',
+                'original_price' => '7790.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'dresses-co-ords',
-                'collections' => ['winter-edit', 'festive-trousseau'],
+                'category' => 'gowns',
+                'collections' => ['party-wear-collection', 'wedding-collection'],
                 'image' => 'products/demo/gurniwaz-velvet-dress.svg',
                 'variants' => [
                     ['sku' => 'GNB-NZ-M-WN', 'barcode' => '8901000000007', 'size' => 'M', 'colour' => 'Wine', 'quantities' => ['store-1' => 7, 'store-2' => 5]],
@@ -302,9 +266,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Aafreen Kaftan Co-ord Set',
                 'description' => 'A fluid teal kaftan co-ord designed for effortless festive and occasion dressing.',
                 'price' => '5990.00',
+                'original_price' => '5990.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'dresses-co-ords',
-                'collections' => ['new-arrivals', 'everyday-elegance'],
+                'category' => 'co-ord-sets',
+                'collections' => ['womens-clothing', 'new-arrivals'],
                 'image' => 'products/demo/gurniwaz-kaftan-coord.svg',
                 'variants' => [
                     ['sku' => 'GNB-AF-FS-TL', 'barcode' => '8901000000009', 'size' => 'Free Size', 'colour' => 'Teal', 'quantities' => ['store-1' => 10, 'store-2' => 8]],
@@ -315,9 +280,10 @@ class CatalogueSeeder extends Seeder
                 'name' => 'Rooh Cotton Printed Suit',
                 'description' => 'A breathable indigo cotton suit material with an artisanal all-over print.',
                 'price' => '3290.00',
+                'original_price' => '3290.00',
                 'classification' => ProductClassification::Unstitched,
-                'category' => 'unstitched-suits',
-                'collections' => ['everyday-elegance'],
+                'category' => 'printed-cotton-suits',
+                'collections' => ['punjabi-suits', 'cotton-suits', 'new-arrivals'],
                 'image' => 'products/demo/gurniwaz-cotton-suit.svg',
                 'variants' => [
                     ['sku' => 'GNB-RH-US-IN', 'barcode' => '8901000000010', 'size' => 'Unstitched', 'colour' => 'Indigo', 'quantities' => ['store-1' => 20, 'store-2' => 15]],
@@ -327,10 +293,11 @@ class CatalogueSeeder extends Seeder
                 'slug' => 'noorani-phiran-potli-set',
                 'name' => 'Noorani Phiran & Potli Set',
                 'description' => 'An emerald Pakistani-inspired phiran paired with a coordinated embroidered potli.',
-                'price' => '8490.00',
+                'price' => '7490.00',
+                'original_price' => '8490.00',
                 'classification' => ProductClassification::Stitched,
-                'category' => 'festive-ensembles',
-                'collections' => ['winter-edit', 'festive-trousseau'],
+                'category' => 'festive-wear',
+                'collections' => ['party-wear-collection', 'wedding-collection'],
                 'image' => 'products/demo/gurniwaz-phiran-potli.svg',
                 'variants' => [
                     ['sku' => 'GNB-NR-M-EM', 'barcode' => '8901000000011', 'size' => 'M', 'colour' => 'Emerald', 'quantities' => ['store-1' => 9, 'store-2' => 7]],
