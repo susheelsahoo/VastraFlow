@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'order_number', 'store_id', 'customer_email', 'first_name', 'last_name', 'address', 'city',
+    'order_number', 'store_id', 'customer_id', 'customer_email', 'first_name', 'last_name', 'address', 'city',
     'postal_code', 'delivery_method', 'status', 'subtotal', 'total', 'completed_at',
 ])]
 class Order extends Model
@@ -18,6 +18,12 @@ class Order extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     /** @return HasMany<OrderItem, $this> */

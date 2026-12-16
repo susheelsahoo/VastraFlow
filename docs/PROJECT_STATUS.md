@@ -255,18 +255,18 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Module 2
 
-- [ ] Implement customer registration, login, logout, password reset, and account status.
-- [ ] Support guest customer identity during checkout.
+- [x] Implement customer registration, login, logout, password reset, and account status.
+- [x] Support guest customer identity during checkout.
 - [x] Implement administrator-managed customer profiles and validated billing/shipping addresses.
-- [ ] Implement customer self-service profile and address management.
+- [x] Implement customer self-service profile and address management.
 - [x] Build authorized staff customer search and detail views.
-- [ ] Restrict customer access to their own profile, addresses, and orders.
-- [ ] Define data retention/anonymization behavior without breaking transaction history.
+- [x] Restrict customer access to their own profile, addresses, and orders.
+- [x] Define data retention/anonymization behavior without breaking transaction history.
 - [x] Exclude raw customer PII from customer-management audit payloads and keep customer exports unavailable.
 - [x] Test admin authorization, address ownership, mass assignment, and data escaping.
-- [ ] Test customer account security and self-service ownership after customer authentication is implemented.
+- [x] Test customer account security and self-service ownership after customer authentication is implemented.
 
-**Current status:** The Administrator-only CRM module supports customer search, detail, creation, editing, multiple validated addresses, active status, and privacy-safe auditing. Customer authentication, guest identity, order history, self-service ownership, exports, and retention/anonymization remain pending. Customer and stored-address deletion stays unavailable until the retention policy is approved.
+**Current status:** Module 9 is implemented with a dedicated `customer` authentication guard, registration (including upgrading existing active guest records by email), rate-limited login, logout, customer-scoped password resets, guest vs authenticated checkout customer linkage, self-service profile/address CRUD (capped at 10 addresses), customer order history & isolated order detail views, privacy-safe auditing without PII, and both self-service and administrator-triggered anonymization that preserves orders, sales, and audit history. Customer exports remain intentionally unavailable.
 
 **Done when:** Registered and guest customers can be represented securely without exposing another customer's data.
 

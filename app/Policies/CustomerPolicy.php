@@ -41,6 +41,14 @@ class CustomerPolicy
     }
 
     /**
+     * Determine whether the user can anonymize the customer record.
+     */
+    public function anonymize(User $user, Customer $customer): bool
+    {
+        return $user->hasPermission(UserPermission::ManageCustomers);
+    }
+
+    /**
      * Determine whether the user can delete the model.
      */
     public function delete(User $user, Customer $customer): bool

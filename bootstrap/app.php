@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCustomerIsActive;
 use App\Http\Middleware\EnsureUserCanUsePointOfSale;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -15,15 +16,32 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(
-            fn (Request $request): string => $request->is('pos/*') ? route('pos.login') : route('admin.login'),
-        );
-        $middleware->redirectUsersTo(
-            fn (Request $request): string => $request->is('pos/*') ? route('pos.preview') : route('admin.dashboard'),
-        );
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            if ($request->is('pos/*')) {
+                return route('pos.login');
+            }
+
+            if ($request->is('account', 'account/*')) {
+                return route('customer.login');
+            }
+
+            return route('admin.login');
+        });
+        $middleware->redirectUsersTo(function (Request $request): string {
+            if ($request->is('login', 'register', 'forgot-password', 'reset-password', 'reset-password/*', 'account', 'account/*')) {
+                return route('customer.account');
+            }
+
+            if ($request->is('pos/*')) {
+                return route('pos.preview');
+            }
+
+            return route('admin.dashboard');
+        });
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active' => EnsureUserIsActive::class,
+            'customer.active' => EnsureCustomerIsActive::class,
             'pos' => EnsureUserCanUsePointOfSale::class,
         ]);
     })

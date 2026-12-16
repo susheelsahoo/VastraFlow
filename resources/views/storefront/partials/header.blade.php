@@ -31,6 +31,18 @@
                 <span class="badge-count empty" data-wishlist-count>0</span>
             </a>
 
+            @auth('customer')
+                <a href="{{ route('customer.account') }}" class="icon-btn account-nav-btn" aria-label="Customer account" title="My Account">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="account-nav-label">Account</span>
+                </a>
+            @else
+                <a href="{{ route('customer.login') }}" class="icon-btn account-nav-btn" aria-label="Sign in" title="Sign in">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="account-nav-label">Sign in</span>
+                </a>
+            @endauth
+
             <button class="cart-trigger" onclick="openCartDrawer()" aria-label="Open shopping bag">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                 <span class="cart-trigger-label">Bag</span>
