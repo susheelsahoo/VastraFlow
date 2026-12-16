@@ -30,6 +30,7 @@ return new class extends Migration
         'website_settings',
         'customers',
         'customer_addresses',
+        'customer_password_reset_tokens',
         'product_import_batches',
         'coupons',
         'product_reviews',
@@ -76,6 +77,7 @@ return new class extends Migration
         'jobs',
         'failed_jobs',
         'customer_addresses',
+        'customer_password_reset_tokens',
         'customers',
         'coupons',
         'categories',
@@ -349,8 +351,19 @@ return new class extends Migration
             $table->string('last_name', 100);
             $table->string('email')->nullable()->unique();
             $table->string('phone', 30)->nullable()->index();
+            $table->string('password')->nullable();
+            $table->rememberToken();
+            $table->timestamp('email_verified_at')->nullable();
             $table->boolean('is_active')->default(true)->index();
+            $table->boolean('is_guest')->default(false)->index();
+            $table->timestamp('anonymized_at')->nullable()->index();
             $table->timestamps();
+        });
+
+        Schema::create('customer_password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
         });
 
         Schema::create('customer_addresses', function (Blueprint $table) {
@@ -644,6 +657,7 @@ return new class extends Migration
 
         Schema::table('orders', function (Blueprint $table) {
             $table->foreignId('store_id')->nullable()->after('order_number')->constrained()->restrictOnDelete();
+            $table->foreignId('customer_id')->nullable()->after('store_id')->constrained()->nullOnDelete();
         });
 
         Schema::table('order_items', function (Blueprint $table) {
