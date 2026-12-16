@@ -21,6 +21,7 @@ class StoreOrderRequest extends FormRequest
             'city' => ['required', 'string', 'max:120'],
             'postal_code' => ['required', 'string', 'max:20'],
             'delivery_method' => ['required', 'in:prepaid,cod'],
+            'save_address' => ['sometimes', 'boolean'],
             'cart' => ['required', 'array', 'min:1', 'max:30'],
             'cart.*.id' => ['required', 'integer', 'min:1'],
             'cart.*.qty' => ['required', 'integer', 'between:1,20'],

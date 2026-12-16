@@ -21,6 +21,7 @@ class CustomerPolicyTest extends TestCase
         $this->assertTrue($policy->view($administrator, $customer));
         $this->assertTrue($policy->create($administrator));
         $this->assertTrue($policy->update($administrator, $customer));
+        $this->assertTrue($policy->anonymize($administrator, $customer));
         $this->assertFalse($policy->delete($administrator, $customer));
         $this->assertFalse($policy->restore($administrator, $customer));
         $this->assertFalse($policy->forceDelete($administrator, $customer));
@@ -37,6 +38,7 @@ class CustomerPolicyTest extends TestCase
         $this->assertFalse($policy->view($user, $customer));
         $this->assertFalse($policy->create($user));
         $this->assertFalse($policy->update($user, $customer));
+        $this->assertFalse($policy->anonymize($user, $customer));
     }
 
     /** @return array<string, array{UserRole}> */

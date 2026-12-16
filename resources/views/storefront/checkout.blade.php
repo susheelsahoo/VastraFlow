@@ -10,40 +10,98 @@
         <span class="eyebrow">Boutique Checkout</span>
         <h2 style="margin-top: 6px;">Delivery &amp; Payment</h2>
 
+        @if ($customer)
+          <div class="account-callout">
+            <div>
+              <strong>Signed in as {{ $customer->fullName() }}</strong>
+              <p>{{ $customer->email }}</p>
+            </div>
+            <a href="{{ route('customer.account') }}" class="btn btn-outline">My Account</a>
+          </div>
+          @if ($addresses->isNotEmpty())
+            <div class="form-field full" style="margin-bottom: 18px;">
+              <label for="savedAddressSelect">Use Saved Address</label>
+              <select id="savedAddressSelect">
+                <option value="">Choose a saved address or type below</option>
+                @foreach ($addresses as $savedAddress)
+                  <option
+                    value="{{ $savedAddress->id }}"
+                    data-recipient="{{ $savedAddress->recipient_name }}"
+                    data-address="{{ trim($savedAddress->address_line_1.($savedAddress->address_line_2 ? ', '.$savedAddress->address_line_2 : '')) }}"
+                    data-city="{{ trim($savedAddress->city.($savedAddress->state && $savedAddress->state !== $savedAddress->city ? ', '.$savedAddress->state : '')) }}"
+                    data-postal="{{ $savedAddress->postal_code }}"
+                    @selected($defaultShippingAddress?->id === $savedAddress->id)
+                  >
+                    {{ $savedAddress->label ?: 'Address' }} — {{ $savedAddress->address_line_1 }}, {{ $savedAddress->city }} {{ $savedAddress->postal_code }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+          @endif
+        @else
+          <div class="account-callout">
+            <div>
+              <strong>Checking out as guest</strong>
+              <p>Sign in to pre-fill saved addresses and track orders in one place.</p>
+            </div>
+            <div class="account-callout-actions">
+              <a href="{{ route('customer.login') }}" class="btn btn-outline">Sign in</a>
+              <a href="{{ route('customer.register') }}" class="btn btn-outline">Create account</a>
+            </div>
+          </div>
+        @endif
+
+        @php
+          $defaultAddressLine = $defaultShippingAddress
+              ? trim($defaultShippingAddress->address_line_1.($defaultShippingAddress->address_line_2 ? ', '.$defaultShippingAddress->address_line_2 : ''))
+              : '';
+          $defaultCityState = $defaultShippingAddress
+              ? trim($defaultShippingAddress->city.($defaultShippingAddress->state && $defaultShippingAddress->state !== $defaultShippingAddress->city ? ', '.$defaultShippingAddress->state : ''))
+              : '';
+        @endphp
+
         <form id="checkoutForm" method="POST" action="{{ route('storefront.checkout.store') }}">
           @csrf
           <input type="hidden" name="cart" id="cartPayload">
           <div class="form-grid">
             <div class="form-field full">
               <label for="email">Contact Email / WhatsApp Updates</label>
-              <input type="email" id="email" name="email" value="{{ old('email') }}" required maxlength="254" placeholder="simran.kaur@example.com">
+              <input type="email" id="email" name="email" value="{{ old('email', $customer?->email) }}" required maxlength="254" placeholder="simran.kaur@example.com">
               @error('email')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
             <div class="form-field">
               <label for="firstName">First Name</label>
-              <input type="text" id="firstName" name="first_name" value="{{ old('first_name') }}" required maxlength="100" placeholder="Simran">
+              <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Simran">
               @error('first_name')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
             <div class="form-field">
               <label for="lastName">Last Name</label>
-              <input type="text" id="lastName" name="last_name" value="{{ old('last_name') }}" required maxlength="100" placeholder="Gill">
+              <input type="text" id="lastName" name="last_name" value="{{ old('last_name', $customer?->last_name) }}" required maxlength="100" placeholder="Gill">
               @error('last_name')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
             <div class="form-field full">
               <label for="address">Street Address / House No.</label>
-              <input type="text" id="address" name="address" value="{{ old('address') }}" required maxlength="255" placeholder="House 142, Sector 9-B">
+              <input type="text" id="address" name="address" value="{{ old('address', $defaultAddressLine) }}" required maxlength="255" placeholder="House 142, Sector 9-B">
               @error('address')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
             <div class="form-field">
               <label for="city">City &amp; State</label>
-              <input type="text" id="city" name="city" value="{{ old('city') }}" required maxlength="120" placeholder="Chandigarh, PB">
+              <input type="text" id="city" name="city" value="{{ old('city', $defaultCityState) }}" required maxlength="120" placeholder="Chandigarh, PB">
               @error('city')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
             <div class="form-field">
               <label for="postal">PIN / Postal Code</label>
-              <input type="text" id="postal" name="postal_code" value="{{ old('postal_code') }}" required maxlength="20" placeholder="160009">
+              <input type="text" id="postal" name="postal_code" value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}" required maxlength="20" placeholder="160009">
               @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
             </div>
+            @if ($customer && $addresses->count() < 10)
+              <div class="form-field full">
+                <label class="account-checkbox">
+                  <input type="checkbox" name="save_address" value="1" @checked(old('save_address'))>
+                  <span>Save this delivery address to my account</span>
+                </label>
+              </div>
+            @endif
           </div>
 
           <h3 style="font-family: var(--font-display); font-size: 1.4rem; margin-top: 28px;">Payment &amp; Shipping Method</h3>
@@ -138,6 +196,14 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       renderCheckoutSummary();
+      const savedAddressSelect = document.getElementById('savedAddressSelect');
+      savedAddressSelect?.addEventListener('change', (event) => {
+        const selected = event.target.selectedOptions[0];
+        if (!selected || !selected.value) return;
+        document.getElementById('address').value = selected.dataset.address || '';
+        document.getElementById('city').value = selected.dataset.city || '';
+        document.getElementById('postal').value = selected.dataset.postal || '';
+      });
       document.getElementById('checkoutForm')?.addEventListener('submit', () => {
         document.getElementById('cartPayload').value = JSON.stringify(StoreState.cart.map(item => ({
           id: item.id,

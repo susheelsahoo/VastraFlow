@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Customer;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -40,9 +41,18 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        ResetPassword::createUrlUsing(fn (User $user, string $token): string => route('admin.password.reset', [
-            'token' => $token,
-            'email' => $user->getEmailForPasswordReset(),
-        ]));
+        ResetPassword::createUrlUsing(function (mixed $notifiable, string $token): string {
+            if ($notifiable instanceof Customer) {
+                return route('customer.password.reset', [
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]);
+            }
+
+            return route('admin.password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
+        });
     }
 }

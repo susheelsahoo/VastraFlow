@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Customers\AnonymizeCustomer;
 use App\Actions\Customers\CreateCustomer;
 use App\Actions\Customers\UpdateCustomer;
 use App\Http\Controllers\Controller;
@@ -65,7 +66,12 @@ class CustomerController extends Controller
     {
         Gate::authorize('view', $customer);
 
-        return view('admin.customers.show', ['customer' => $customer->load('addresses')]);
+        return view('admin.customers.show', [
+            'customer' => $customer->load([
+                'addresses',
+                'orders' => fn ($query) => $query->withCount('items')->latest()->limit(10),
+            ]),
+        ]);
     }
 
     public function edit(Customer $customer): View
@@ -84,5 +90,18 @@ class CustomerController extends Controller
 
         return redirect()->route('admin.customers.show', $customer)
             ->with('success', 'Customer updated successfully.');
+    }
+
+    public function anonymize(
+        Request $request,
+        Customer $customer,
+        AnonymizeCustomer $anonymizeCustomer,
+    ): RedirectResponse {
+        Gate::authorize('anonymize', $customer);
+
+        $anonymizeCustomer->handle($customer, $request->user(), $request);
+
+        return redirect()->route('admin.customers.show', $customer)
+            ->with('success', 'Customer personal data anonymized while retaining transaction records.');
     }
 }

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Customer accounts and address management (Module 9): dedicated `customer` auth guard and password reset broker, customer registration (with safe guest-to-registered upgrade by email), rate-limited login, active/non-guest/non-anonymized enforcement middleware, self-service profile and address book management (10-address cap), strict `404` ownership isolation for addresses and customer orders, guest and authenticated checkout customer linkage, staff-visible customer order history, and self-service/admin customer anonymization that scrubs PII and removes stored addresses/reset tokens while preserving order and transaction history without raw PII in `audit_logs`.
 - Transactional POS barcode lookup and sale completion with store-scoped stock validation, immutable sale item snapshots, payment recording, audit history, and duplicate-submit protection.
 - Admin Code 128 barcode label preview/printing in a 50 × 25 mm layout, with adjustable copy counts for active product variants.
 - Product-level XLSX review with Pending Review product records, per-item approval into Draft, opening-stock writes only on approval, Pending Review-only removal, partial batch progress, legacy batch preparation, and audited review actions.

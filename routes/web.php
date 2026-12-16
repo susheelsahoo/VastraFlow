@@ -25,6 +25,11 @@ use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedS
 use App\Http\Controllers\Pos\FinalizePosSaleController;
 use App\Http\Controllers\Pos\PosPreviewController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\CustomerAccountController;
+use App\Http\Controllers\Storefront\CustomerAuthenticatedSessionController;
+use App\Http\Controllers\Storefront\CustomerNewPasswordController;
+use App\Http\Controllers\Storefront\CustomerPasswordResetLinkController;
+use App\Http\Controllers\Storefront\CustomerRegistrationController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
@@ -46,8 +51,37 @@ Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewControll
     ->middleware('throttle:5,1')
     ->name('storefront.products.reviews.store');
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
-Route::view('/storefront/checkout.html', 'storefront.checkout')->name('storefront.checkout');
+Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.checkout.store');
+
+Route::middleware('guest:customer')->group(function (): void {
+    Route::get('/register', [CustomerRegistrationController::class, 'create'])->name('customer.register');
+    Route::post('/register', [CustomerRegistrationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('customer.register.store');
+    Route::get('/login', [CustomerAuthenticatedSessionController::class, 'create'])->name('customer.login');
+    Route::post('/login', [CustomerAuthenticatedSessionController::class, 'store'])->name('customer.login.store');
+    Route::get('/forgot-password', [CustomerPasswordResetLinkController::class, 'create'])->name('customer.password.request');
+    Route::post('/forgot-password', [CustomerPasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('customer.password.email');
+    Route::get('/reset-password/{token}', [CustomerNewPasswordController::class, 'create'])->name('customer.password.reset');
+    Route::post('/reset-password', [CustomerNewPasswordController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('customer.password.update');
+});
+
+Route::middleware('auth:customer')->post('/logout', [CustomerAuthenticatedSessionController::class, 'destroy'])->name('customer.logout');
+
+Route::middleware(['auth:customer', 'customer.active'])->prefix('account')->name('customer.')->group(function (): void {
+    Route::get('/', [CustomerAccountController::class, 'index'])->name('account');
+    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/addresses', [CustomerAccountController::class, 'storeAddress'])->name('addresses.store');
+    Route::put('/addresses/{address}', [CustomerAccountController::class, 'updateAddress'])->name('addresses.update');
+    Route::delete('/addresses/{address}', [CustomerAccountController::class, 'destroyAddress'])->name('addresses.destroy');
+    Route::get('/orders/{order:order_number}', [CustomerAccountController::class, 'showOrder'])->name('orders.show');
+    Route::post('/anonymize', [CustomerAccountController::class, 'anonymize'])->name('anonymize');
+});
 Route::prefix('pos')->name('pos.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('/login', [PosAuthenticatedSessionController::class, 'create'])->name('login');
@@ -79,6 +113,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/catalogue', [ProductController::class, 'index'])->name('catalogue.index');
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
+        Route::post('/customers/{customer}/anonymize', [CustomerController::class, 'anonymize'])
+            ->name('customers.anonymize');
         Route::resource('customers', CustomerController::class)->except('destroy');
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');

@@ -2,20 +2,50 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Actions\Customers\ResolveCheckoutCustomer;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    public function store(StoreOrderRequest $request): RedirectResponse
+    public function create(Request $request): View
+    {
+        $customer = $request->user('customer');
+        $addresses = collect();
+        $defaultShippingAddress = null;
+
+        if ($customer instanceof Customer && $customer->canAuthenticate()) {
+            $addresses = $customer->addresses()
+                ->orderByDesc('is_default_shipping')
+                ->orderBy('label')
+                ->get();
+            $defaultShippingAddress = $addresses->firstWhere('is_default_shipping', true) ?? $addresses->first();
+        } else {
+            $customer = null;
+        }
+
+        return view('storefront.checkout', [
+            'customer' => $customer,
+            'addresses' => $addresses,
+            'defaultShippingAddress' => $defaultShippingAddress,
+        ]);
+    }
+
+    public function store(
+        StoreOrderRequest $request,
+        ResolveCheckoutCustomer $resolveCheckoutCustomer,
+    ): RedirectResponse
     {
         $validated = $request->validated();
         $cart = collect($validated['cart']);
@@ -56,7 +86,15 @@ class CheckoutController extends Controller
             return $item;
         });
 
-        $order = DB::transaction(function () use ($validated, $cart, $products): Order {
+        $authenticatedCustomer = $request->user('customer');
+
+        $order = DB::transaction(function () use ($validated, $cart, $products, $authenticatedCustomer, $resolveCheckoutCustomer, $request): Order {
+            $customer = $resolveCheckoutCustomer->handle(
+                $authenticatedCustomer instanceof Customer ? $authenticatedCustomer : null,
+                $validated,
+                $request,
+            );
+
             $items = $cart->map(function (array $item) use ($products): array {
                 $product = $products->get((int) $item['id']);
                 $quantity = (int) $item['qty'];
@@ -76,6 +114,7 @@ class CheckoutController extends Controller
 
             $order = Order::query()->create([
                 'order_number' => 'GNW-'.strtoupper(Str::random(12)),
+                'customer_id' => $customer->getKey(),
                 'customer_email' => strtolower($validated['email']),
                 'first_name' => $validated['first_name'],
                 'last_name' => $validated['last_name'],
