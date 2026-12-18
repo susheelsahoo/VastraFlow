@@ -21,7 +21,7 @@
                 <div class="variant-pills" id="qvSizes"></div>
             </div>
 
-            <div style="display:flex; gap: 10px; margin-top: 8px;">
+            <div class="modal-actions">
                 <button class="btn btn-primary" style="flex:1;" id="qvAddBtn">Add to Bag</button>
                 <a href="#" id="qvFullLink" class="btn btn-secondary">Full Details</a>
             </div>

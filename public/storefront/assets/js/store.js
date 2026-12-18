@@ -416,11 +416,16 @@ function applyPromoCode(inputId = 'promoInput') {
    ========================================================================== */
 function getFilteredProducts() {
   let list = CATALOG.filter(p => {
+    const matchesSelectedCollectionCategories = window.storefrontSelectedCollection
+      && StoreState.activeCategory === window.storefrontSelectedCollection
+      && Array.isArray(window.storefrontCollectionCategoryNames)
+      && window.storefrontCollectionCategoryNames.includes(p.categoryName);
     const matchCat = StoreState.activeCategory === 'All'
       || p.category === StoreState.activeCategory
       || p.categoryName === StoreState.activeCategory
       || (StoreState.activeCategory === 'Unstitched Suits' && p.category === 'Unstitched')
-      || (Array.isArray(p.collections) && p.collections.includes(StoreState.activeCategory));
+      || (Array.isArray(p.collections) && p.collections.includes(StoreState.activeCategory))
+      || matchesSelectedCollectionCategories;
     const q = StoreState.searchQuery.toLowerCase();
     const matchSearch = !q
       || p.name.toLowerCase().includes(q)

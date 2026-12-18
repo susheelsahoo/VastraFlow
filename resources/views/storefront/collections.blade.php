@@ -1,8 +1,13 @@
 @extends('layouts.storefront')
 
-@section('title', ($selectedCategory ? $selectedCategory.' — ' : 'All Collections — ').'Gurniwaz Boutique')
-@section('meta-description', $selectedCategory
-    ? "Explore published {$selectedCategory} ensembles at Gurniwaz Boutique."
+@php
+    $pageHeading = $selectedCategory ?? $selectedCollection?->name;
+    $filterCategories = $allCategories ?? $categories;
+@endphp
+
+@section('title', ($pageHeading ? $pageHeading.' — ' : 'All Collections — ').'Gurniwaz Boutique')
+@section('meta-description', $pageHeading
+    ? "Explore published {$pageHeading} ensembles at Gurniwaz Boutique."
     : 'Explore all categories and curated boutique collections at Gurniwaz Boutique.')
 
 @section('content')
@@ -12,21 +17,35 @@
                 <nav class="breadcrumb" aria-label="Breadcrumb">
                     <a href="{{ route('storefront.home') }}">Home</a>
                     <span>/</span>
-                    <span style="color: var(--ink-primary);">All Collections</span>
+                    @if ($selectedCollection)
+                        <a href="{{ route('storefront.collections') }}">All Collections</a>
+                        <span>/</span>
+                        <span style="color: var(--ink-primary);">{{ $selectedCollection->name }}</span>
+                    @else
+                        <span style="color: var(--ink-primary);">All Collections</span>
+                    @endif
                 </nav>
 
                 <div class="shop-page-heading">
                     <div>
-                        <span class="eyebrow">Signature Boutique Edits</span>
-                        <h1 class="section-heading">All Collections</h1>
-                        <p>Browse every category and curated edit across Gurniwaz Boutique.</p>
+                        <span class="eyebrow">{{ $selectedCollection ? 'Collection Categories' : 'Signature Boutique Edits' }}</span>
+                        <h1 class="section-heading">{{ $selectedCollection ? $selectedCollection->name : 'All Collections' }}</h1>
+                        <p>
+                            @if ($selectedCollection)
+                                Choose a category in {{ $selectedCollection->name }} to view its products.
+                            @else
+                                Browse every category and curated edit across Gurniwaz Boutique.
+                            @endif
+                        </p>
                     </div>
-                    <a href="{{ route('storefront.home') }}" class="btn btn-secondary btn-sm">Back to home</a>
+                    <a href="{{ $selectedCollection ? route('storefront.collections') : route('storefront.home') }}" class="btn btn-secondary btn-sm">
+                        {{ $selectedCollection ? 'All collections' : 'Back to home' }}
+                    </a>
                 </div>
 
                 <div class="categories-grid categories-grid--wrap">
                     @forelse ($categories as $category)
-                        <a href="{{ route('storefront.collections') }}#collection-products" class="category-card" data-category-name="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.categoryName)">
+                        <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}#collection-products" class="category-card">
                             <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
                             <div class="category-card-body">
                                 <div>
@@ -67,6 +86,13 @@
                     </div>
                     <a href="{{ route('storefront.collections') }}" class="btn btn-secondary btn-sm">View all collections</a>
                 </div>
+            @elseif ($selectedCollection)
+                <div class="section-header-row">
+                    <div>
+                        <span class="eyebrow">{{ $selectedCollection->name }}</span>
+                        <h2 class="section-heading">{{ $selectedCollection->name }} Products</h2>
+                    </div>
+                </div>
             @else
                 <div class="section-header-row">
                     <div>
@@ -79,22 +105,25 @@
 
             <div class="catalog-controls">
                 <div class="filter-tabs" role="tablist" aria-label="Filter products by collection or category">
-                    <button class="filter-tab @if (! $selectedCategory) active @endif" data-category="All" onclick="setCategoryFilter('All')">All Collection</button>
+                    <button class="filter-tab @if (! $pageHeading) active @endif" data-category="All" onclick="setCategoryFilter('All')">All Collection</button>
                     @php
-                        $categoryTabNames = collect($categories)->pluck('name')->all();
+                        $categoryTabNames = collect($filterCategories)->pluck('name')->all();
                         $collectionTabNames = $collections->pluck('name')->all();
                     @endphp
-                    @if ($selectedCategory && ! in_array($selectedCategory, $categoryTabNames, true) && ! in_array($selectedCategory, $collectionTabNames, true))
-                        <button class="filter-tab active" data-category="{{ $selectedCategory }}" onclick="setCategoryFilter(this.dataset.category)">{{ $selectedCategory }}</button>
+                    @if ($pageHeading && ! in_array($pageHeading, $categoryTabNames, true) && ! in_array($pageHeading, $collectionTabNames, true))
+                        <button class="filter-tab active" data-category="{{ $pageHeading }}" onclick="setCategoryFilter(this.dataset.category)">{{ $pageHeading }}</button>
+                    @endif
+                    @if ($selectedCollection)
+                        <button class="filter-tab active" data-category="{{ $selectedCollection->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $selectedCollection->name }}</button>
                     @endif
                     @foreach ($collections as $collection)
-                        @if ($collection->published_products_count > 0)
-                            <button class="filter-tab @if ($selectedCategory === $collection->name) active @endif" data-category="{{ $collection->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $collection->name }}</button>
+                        @if ($collection->published_products_count > 0 && $selectedCollection?->id !== $collection->id)
+                            <button class="filter-tab @if ($pageHeading === $collection->name) active @endif" data-category="{{ $collection->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $collection->name }}</button>
                         @endif
                     @endforeach
-                    @foreach ($categories as $category)
-                        @if ($category['productsCount'] > 0)
-                            <button class="filter-tab @if ($selectedCategory === $category['name']) active @endif" data-category="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category['name'] }}</button>
+                    @foreach ($filterCategories as $category)
+                        @if ($category['productsCount'] > 0 || ($selectedCollection && in_array($category['name'], $collectionCategoryNames ?? [], true)))
+                            <button class="filter-tab @if ($pageHeading === $category['name']) active @endif" data-category="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category['name'] }}</button>
                         @endif
                     @endforeach
                 </div>
@@ -114,6 +143,8 @@
 @push('catalogue-data')
     <script>
         window.storefrontCatalog = {{ Illuminate\Support\Js::from($catalogue) }};
-        window.storefrontSelectedCategory = {{ Illuminate\Support\Js::from($selectedCategory) }};
+        window.storefrontSelectedCategory = {{ Illuminate\Support\Js::from($selectedCategory ?? $selectedCollection?->name) }};
+        window.storefrontSelectedCollection = {{ Illuminate\Support\Js::from($selectedCollection?->name) }};
+        window.storefrontCollectionCategoryNames = {{ Illuminate\Support\Js::from($collectionCategoryNames ?? []) }};
     </script>
 @endpush

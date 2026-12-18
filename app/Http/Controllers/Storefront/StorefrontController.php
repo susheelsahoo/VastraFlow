@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class StorefrontController extends Controller
@@ -55,8 +56,34 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function collections(): View
+    public function collections(Request $request): View
     {
+        $requestedFilter = trim((string) ($request->query('collection') ?? $request->query('category') ?? ''));
+
+        if ($requestedFilter !== '') {
+            $collection = ProductCollection::query()
+                ->where('is_active', true)
+                ->where(fn (Builder $query): Builder => $query
+                    ->where('name', $requestedFilter)
+                    ->orWhere('slug', $requestedFilter))
+                ->first();
+
+            if ($collection) {
+                return $this->collectionsView(category: null, selectedCollection: $collection);
+            }
+
+            $category = Category::query()
+                ->where('is_active', true)
+                ->where(fn (Builder $query): Builder => $query
+                    ->where('name', $requestedFilter)
+                    ->orWhere('slug', $requestedFilter))
+                ->first();
+
+            if ($category) {
+                return $this->collectionsView(category: $category->name);
+            }
+        }
+
         return $this->collectionsView(null);
     }
 
@@ -67,7 +94,7 @@ class StorefrontController extends Controller
         return $this->collectionsView($category->name);
     }
 
-    private function collectionsView(?string $category): View
+    private function collectionsView(?string $category, ?ProductCollection $selectedCollection = null): View
     {
         $products = $this->publishedProducts();
         $collections = ProductCollection::query()
@@ -78,12 +105,130 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->get();
 
+        $allCategories = $this->categoryCards($products);
+        $visibleCategories = $allCategories;
+        $collectionCategoryNames = [];
+
+        if ($selectedCollection !== null) {
+            $productCategorySlugs = $products
+                ->filter(fn (Product $product): bool => $product->collections->contains('id', $selectedCollection->getKey()))
+                ->map(fn (Product $product): ?string => $product->category?->slug)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $mappedSlugs = array_values(array_unique(array_merge(
+                $this->collectionCategorySlugs($selectedCollection->slug),
+                $productCategorySlugs,
+            )));
+
+            if ($mappedSlugs !== []) {
+                $visibleCategories = array_values(array_filter(
+                    $allCategories,
+                    fn (array $item): bool => in_array($item['slug'], $mappedSlugs, true),
+                ));
+            } else {
+                $visibleCategories = array_values(array_filter(
+                    $allCategories,
+                    fn (array $item): bool => $item['productsCount'] > 0,
+                ));
+            }
+
+            $collectionCategoryNames = array_column($visibleCategories, 'name');
+        }
+
         return view('storefront.collections', [
             'catalogue' => $this->catalogue($products),
-            'categories' => $this->categoryCards($products),
+            'categories' => $visibleCategories,
+            'allCategories' => $allCategories,
             'collections' => $collections,
             'selectedCategory' => $category,
+            'selectedCollection' => $selectedCollection,
+            'collectionCategoryNames' => $collectionCategoryNames,
         ]);
+    }
+
+    /** @return list<string> */
+    private function collectionCategorySlugs(string $collectionSlug): array
+    {
+        return match ($collectionSlug) {
+            'womens-clothing' => [
+                'kurtis',
+                'tops',
+                'co-ord-sets',
+                'gowns',
+                'bottom-wear',
+                'anarkali-gown-sets',
+                'indo-western-fusion',
+                'winter-knitwear-hoodies',
+            ],
+            'punjabi-suits' => [
+                'patiala-suits',
+                'punjabi-salwar-suits',
+                'straight-suits',
+                'palazzo-suits',
+                'anarkali-suits',
+                'ready-to-wear-suits',
+                'unstitched-suits',
+                'stitched-suitssss',
+                'winter-suits',
+            ],
+            'party-wear-collection' => [
+                'heavy-party-wear-suits',
+                'designer-suits',
+                'embroidered-suits',
+                'sequence-work-suits',
+                'festive-wear',
+            ],
+            'cotton-suits' => [
+                'printed-cotton-suits',
+                'plain-cotton-suits',
+                'cambric-cotton-suits',
+                'summer-collection',
+            ],
+            'phulkari-collection' => [
+                'phulkari-suits',
+                'phulkari-dupattas',
+                'phulkari-stoles',
+                'punjabi-traditional-wear',
+            ],
+            'georgette-collection' => [
+                'georgette-suits',
+                'printed-georgette-suits',
+                'embroidered-georgette-suits',
+            ],
+            'wedding-collection' => [
+                'bridal-suits',
+                'heavy-garara-suits',
+                'sharara-suits',
+                'engagement-wear',
+                'wedding-guest-wear',
+                'heavy-party-wear-suits',
+                'festive-wear',
+                'anarkali-gown-sets',
+            ],
+            'dupatta-collection' => [
+                'cotton-dupattas',
+                'chiffon-dupattas',
+                'georgette-dupattas',
+                'embroidered-dupattas',
+            ],
+            'dress-materials' => [
+                'cotton-dress-materials',
+                'printed-dress-materials',
+                'embroidered-dress-materials',
+                'unstitched-dress-materials',
+            ],
+            'jewellery-accessories' => [
+                'necklaces',
+                'earrings',
+                'bangles',
+                'punjabi-paranda',
+                'hair-accessories',
+            ],
+            default => [],
+        };
     }
 
     public function contact(): View
@@ -234,7 +379,7 @@ class StorefrontController extends Controller
             ->where('status', ProductStatus::Published)
             ->whereHas('category', fn (Builder $query): Builder => $query->where('is_active', true))
             ->with([
-                'category:id,name',
+                'category:id,name,slug',
                 'collections:id,name',
                 'images:id,product_id,path,alt_text',
                 'variants' => fn ($query) => $query->where('is_active', true)
