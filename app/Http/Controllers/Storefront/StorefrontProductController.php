@@ -24,8 +24,23 @@ class StorefrontProductController extends Controller
             return $storefront->categoryProducts($category);
         }
 
-        $product = Product::query()->where('slug', $slug)->firstOrFail();
-        abort_unless($product->status === ProductStatus::Published, 404);
+        $product = Product::query()
+            ->where('slug', $slug)
+            ->where('status', ProductStatus::Published)
+            ->first();
+
+        if ($product === null) {
+            $emptyActiveCategory = Category::query()
+                ->where('slug', $slug)
+                ->where('is_active', true)
+                ->first();
+
+            if ($emptyActiveCategory !== null) {
+                return $storefront->categoryProducts($emptyActiveCategory);
+            }
+
+            abort(404);
+        }
 
         $product->load([
             'category:id,name,slug',

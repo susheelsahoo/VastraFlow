@@ -26,7 +26,7 @@
                     @endif
                 </nav>
 
-                <div class="shop-page-heading">
+                <div class="policy-hero-banner">
                     <div>
                         <span class="eyebrow">{{ $selectedCollection ? 'Collection Categories' : 'Signature Boutique Edits' }}</span>
                         <h1 class="section-heading">{{ $selectedCollection ? $selectedCollection->name : 'All Collections' }}</h1>
@@ -38,7 +38,7 @@
                             @endif
                         </p>
                     </div>
-                    <a href="{{ $selectedCollection ? route('storefront.collections') : route('storefront.home') }}" class="btn btn-secondary btn-sm">
+                    <a href="{{ $selectedCollection ? route('storefront.collections') : route('storefront.home') }}" class="btn btn-outline-light btn-sm">
                         {{ $selectedCollection ? 'All collections' : 'Back to home' }}
                     </a>
                 </div>
@@ -78,13 +78,13 @@
                     <span style="color: var(--ink-primary);">{{ $selectedCategory }}</span>
                 </nav>
 
-                <div class="shop-page-heading">
+                <div class="policy-hero-banner">
                     <div>
                         <span class="eyebrow">Filtered Collection</span>
                         <h1 class="section-heading">{{ $selectedCategory }}</h1>
                         <p>Browse published {{ $selectedCategory }} styles across Gurniwaz Boutique.</p>
                     </div>
-                    <a href="{{ route('storefront.collections') }}" class="btn btn-secondary btn-sm">View all collections</a>
+                    <a href="{{ route('storefront.collections') }}" class="btn btn-outline-light btn-sm">View all collections</a>
                 </div>
             @elseif ($selectedCollection)
                 <div class="section-header-row">

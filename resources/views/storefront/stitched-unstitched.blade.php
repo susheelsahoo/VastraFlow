@@ -12,13 +12,13 @@
                 <span style="color: var(--ink-primary);">Stitched &amp; Unstitched</span>
             </nav>
 
-            <div class="shop-page-heading">
+            <div class="policy-hero-banner">
                 <div>
                     <span class="eyebrow">Tailoring &amp; Fabric Edit</span>
                     <h1 class="section-heading">Stitched &amp; Unstitched Dresses</h1>
                     <p>Switch seamlessly between ready-to-wear stitched outfits ({{ $stitchedCount }}) and unstitched 3-piece ensembles ({{ $unstitchedCount }}).</p>
                 </div>
-                <a href="{{ route('storefront.home') }}#story" class="btn btn-secondary btn-sm">Back to home</a>
+                <a href="{{ route('storefront.home') }}#story" class="btn btn-outline-light btn-sm">Back to home</a>
             </div>
 
             <div class="catalog-controls">

@@ -171,7 +171,7 @@ class StorefrontPreviewTest extends TestCase
         $this->get(route('storefront.home'))
             ->assertOk()
             ->assertDontSee('Client Preview Storefront.')
-            ->assertSee('7 Days Return Policy')
+            ->assertSee('Return Policy')
             ->assertSee('Privacy Policy')
             ->assertSee('Terms &amp; Conditions', false)
             ->assertSee(route('storefront.return-policy'), false)
@@ -191,6 +191,6 @@ class StorefrontPreviewTest extends TestCase
         $this->get(route('storefront.return-policy'))
             ->assertOk()
             ->assertViewIs('storefront.policy')
-            ->assertSee('7 Days Return Policy');
+            ->assertSee('Return Policy');
     }
 }

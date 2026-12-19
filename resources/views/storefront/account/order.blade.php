@@ -5,20 +5,23 @@
 
 @section('content')
     <div class="account-page">
-        <div class="account-header">
+        <div class="policy-hero-banner account-banner">
             <div>
-                <span class="eyebrow">Order Summary</span>
-                <h1 class="auth-heading" style="margin-bottom: 4px;">Order {{ $order->order_number }}</h1>
-                <p class="auth-subtitle" style="margin-bottom: 0;">
-                    Placed {{ $order->created_at?->format('d M Y, H:i') }} • Status: {{ ucfirst($order->status) }}
+                <span class="eyebrow">Order Details</span>
+                <h1 class="section-heading">Order {{ $order->order_number }}</h1>
+                <p>
+                    Placed on {{ $order->created_at?->format('d M Y, h:i A') }} · Status: {{ ucfirst($order->status) }}
                 </p>
             </div>
-            <a href="{{ route('customer.account') }}" class="btn btn-outline">Back to My Account</a>
+            <a href="{{ route('customer.account') }}" class="btn btn-outline-light btn-sm">Back to My Account</a>
         </div>
 
         <div class="account-grid">
             <section class="checkout-panel">
-                <h2>Items</h2>
+                <div class="account-panel-head">
+                    <span class="eyebrow">Order Summary</span>
+                    <h2>Items Ordered</h2>
+                </div>
                 <div class="account-order-list">
                     @foreach ($order->items as $item)
                         <div class="account-order-row">

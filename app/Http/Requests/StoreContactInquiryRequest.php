@@ -29,4 +29,12 @@ class StoreContactInquiryRequest extends FormRequest
             'message' => ['required', 'string', 'min:10', 'max:5000'],
         ];
     }
+
+    /**
+     * Redirect validation failures back to the inquiry section instead of page top.
+     */
+    protected function getRedirectUrl(): string
+    {
+        return route('storefront.contact').'#contact-inquiry';
+    }
 }

@@ -10,11 +10,11 @@
         <div class="hero-content">
           <span class="hero-pill">
             <span class="hero-pill-dot"></span>
-            Winter Festive &amp; Velvet Couture
+            New Boutique Arrivals
           </span>
-          <h1 class="hero-title">Graceful weaves for <em>timeless</em> celebrations.</h1>
+          <h1 class="hero-title">Elegant Punjabi suits &amp; outfits for <em>every</em> occasion.</h1>
           <p class="hero-desc">
-            Discover bespoke stitched Anarkalis, embroidered Pakistani phirans, plush micro-velvet suits, and artisanal unstitched fabrics crafted for modern heritage wardrobes.
+            Shop stitched Anarkalis, traditional salwar suits, warm winter velvet sets, and unstitched dress materials from Gurniwaz Boutique — crafted with care and delivered across India and worldwide.
           </p>
           <div class="hero-cta-group">
             <a href="{{ route('storefront.collections') }}" class="btn btn-primary">

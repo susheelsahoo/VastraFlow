@@ -269,7 +269,7 @@ class ProductSeeder extends Seeder
                 'original_price' => '5990.00',
                 'classification' => ProductClassification::Stitched,
                 'category' => 'co-ord-sets',
-                'collections' => ['womens-clothing', 'new-arrivals'],
+                'collections' => ['womens-collection', 'new-arrivals'],
                 'image' => 'products/demo/gurniwaz-kaftan-coord.svg',
                 'variants' => [
                     ['sku' => 'GNB-AF-FS-TL', 'barcode' => '8901000000009', 'size' => 'Free Size', 'colour' => 'Teal', 'quantities' => ['store-1' => 10, 'store-2' => 8]],

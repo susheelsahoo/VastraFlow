@@ -169,7 +169,7 @@ class StorefrontController extends Controller
     private function collectionCategorySlugs(string $collectionSlug): array
     {
         return match ($collectionSlug) {
-            'womens-clothing' => [
+            'womens-collection' => [
                 'kurtis',
                 'tops',
                 'co-ord-sets',
@@ -266,22 +266,11 @@ class StorefrontController extends Controller
     {
         return $this->renderPolicyPage(
             title: 'Privacy Policy',
-            eyebrow: 'Client Care & Data Protection',
-            intro: 'How Gurniwaz Boutique collects, protects, and uses customer contact and order information.',
-            sections: [
-                [
-                    'heading' => 'Information we collect',
-                    'body' => 'When you place an order, inquire about sizing, or visit our boutiques, we may collect your name, phone number, email address, and delivery address solely to process and deliver your order.',
-                ],
-                [
-                    'heading' => 'How we use your details',
-                    'body' => 'Your contact details are used to confirm orders, coordinate bespoke stitching or dispatch updates, and respond to client care inquiries. We do not sell or rent customer information to third parties.',
-                ],
-                [
-                    'heading' => 'Data access & support',
-                    'body' => 'To update or remove your saved contact details, reach out via our Contact Us page or email our client care desk.',
-                ],
-            ],
+            eyebrow: 'Gurniwaz.in · Last updated: 19 December 2026',
+            intro: 'Policies and procedures on the collection, use, and disclosure of your information when using Gurniwaz.in.',
+            sections: [],
+            partial: 'storefront.partials.privacy-policy-content',
+            tocPartial: 'storefront.partials.privacy-policy-toc',
         );
     }
 
@@ -311,31 +300,26 @@ class StorefrontController extends Controller
     public function returnPolicy(): View
     {
         return $this->renderPolicyPage(
-            title: '7 Days Return Policy',
-            eyebrow: 'Returns & Size Exchanges',
-            intro: 'Clear 7-day return and size-exchange guidelines for eligible Gurniwaz Boutique purchases.',
-            sections: [
-                [
-                    'heading' => '7-day return & exchange window',
-                    'body' => 'Eligible unused garments may be requested for return or size exchange within 7 days of delivery, provided original tags, packaging, and invoice are intact.',
-                ],
-                [
-                    'heading' => 'Condition & non-returnable items',
-                    'body' => 'Items must be unworn, unwashed, and free of alterations or perfume. Custom-stitched outfits, altered garments, and opened unstitched fabric lengths are not eligible for return unless received damaged or incorrect.',
-                ],
-                [
-                    'heading' => 'How to raise a request',
-                    'body' => 'Share your order reference and issue photos via our Contact Us page within 48 hours for damaged/incorrect items, or within 7 days for standard size exchanges.',
-                ],
-            ],
+            title: 'Return and Refund Policy',
+            eyebrow: 'Gurniwaz · Last updated: December 19, 2026',
+            intro: 'Thank you for shopping at Gurniwaz. Review our 7-day order cancellation, return conditions, refund timeline, and return delivery terms.',
+            sections: [],
+            partial: 'storefront.partials.return-policy-content',
+            tocPartial: 'storefront.partials.return-policy-toc',
         );
     }
 
     /**
      * @param  list<array{heading: string, body: string}>  $sections
      */
-    private function renderPolicyPage(string $title, string $eyebrow, string $intro, array $sections): View
-    {
+    private function renderPolicyPage(
+        string $title,
+        string $eyebrow,
+        string $intro,
+        array $sections,
+        ?string $partial = null,
+        ?string $tocPartial = null,
+    ): View {
         $websiteSetting = WebsiteSetting::query()->first();
 
         return view('storefront.policy', [
@@ -343,7 +327,9 @@ class StorefrontController extends Controller
             'policyEyebrow' => $eyebrow,
             'policyIntro' => $intro,
             'policySections' => $sections,
-            'contactEmail' => $websiteSetting?->contact_email ?: 'care@gurniwaz.in',
+            'policyPartial' => $partial,
+            'policyTocPartial' => $tocPartial,
+            'contactEmail' => $websiteSetting?->contact_email ?: 'jatinder09981@gmail.com',
         ]);
     }
 

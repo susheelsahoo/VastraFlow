@@ -3,19 +3,24 @@
 @section('title', 'My Account — Gurniwaz Boutique')
 @section('main-class', 'container')
 
+@php
+    $addressErrorFields = ['label', 'recipient_name', 'phone', 'country', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code'];
+    $hasAddressFormErrors = $errors->hasAny($addressErrorFields);
+@endphp
+
 @section('content')
     <div class="account-page">
-        <div class="account-header">
+        <div class="policy-hero-banner account-banner">
             <div>
-                <span class="eyebrow">Customer Portal</span>
-                <h1 class="auth-heading" style="margin-bottom: 4px;">Welcome, {{ $customer->first_name }}</h1>
-                <p class="auth-subtitle" style="margin-bottom: 0;">Account ID: {{ $customer->public_id }} • {{ $customer->email }}</p>
+                <span class="eyebrow">My Account</span>
+                <h1 class="section-heading">Hello, {{ $customer->first_name }}</h1>
+                <p>Manage your contact details, saved delivery addresses, and orders with Gurniwaz Boutique.</p>
             </div>
             <div class="account-header-actions">
-                <a href="{{ route('storefront.checkout') }}" class="btn btn-outline">Go to Checkout</a>
+                <a href="{{ route('storefront.checkout') }}" class="btn btn-outline-light btn-sm">Go to Checkout</a>
                 <form method="POST" action="{{ route('customer.logout') }}">
                     @csrf
-                    <button type="submit" class="btn btn-primary">Sign Out</button>
+                    <button type="submit" class="btn btn-light-solid btn-sm">Sign Out</button>
                 </form>
             </div>
         </div>
@@ -32,7 +37,11 @@
 
         <div class="account-grid">
             <section class="checkout-panel">
-                <h2>Profile Details</h2>
+                <div class="account-panel-head">
+                    <span class="eyebrow">Personal Info</span>
+                    <h2>Your Profile</h2>
+                    <p class="account-panel-sub">Update your name, email address, or phone number.</p>
+                </div>
                 <form method="POST" action="{{ route('customer.profile.update') }}">
                     @csrf
                     @method('PUT')
@@ -53,28 +62,35 @@
                             @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="form-field full">
-                            <label for="profile_phone">Phone Number</label>
-                            <input type="text" id="profile_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30">
+                            <label for="profile_phone">Phone / WhatsApp Number</label>
+                            <input type="text" id="profile_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30" placeholder="+91 98765 43210">
                             @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary" style="margin-top: 18px;">Save Profile</button>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 18px;">Save Changes</button>
                 </form>
             </section>
 
             <section class="checkout-panel">
-                <h2>Recent Orders</h2>
+                <div class="account-panel-head">
+                    <span class="eyebrow">Order History</span>
+                    <h2>Your Orders</h2>
+                    <p class="account-panel-sub">Track current orders or revisit past purchases.</p>
+                </div>
                 @if ($orders->isEmpty())
-                    <p style="color: var(--ink-muted); margin-bottom: 16px;">You have not placed any orders with this account yet.</p>
-                    <a href="{{ route('storefront.home') }}#collection" class="btn btn-outline">Browse Collections</a>
+                    <p style="color: var(--ink-muted); margin-bottom: 16px;">You haven't placed an order yet. Explore our latest suits and festive outfits whenever you're ready.</p>
+                    <a href="{{ route('storefront.collections') }}" class="btn btn-outline btn-sm">Browse Collections</a>
                 @else
                     <div class="account-order-list">
                         @foreach ($orders as $order)
                             <article class="account-order-row">
                                 <div>
-                                    <strong>{{ $order->order_number }}</strong>
+                                    <div class="account-order-title-row">
+                                        <strong>{{ $order->order_number }}</strong>
+                                        <span class="account-badge">{{ ucfirst($order->status) }}</span>
+                                    </div>
                                     <div class="account-muted-meta">
-                                        {{ $order->created_at?->format('d M Y') }} • {{ $order->items_count }} item(s) • {{ ucfirst($order->status) }}
+                                        {{ $order->created_at?->format('d M Y') }} · {{ $order->items_count }} item(s)
                                     </div>
                                 </div>
                                 <div class="account-order-right">
@@ -91,9 +107,10 @@
             </section>
         </div>
 
-        <section class="checkout-panel" style="margin-top: 28px;">
-            <div class="account-header" style="margin-bottom: 18px;">
+        <section class="checkout-panel" style="margin-top: 24px;">
+            <div class="account-section-top">
                 <div>
+                    <span class="eyebrow">Delivery Book</span>
                     <h2 style="margin-bottom: 4px;">Saved Addresses</h2>
                     <p style="color: var(--ink-muted); margin: 0; font-size: 0.9rem;">{{ $customer->addresses->count() }} of 10 addresses saved.</p>
                 </div>
@@ -184,95 +201,101 @@
                         </div>
                     </article>
                 @empty
-                    <p style="color: var(--ink-muted); margin: 0;">No saved addresses yet.</p>
+                    <p style="color: var(--ink-muted); margin: 0;">No addresses saved yet. Add one below for quicker checkout next time.</p>
                 @endforelse
             </div>
 
             @if ($customer->addresses->count() < 10)
                 <hr class="account-divider">
-                <h3 style="font-family: var(--font-display); font-size: 1.35rem; margin-bottom: 14px;">Add New Address</h3>
-                <form method="POST" action="{{ route('customer.addresses.store') }}">
-                    @csrf
-                    <div class="form-grid">
-                        <div class="form-field">
-                            <label for="addr_label">Label (e.g. Home, Studio)</label>
-                            <input type="text" id="addr_label" name="label" value="{{ old('label') }}" maxlength="60">
-                            @error('label')<small class="text-danger">{{ $message }}</small>@enderror
+                <details class="account-collapsible" @if ($hasAddressFormErrors) open @endif>
+                    <summary class="btn btn-outline btn-sm">+ Add New Address</summary>
+                    <form method="POST" action="{{ route('customer.addresses.store') }}" style="margin-top: 18px;">
+                        @csrf
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="addr_label">Label (e.g. Home, Office)</label>
+                                <input type="text" id="addr_label" name="label" value="{{ old('label') }}" maxlength="60">
+                                @error('label')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_recipient">Recipient Name</label>
+                                <input type="text" id="addr_recipient" name="recipient_name" value="{{ old('recipient_name', $customer->fullName()) }}" required maxlength="200">
+                                @error('recipient_name')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_phone">Phone (optional)</label>
+                                <input type="text" id="addr_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30">
+                                @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_country">Country</label>
+                                <input type="text" id="addr_country" name="country" value="{{ old('country', 'India') }}" required maxlength="120">
+                                @error('country')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field full">
+                                <label for="addr_line_1">Address Line 1</label>
+                                <input type="text" id="addr_line_1" name="address_line_1" value="{{ old('address_line_1') }}" required maxlength="255">
+                                @error('address_line_1')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field full">
+                                <label for="addr_line_2">Address Line 2 (optional)</label>
+                                <input type="text" id="addr_line_2" name="address_line_2" value="{{ old('address_line_2') }}" maxlength="255">
+                                @error('address_line_2')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_city">City</label>
+                                <input type="text" id="addr_city" name="city" value="{{ old('city') }}" required maxlength="120">
+                                @error('city')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_state">State</label>
+                                <input type="text" id="addr_state" name="state" value="{{ old('state') }}" required maxlength="120">
+                                @error('state')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field">
+                                <label for="addr_postal">PIN / Postal Code</label>
+                                <input type="text" id="addr_postal" name="postal_code" value="{{ old('postal_code') }}" required maxlength="20">
+                                @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                            <div class="form-field full">
+                                <label class="account-checkbox">
+                                    <input type="checkbox" name="is_default_shipping" value="1" @checked(old('is_default_shipping'))>
+                                    <span>Set as default shipping address</span>
+                                </label>
+                                <label class="account-checkbox" style="margin-top: 6px;">
+                                    <input type="checkbox" name="is_default_billing" value="1" @checked(old('is_default_billing'))>
+                                    <span>Set as default billing address</span>
+                                </label>
+                            </div>
                         </div>
-                        <div class="form-field">
-                            <label for="addr_recipient">Recipient Name</label>
-                            <input type="text" id="addr_recipient" name="recipient_name" value="{{ old('recipient_name', $customer->fullName()) }}" required maxlength="200">
-                            @error('recipient_name')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field">
-                            <label for="addr_phone">Phone (optional)</label>
-                            <input type="text" id="addr_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30">
-                            @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field">
-                            <label for="addr_country">Country</label>
-                            <input type="text" id="addr_country" name="country" value="{{ old('country', 'India') }}" required maxlength="120">
-                            @error('country')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field full">
-                            <label for="addr_line_1">Address Line 1</label>
-                            <input type="text" id="addr_line_1" name="address_line_1" value="{{ old('address_line_1') }}" required maxlength="255">
-                            @error('address_line_1')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field full">
-                            <label for="addr_line_2">Address Line 2 (optional)</label>
-                            <input type="text" id="addr_line_2" name="address_line_2" value="{{ old('address_line_2') }}" maxlength="255">
-                            @error('address_line_2')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field">
-                            <label for="addr_city">City</label>
-                            <input type="text" id="addr_city" name="city" value="{{ old('city') }}" required maxlength="120">
-                            @error('city')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field">
-                            <label for="addr_state">State</label>
-                            <input type="text" id="addr_state" name="state" value="{{ old('state') }}" required maxlength="120">
-                            @error('state')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field">
-                            <label for="addr_postal">PIN / Postal Code</label>
-                            <input type="text" id="addr_postal" name="postal_code" value="{{ old('postal_code') }}" required maxlength="20">
-                            @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="form-field full">
-                            <label class="account-checkbox">
-                                <input type="checkbox" name="is_default_shipping" value="1" @checked(old('is_default_shipping'))>
-                                <span>Set as default shipping address</span>
-                            </label>
-                            <label class="account-checkbox" style="margin-top: 6px;">
-                                <input type="checkbox" name="is_default_billing" value="1" @checked(old('is_default_billing'))>
-                                <span>Set as default billing address</span>
-                            </label>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary" style="margin-top: 18px;">Add Address</button>
-                </form>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 18px;">Save Address</button>
+                    </form>
+                </details>
             @endif
         </section>
 
-        <section class="checkout-panel account-danger-panel" style="margin-top: 28px;">
-            <h2>Close &amp; Anonymize Account</h2>
-            <p style="color: var(--ink-secondary); max-width: 680px; font-size: 0.92rem;">
-                Closing your account permanently removes your name, email address, phone number, password, and saved addresses. Past order references and accounting records are preserved in anonymized form for statutory compliance.
-            </p>
-            <form method="POST" action="{{ route('customer.anonymize') }}" onsubmit="return confirm('Close and anonymize your account permanently? You will be signed out immediately.');">
-                @csrf
-                <div class="form-grid" style="max-width: 420px;">
-                    <div class="form-field full">
-                        <label for="anonymize_password">Confirm Current Password</label>
-                        <input type="password" id="anonymize_password" name="current_password" required autocomplete="current-password">
-                        @error('current_password')<small class="text-danger">{{ $message }}</small>@enderror
+        <section class="checkout-panel account-danger-panel" style="margin-top: 24px;">
+            <div class="account-panel-head" style="margin-bottom: 10px;">
+                <span class="eyebrow">Account Closure</span>
+                <h2>Close Your Account</h2>
+                <p class="account-panel-sub">Want to close your account? This permanently removes your personal details, saved addresses, and sign-in access while keeping past order invoices anonymized.</p>
+            </div>
+            <details class="account-collapsible" @if ($errors->has('current_password')) open @endif>
+                <summary class="account-danger-link">Request account closure</summary>
+                <form method="POST" action="{{ route('customer.anonymize') }}" onsubmit="return confirm('Close your account permanently? You will be signed out immediately.');" style="margin-top: 14px;">
+                    @csrf
+                    <div class="form-grid" style="max-width: 420px;">
+                        <div class="form-field full">
+                            <label for="anonymize_password">Confirm Current Password</label>
+                            <input type="password" id="anonymize_password" name="current_password" required autocomplete="current-password">
+                            @error('current_password')<small class="text-danger">{{ $message }}</small>@enderror
+                        </div>
                     </div>
-                </div>
-                <button type="submit" class="btn btn-outline" style="margin-top: 14px; border-color: #9e2a2b; color: #9e2a2b;">
-                    Close &amp; Anonymize My Account
-                </button>
-            </form>
+                    <button type="submit" class="btn btn-outline btn-sm" style="margin-top: 14px; border-color: #9e2a2b; color: #9e2a2b;">
+                        Close My Account
+                    </button>
+                </form>
+            </details>
         </section>
     </div>
 @endsection

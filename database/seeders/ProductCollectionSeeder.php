@@ -23,7 +23,7 @@ class ProductCollectionSeeder extends Seeder
             'Dupatta Collection',
             'Dress Materials',
             'Jewellery & Accessories',
-            "Women's Clothing",
+            'Womens Collection',
             'New Arrivals',
             'Best Sellers',
             'Trending Collection',

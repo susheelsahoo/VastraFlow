@@ -12,13 +12,13 @@
                 <span style="color: var(--ink-primary);">Shop all styles</span>
             </nav>
 
-            <div class="shop-page-heading">
+            <div class="policy-hero-banner">
                 <div>
                     <span class="eyebrow">Explore the collection</span>
                     <h1 class="section-heading">Shop all styles</h1>
                     <p>Browse every published piece from the Gurniwaz Boutique collection.</p>
                 </div>
-                <a href="{{ route('storefront.home') }}#collection" class="btn btn-secondary btn-sm">Back to latest arrivals</a>
+                <a href="{{ route('storefront.home') }}#collection" class="btn btn-outline-light btn-sm">Back to latest arrivals</a>
             </div>
 
             <div class="catalog-controls">
