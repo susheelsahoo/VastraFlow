@@ -209,7 +209,6 @@
 @push('scripts')
 <script>
     const previewVariants = {{ Illuminate\Support\Js::from($variantOptions) }};
-    const previewSizes = {{ Illuminate\Support\Js::from($sizes) }};
     let selectedColour = {{ Illuminate\Support\Js::from($selectedVariant['colour'] ?? null) }};
     let selectedSize = {{ Illuminate\Support\Js::from($selectedVariant['size'] ?? null) }};
     const showExactAvailability = {{ Illuminate\Support\Js::from(! ($publicPreview ?? false)) }};

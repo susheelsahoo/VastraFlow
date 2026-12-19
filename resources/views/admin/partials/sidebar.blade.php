@@ -176,7 +176,9 @@
             @endcan
 
             <span class="admin-sidebar-section mt-3">Insights</span>
-            <span class="nav-link disabled" aria-disabled="true">Reports</span>
+            @if (auth()->user()->hasPermission(App\Enums\UserPermission::ViewReports))
+                <a href="{{ route('admin.reports.index') }}" @class(['nav-link', 'active' => str_starts_with($currentRoute ?? '', 'admin.reports.')]) @if (str_starts_with($currentRoute ?? '', 'admin.reports.')) aria-current="page" @endif>Reports</a>
+            @endif
         </nav>
 
         <div class="admin-sidebar-footer mt-auto pt-4">

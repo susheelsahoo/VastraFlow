@@ -2968,12 +2968,27 @@ body {
     width: min(100%, 55rem);
 }
 
+.collection-filter-form {
+    align-items: end;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(14rem, 1.5fr) minmax(9rem, 0.8fr) auto auto;
+    width: min(100%, 58rem);
+}
+
 .category-filter-form .form-label {
     font-size: 0.78rem;
     margin-bottom: 0.35rem;
 }
 
 .category-image-filter {
+    align-items: center;
+    display: flex;
+    gap: 0.45rem;
+    white-space: nowrap;
+}
+
+.collection-new-arrival-filter {
     align-items: center;
     display: flex;
     gap: 0.45rem;
@@ -3038,6 +3053,45 @@ body {
     height: 100%;
     object-fit: cover;
     width: 100%;
+}
+
+.collection-admin-art {
+    background:
+        radial-gradient(circle at 75% 20%, rgb(255 255 255 / 88%) 0, transparent 32%),
+        linear-gradient(145deg, #ead7e0, #d8c7cc 52%, #c6a9b4);
+    color: #6e314b;
+}
+
+.collection-admin-art span {
+    border-bottom: 1px solid rgb(110 49 75 / 35%);
+    border-top: 1px solid rgb(110 49 75 / 35%);
+    font-size: 2.8rem;
+    letter-spacing: 0.1em;
+    padding: 0.1em 0.2em;
+}
+
+.collection-arrival-badge {
+    background: rgb(41 26 33 / 82%);
+    border-radius: 999px;
+    bottom: 0.65rem;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.3rem 0.55rem;
+    position: absolute;
+    right: 0.65rem;
+}
+
+.collection-admin-description {
+    color: var(--admin-muted);
+    display: -webkit-box;
+    font-size: 0.73rem;
+    line-height: 1.5;
+    margin: 0.65rem 0 0;
+    min-height: 2.2em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .category-admin-image-placeholder {
@@ -3375,6 +3429,18 @@ body {
         grid-column: 1 / -1;
     }
 
+    .collection-filter-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .collection-search-field {
+        grid-column: 1 / -1;
+    }
+
+    .collection-new-arrival-filter {
+        margin-bottom: 0.5rem !important;
+    }
+
     .category-image-filter {
         margin-bottom: 0.5rem !important;
     }
@@ -3708,5 +3774,220 @@ body {
     .staff-table tbody td {
         padding-left: 0.85rem;
         padding-right: 0.85rem;
+    }
+}
+
+.order-summary-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.order-summary-card {
+    background: #fff;
+    border: 1px solid var(--admin-border);
+    border-left: 0.25rem solid var(--admin-border);
+    border-radius: 0.85rem;
+    color: var(--admin-text);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.order-summary-card:hover,
+.order-summary-card.is-active {
+    border-color: rgb(124 45 77 / 35%);
+    box-shadow: 0 0.55rem 1.4rem rgb(72 37 52 / 8%);
+    color: var(--admin-text);
+    transform: translateY(-1px);
+}
+
+.order-summary-card span {
+    color: var(--admin-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.order-summary-card strong {
+    font-size: 1.45rem;
+    line-height: 1.15;
+}
+
+.order-summary-card.is-pending {
+    border-left-color: #d5a32d;
+}
+
+.order-summary-card.is-processing {
+    border-left-color: #4c76bd;
+}
+
+.order-summary-card.is-fulfilled {
+    border-left-color: #248253;
+}
+
+.order-summary-card.is-cancelled {
+    border-left-color: #8b7b81;
+}
+
+.order-filter-form {
+    align-items: end;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(14rem, 1.35fr) minmax(10rem, 0.8fr) auto;
+    width: min(100%, 58rem);
+}
+
+.order-filter-form .form-label {
+    font-size: 0.78rem;
+    margin-bottom: 0.35rem;
+}
+
+.order-list-card {
+    overflow: hidden;
+}
+
+.order-list-heading {
+    align-items: center;
+    border-bottom: 1px solid var(--admin-border);
+    display: flex;
+    justify-content: space-between;
+    padding: 1.1rem 1.35rem;
+}
+
+.order-table {
+    min-width: 68rem;
+}
+
+.order-table thead th {
+    background: #faf8f9;
+    color: var(--admin-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.8rem 0.75rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.order-table tbody td {
+    border-bottom-color: var(--admin-border);
+    font-size: 0.78rem;
+    min-width: 7rem;
+    padding: 0.9rem 0.75rem;
+    vertical-align: middle;
+}
+
+.order-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.order-number {
+    color: var(--admin-primary);
+    display: block;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.order-subline {
+    color: var(--admin-muted);
+    display: block;
+    font-size: 0.7rem;
+    line-height: 1.45;
+    margin-top: 0.2rem;
+    max-width: 17rem;
+    overflow-wrap: anywhere;
+}
+
+.order-total {
+    font-size: 0.84rem;
+    white-space: nowrap;
+}
+
+.order-store-badge,
+.order-store-pending,
+.order-status-badge {
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.34rem 0.6rem;
+    white-space: nowrap;
+}
+
+.order-store-badge {
+    background: #f4eef1;
+    color: #65384c;
+}
+
+.order-store-pending {
+    background: #fff4d9;
+    color: #805b12;
+}
+
+.order-status-badge.is-pending {
+    background: #fff4d9;
+    color: #805b12;
+}
+
+.order-status-badge.is-processing {
+    background: #eaf1ff;
+    color: #31588f;
+}
+
+.order-status-badge.is-fulfilled {
+    background: #e5f4eb;
+    color: #17653c;
+}
+
+.order-status-badge.is-cancelled {
+    background: #f0ecee;
+    color: #65575d;
+}
+
+.order-action-form {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    justify-content: flex-end;
+    min-width: 19rem;
+}
+
+.order-action-form .form-select {
+    max-width: 9.5rem;
+}
+
+.order-terminal-note {
+    color: var(--admin-muted);
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 1199.98px) {
+    .order-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .order-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .order-filter-form {
+        grid-template-columns: 1fr;
+    }
+
+    .order-filter-form > div:last-child {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .order-list-heading {
+        padding: 1rem;
     }
 }

@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ProductImportController;
 use App\Http\Controllers\Admin\ProductLabelController;
 use App\Http\Controllers\Admin\ProductPreviewController;
 use App\Http\Controllers\Admin\ProductReviewController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
@@ -130,6 +131,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
         Route::resource('coupons', CouponController::class)->except('show');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');

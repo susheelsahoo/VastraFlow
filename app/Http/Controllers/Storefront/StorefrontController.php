@@ -387,8 +387,7 @@ class StorefrontController extends Controller
                 'variants' => fn ($query) => $query->where('is_active', true)
                     ->select('id', 'product_id', 'size', 'colour', 'is_active')
                     ->with(['inventories' => fn ($inventoryQuery) => $inventoryQuery
-                        ->whereHas('store', fn ($storeQuery) => $storeQuery->where('is_active', true))
-                        ->with('store:id,name')]),
+                        ->whereHas('store', fn ($storeQuery) => $storeQuery->where('is_active', true))]),
             ])
             ->latest('published_at')
             ->get();
