@@ -14,10 +14,10 @@
 
         <nav class="nav-links" id="mainNavLinks" aria-label="Main navigation">
             <a href="{{ route('storefront.home') }}" @class(['active' => request()->routeIs('storefront.home')])>Home</a>
-            <a href="{{ route('storefront.collections', ['category' => "Women's Clothing"]) }}" @class(['active' => request()->query('category') === "Women's Clothing"])>Women's Clothing</a>
-            <a href="{{ route('storefront.collections', ['category' => 'Trending Collection']) }}" @class(['active' => request()->query('category') === 'Trending Collection'])>Trending Collection</a>
-            <a href="{{ route('storefront.collections', ['category' => 'Wedding Collection']) }}" @class(['active' => request()->query('category') === 'Wedding Collection'])>Wedding Collection</a>
-            <a href="{{ route('storefront.collections', ['category' => 'Punjabi Suits']) }}" @class(['active' => request()->query('category') === 'Punjabi Suits'])>Punjabi Suits</a>
+            <a href="{{ route('storefront.collection', ['collection' => 'womens-clothing']) }}" @class(['active' => request()->route('collection') === 'womens-clothing'])>Women's Clothing</a>
+            <a href="{{ route('storefront.collection', ['collection' => 'trending-collection']) }}" @class(['active' => request()->route('collection') === 'trending-collection'])>Trending Collection</a>
+            <a href="{{ route('storefront.collection', ['collection' => 'wedding-collection']) }}" @class(['active' => request()->route('collection') === 'wedding-collection'])>Wedding Collection</a>
+            <a href="{{ route('storefront.collection', ['collection' => 'punjabi-suits']) }}" @class(['active' => request()->route('collection') === 'punjabi-suits'])>Punjabi Suits</a>
             <a href="{{ route('storefront.contact') }}" @class(['active' => request()->routeIs('storefront.contact')])>Contact Us</a>
         </nav>
 

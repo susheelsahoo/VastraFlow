@@ -39,10 +39,10 @@
             <div class="footer-col">
                 <h4>Collections</h4>
                 <ul>
-                    <li><a href="{{ route('storefront.collections', ['category' => "Women's Clothing"]) }}">Women's Clothing</a></li>
-                    <li><a href="{{ route('storefront.collections', ['category' => 'Trending Collection']) }}">Trending Collection</a></li>
-                    <li><a href="{{ route('storefront.collections', ['category' => 'Wedding Collection']) }}">Wedding Collection</a></li>
-                    <li><a href="{{ route('storefront.collections', ['category' => 'Punjabi Suits']) }}">Punjabi Suits</a></li>
+                    <li><a href="{{ route('storefront.collection', ['collection' => 'womens-clothing']) }}">Women's Clothing</a></li>
+                    <li><a href="{{ route('storefront.collection', ['collection' => 'trending-collection']) }}">Trending Collection</a></li>
+                    <li><a href="{{ route('storefront.collection', ['collection' => 'wedding-collection']) }}">Wedding Collection</a></li>
+                    <li><a href="{{ route('storefront.collection', ['collection' => 'punjabi-suits']) }}">Punjabi Suits</a></li>
                 </ul>
             </div>
             <div class="footer-col">

@@ -13,7 +13,7 @@
             <p id="qvDesc" style="color: var(--ink-secondary); font-size: 0.92rem; line-height: 1.65;"></p>
 
             <div class="variant-group">
-                <label>Shade / Color</label>
+                <label>Shade / Color: <span id="qvSelectedColour"></span></label>
                 <div class="variant-pills" id="qvSwatches"></div>
             </div>
             <div class="variant-group">

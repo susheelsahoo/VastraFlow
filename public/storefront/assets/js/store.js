@@ -200,7 +200,9 @@ const StoreState = {
   promo: localStorage.getItem('gurniwaz_promo') || '',
   activeCategory: 'All',
   sortBy: 'featured',
-  searchQuery: ''
+  searchQuery: '',
+  minPrice: null,
+  maxPrice: null
 };
 
 function saveState() {
@@ -416,10 +418,12 @@ function applyPromoCode(inputId = 'promoInput') {
    ========================================================================== */
 function getFilteredProducts() {
   let list = CATALOG.filter(p => {
-    const matchesSelectedCollectionCategories = window.storefrontSelectedCollection
-      && StoreState.activeCategory === window.storefrontSelectedCollection
-      && Array.isArray(window.storefrontCollectionCategoryNames)
-      && window.storefrontCollectionCategoryNames.includes(p.categoryName);
+    const selectedCollectionCategories = window.storefrontCollectionCategoryNamesByName?.[StoreState.activeCategory]
+      || (window.storefrontSelectedCollection === StoreState.activeCategory
+        ? window.storefrontCollectionCategoryNames
+        : []);
+    const matchesSelectedCollectionCategories = Array.isArray(selectedCollectionCategories)
+      && selectedCollectionCategories.includes(p.categoryName);
     const matchCat = StoreState.activeCategory === 'All'
       || p.category === StoreState.activeCategory
       || p.categoryName === StoreState.activeCategory
@@ -433,15 +437,30 @@ function getFilteredProducts() {
       || (p.categoryName || '').toLowerCase().includes(q)
       || (Array.isArray(p.collections) && p.collections.some(c => c.toLowerCase().includes(q)))
       || p.description.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+    const matchMinPrice = StoreState.minPrice === null || p.price >= StoreState.minPrice;
+    const matchMaxPrice = StoreState.maxPrice === null || p.price <= StoreState.maxPrice;
+    return matchCat && matchSearch && matchMinPrice && matchMaxPrice;
   });
 
   if (StoreState.sortBy === 'price-asc') {
     list = [...list].sort((a, b) => a.price - b.price);
   } else if (StoreState.sortBy === 'price-desc') {
     list = [...list].sort((a, b) => b.price - a.price);
-  } else if (StoreState.sortBy === 'rating') {
-    list = [...list].sort((a, b) => b.reviews - a.reviews);
+  } else if (StoreState.sortBy === 'best-selling') {
+    list = [...list].sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+  } else if (StoreState.sortBy === 'relevant') {
+    list = [...list].sort((a, b) => (
+      (b.salesCount || 0) - (a.salesCount || 0)
+      || (b.publishedAt || 0) - (a.publishedAt || 0)
+    ));
+  } else if (StoreState.sortBy === 'name-asc') {
+    list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+  } else if (StoreState.sortBy === 'name-desc') {
+    list = [...list].sort((a, b) => b.name.localeCompare(a.name));
+  } else if (StoreState.sortBy === 'date-asc') {
+    list = [...list].sort((a, b) => (a.publishedAt || 0) - (b.publishedAt || 0));
+  } else if (StoreState.sortBy === 'date-desc') {
+    list = [...list].sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
   }
   return list;
 }
@@ -534,14 +553,18 @@ function openQuickView(productId) {
   document.getElementById('qvFullLink').href = prod.url || `product.html?id=${encodeURIComponent(prod.id)}`;
 
   const swatchWrap = document.getElementById('qvSwatches');
+  document.getElementById('qvSelectedColour').textContent = selectedSwatch;
   swatchWrap.innerHTML = (prod.swatches || []).map((s, i) => `
-    <button type="button" class="variant-pill ${i === 0 ? 'active' : ''}">${escapeHTML(s.name)}</button>
+    <button type="button" class="variant-pill variant-colour-pill ${i === 0 ? 'active' : ''}" aria-label="${escapeHTML(s.name)}" title="${escapeHTML(s.name)}">
+      <span class="variant-colour-swatch" style="--variant-swatch: ${escapeHTML(s.hex)}" aria-hidden="true"></span>
+    </button>
   `).join('');
   swatchWrap.querySelectorAll('button').forEach((b, i) => {
     b.onclick = () => {
       swatchWrap.querySelectorAll('button').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
       selectedSwatch = prod.swatches[i].name;
+      document.getElementById('qvSelectedColour').textContent = selectedSwatch;
     };
   });
 
@@ -675,6 +698,36 @@ document.addEventListener('DOMContentLoaded', () => {
     StoreState.sortBy = e.target.value;
     renderCatalog();
   });
+
+  const priceMinInput = document.getElementById('priceMin');
+  const priceMaxInput = document.getElementById('priceMax');
+  if (priceMinInput && priceMaxInput) {
+    const prices = CATALOG.map(product => product.price).filter(Number.isFinite);
+    const minPrice = Math.floor(Math.min(...prices, 0));
+    const maxPrice = Math.ceil(Math.max(...prices, 0));
+
+    priceMinInput.min = String(minPrice);
+    priceMinInput.max = String(maxPrice);
+    priceMinInput.placeholder = String(minPrice);
+    priceMinInput.value = String(minPrice);
+    priceMaxInput.min = String(minPrice);
+    priceMaxInput.max = String(maxPrice);
+    priceMaxInput.placeholder = String(maxPrice);
+    priceMaxInput.value = String(maxPrice);
+    StoreState.minPrice = minPrice;
+    StoreState.maxPrice = maxPrice;
+
+    const applyPriceRange = () => {
+      const minPriceValue = Number(priceMinInput.value);
+      const maxPriceValue = Number(priceMaxInput.value);
+      StoreState.minPrice = priceMinInput.value === '' ? null : minPriceValue;
+      StoreState.maxPrice = priceMaxInput.value === '' ? null : maxPriceValue;
+      renderCatalog();
+    };
+
+    priceMinInput.addEventListener('input', applyPriceRange);
+    priceMaxInput.addEventListener('input', applyPriceRange);
+  }
 
   // Newsletter Form
   document.getElementById('newsletterForm')?.addEventListener('submit', e => {

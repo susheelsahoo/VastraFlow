@@ -68,7 +68,7 @@
     <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{{ route('storefront.home') }}">Home</a>
         <span>/</span>
-        <a href="{{ route('storefront.home') }}#collection">{{ $product->category->name }}</a>
+        <a href="{{ route('storefront.products.show', ['slug' => $product->category->slug]) }}">{{ $product->category->name }}</a>
         <span>/</span>
         <span style="color: var(--ink-primary);">{{ $product->name }}</span>
     </nav>
@@ -170,55 +170,6 @@
         </div>
     </section>
 
-    <section class="section-pad" style="border-top: 1px solid var(--border-light);">
-        <div class="container">
-            <div class="section-header-row">
-                <div>
-                    <span class="eyebrow">Customer feedback</span>
-                    <h2 class="section-heading">Reviews @if ($product->approved_reviews_count) <small class="text-muted">({{ $product->approved_reviews_count }})</small> @endif</h2>
-                    @if ($product->approved_reviews_count)
-                        <p class="section-subtitle">★ {{ number_format((float) $product->reviews_avg_rating, 1) }} out of 5</p>
-                    @endif
-                </div>
-            </div>
-
-            @if (session('review_submitted'))
-                <div class="alert alert-success" role="status">{{ session('review_submitted') }}</div>
-            @endif
-
-            <div class="row g-4">
-                <div class="col-12 col-lg-7">
-                    @forelse ($product->reviews as $review)
-                        <article class="admin-card card mb-3"><div class="card-body">
-                            <div class="d-flex justify-content-between gap-3"><strong>{{ $review->reviewer_name }}</strong><span aria-label="{{ $review->rating }} out of 5 stars">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</span></div>
-                            @if ($review->title)<h3 class="h6 mt-2">{{ $review->title }}</h3>@endif
-                            <p class="mb-2">{{ $review->body }}</p>
-                            <small class="text-admin-muted">{{ $review->created_at->format('d M Y') }}</small>
-                        </div></article>
-                    @empty
-                        <p class="text-admin-muted">No approved reviews yet. Be the first to share your feedback.</p>
-                    @endforelse
-                </div>
-                <div class="col-12 col-lg-5">
-                    <div class="admin-card card"><div class="card-body p-4">
-                        <h3 class="h5">Write a review</h3>
-                        <p class="small text-admin-muted">Reviews are available for completed purchases and appear after approval.</p>
-                        <form method="POST" action="{{ route('storefront.products.reviews.store', $product->slug) }}">
-                            @csrf
-                            <div class="mb-3"><label for="reviewer_name" class="form-label">Your name</label><input id="reviewer_name" name="reviewer_name" value="{{ old('reviewer_name') }}" class="form-control @error('reviewer_name') is-invalid @enderror" maxlength="120" required>@error('reviewer_name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label for="order_number" class="form-label">Completed order reference</label><input id="order_number" name="order_number" value="{{ old('order_number') }}" class="form-control @error('order_number') is-invalid @enderror" maxlength="32" required>@error('order_number')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label for="reviewer_email" class="form-label">Checkout email</label><input type="email" id="reviewer_email" name="reviewer_email" value="{{ old('reviewer_email') }}" class="form-control @error('reviewer_email') is-invalid @enderror" maxlength="254" required>@error('reviewer_email')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label for="rating" class="form-label">Rating</label><select id="rating" name="rating" class="form-select @error('rating') is-invalid @enderror" required><option value="">Choose a rating</option>@foreach (range(5, 1) as $rating)<option value="{{ $rating }}" @selected((string) old('rating') === (string) $rating)>{{ $rating }} {{ $rating === 1 ? 'star' : 'stars' }}</option>@endforeach</select>@error('rating')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label for="title" class="form-label">Review title (optional)</label><input id="title" name="title" value="{{ old('title') }}" class="form-control @error('title') is-invalid @enderror" maxlength="150">@error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label for="body" class="form-label">Your review</label><textarea id="body" name="body" rows="4" class="form-control @error('body') is-invalid @enderror" minlength="10" maxlength="5000" required>{{ old('body') }}</textarea>@error('body')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                            <button type="submit" class="btn btn-primary">Submit review</button>
-                        </form>
-                    </div></div>
-                </div>
-            </div>
-        </div>
-    </section>
-
     @if ($relatedProducts->isNotEmpty())
         <section class="section-pad" style="border-top: 1px solid var(--border-light); padding-top: 56px;">
             <div class="section-header-row">
@@ -233,12 +184,12 @@
                     @php($relatedImage = $relatedProduct->images->first())
                     <article class="product-card">
                         <div class="product-media">
-                            <a href="{{ route('storefront.products.show', ['product' => $relatedProduct->slug]) }}">
+                            <a href="{{ route('storefront.products.show', ['slug' => $relatedProduct->slug]) }}">
                                 <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
                             </a>
                         </div>
                         <div class="product-meta"><span>{{ $relatedProduct->category->name }}</span></div>
-                        <a href="{{ route('storefront.products.show', ['product' => $relatedProduct->slug]) }}" class="product-title">{{ $relatedProduct->name }}</a>
+                        <a href="{{ route('storefront.products.show', ['slug' => $relatedProduct->slug]) }}" class="product-title">{{ $relatedProduct->name }}</a>
                         <div class="product-price">
                             <span>₹{{ number_format((float) $relatedProduct->price, 2) }}</span>
                             @if ((float) $relatedProduct->original_price > (float) $relatedProduct->price)

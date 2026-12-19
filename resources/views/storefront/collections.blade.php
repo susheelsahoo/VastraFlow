@@ -45,7 +45,7 @@
 
                 <div class="categories-grid categories-grid--wrap">
                     @forelse ($categories as $category)
-                        <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}#collection-products" class="category-card">
+                        <a href="{{ route('storefront.products.show', ['slug' => $category['slug']]) }}" class="category-card">
                             <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
                             <div class="category-card-body">
                                 <div>
@@ -93,44 +93,55 @@
                         <h2 class="section-heading">{{ $selectedCollection->name }} Products</h2>
                     </div>
                 </div>
-            @else
-                <div class="section-header-row">
-                    <div>
-                        <span class="eyebrow">Curated Edits &amp; Styles</span>
-                        <h2 class="section-heading">Browse by Collection</h2>
-                    </div>
-                    <p class="section-subtitle">Select any curated edit or category below to filter matching styles.</p>
-                </div>
             @endif
 
-            <div class="catalog-controls">
-                <div class="filter-tabs" role="tablist" aria-label="Filter products by collection or category">
-                    <button class="filter-tab @if (! $pageHeading) active @endif" data-category="All" onclick="setCategoryFilter('All')">All Collection</button>
-                    @php
-                        $categoryTabNames = collect($filterCategories)->pluck('name')->all();
-                        $collectionTabNames = $collections->pluck('name')->all();
-                    @endphp
-                    @if ($pageHeading && ! in_array($pageHeading, $categoryTabNames, true) && ! in_array($pageHeading, $collectionTabNames, true))
-                        <button class="filter-tab active" data-category="{{ $pageHeading }}" onclick="setCategoryFilter(this.dataset.category)">{{ $pageHeading }}</button>
-                    @endif
-                    @if ($selectedCollection)
-                        <button class="filter-tab active" data-category="{{ $selectedCollection->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $selectedCollection->name }}</button>
-                    @endif
-                    @foreach ($collections as $collection)
-                        @if ($collection->published_products_count > 0 && $selectedCollection?->id !== $collection->id)
-                            <button class="filter-tab @if ($pageHeading === $collection->name) active @endif" data-category="{{ $collection->name }}" onclick="setCategoryFilter(this.dataset.category)">{{ $collection->name }}</button>
-                        @endif
-                    @endforeach
-                    @foreach ($filterCategories as $category)
-                        @if ($category['productsCount'] > 0 || ($selectedCollection && in_array($category['name'], $collectionCategoryNames ?? [], true)))
-                            <button class="filter-tab @if ($pageHeading === $category['name']) active @endif" data-category="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category['name'] }}</button>
-                        @endif
-                    @endforeach
+            <div class="catalog-layout">
+                <aside class="catalog-sidebar" aria-label="Product filters">
+                    <h2 class="catalog-sidebar-heading">Filters</h2>
+                    <div class="filter-sidebar-group">
+                        <h3>Categories</h3>
+                        <div class="filter-tabs" role="group" aria-label="Filter products by category">
+                            <button class="filter-tab @if (! $pageHeading) active @endif" data-category="All" onclick="setCategoryFilter('All')">All Categories</button>
+                            @foreach (collect($filterCategories)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE) as $category)
+                                @if ($category['productsCount'] > 0)
+                                    <button class="filter-tab @if ($pageHeading === $category['name']) active @endif" data-category="{{ $category['name'] }}" onclick="setCategoryFilter(this.dataset.category)">{{ $category['name'] }}</button>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="filter-sidebar-group">
+                        <h3>Price range</h3>
+                        <div class="price-filter">
+                            <div class="price-filter-field">
+                                <label for="priceMin">Minimum price</label>
+                                <input id="priceMin" type="number" min="0" step="100" inputmode="numeric">
+                            </div>
+                            <div class="price-filter-field">
+                                <label for="priceMax">Maximum price</label>
+                                <input id="priceMax" type="number" min="0" step="100" inputmode="numeric">
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+                <div class="catalog-main">
+                    <div class="catalog-sort">
+                        <label for="catalogSort">Sort by:</label>
+                        <select id="catalogSort" aria-label="Sort products">
+                            <option value="featured">Featured</option>
+                            <option value="relevant">Most relevant</option>
+                            <option value="best-selling">Best selling</option>
+                            <option value="name-asc">Alphabetically, A–Z</option>
+                            <option value="name-desc">Alphabetically, Z–A</option>
+                            <option value="price-asc">Price, low to high</option>
+                            <option value="price-desc">Price, high to low</option>
+                            <option value="date-asc">Date, old to new</option>
+                            <option value="date-desc">Date, new to old</option>
+                        </select>
+                    </div>
+                    <div class="products-grid" id="productsGrid" aria-live="polite">
+                        <!-- Populated from the published catalogue by store.js -->
+                    </div>
                 </div>
-            </div>
-
-            <div class="products-grid" id="productsGrid" aria-live="polite">
-                <!-- Populated from the published catalogue by store.js -->
             </div>
         </div>
     </section>
@@ -146,5 +157,6 @@
         window.storefrontSelectedCategory = {{ Illuminate\Support\Js::from($selectedCategory ?? $selectedCollection?->name) }};
         window.storefrontSelectedCollection = {{ Illuminate\Support\Js::from($selectedCollection?->name) }};
         window.storefrontCollectionCategoryNames = {{ Illuminate\Support\Js::from($collectionCategoryNames ?? []) }};
+        window.storefrontCollectionCategoryNamesByName = {{ Illuminate\Support\Js::from($collectionCategoryNamesByName ?? []) }};
     </script>
 @endpush

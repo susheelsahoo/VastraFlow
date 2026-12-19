@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
+use App\Enums\SaleStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class StorefrontController extends Controller
@@ -87,7 +89,21 @@ class StorefrontController extends Controller
         return $this->collectionsView(null);
     }
 
+    public function showCollection(ProductCollection $collection): View
+    {
+        abort_unless($collection->is_active, 404);
+
+        return $this->collectionsView(category: null, selectedCollection: $collection);
+    }
+
     public function categoryCollections(Category $category): View
+    {
+        abort_unless($category->is_active, 404);
+
+        return $this->collectionsView($category->name);
+    }
+
+    public function categoryProducts(Category $category): View
     {
         abort_unless($category->is_active, 404);
 
@@ -395,7 +411,37 @@ class StorefrontController extends Controller
      */
     private function catalogue(Collection $products): array
     {
-        return $products->map(function (Product $product): array {
+        $salesCountByProduct = [];
+        $productIds = $products->modelKeys();
+
+        if ($productIds !== []) {
+            $onlineSales = DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->whereNotNull('orders.completed_at')
+                ->whereIn('order_items.product_id', $productIds)
+                ->selectRaw('order_items.product_id, SUM(order_items.quantity) as units_sold')
+                ->groupBy('order_items.product_id')
+                ->pluck('units_sold', 'product_id');
+
+            $pointOfSaleSales = DB::table('sale_items')
+                ->join('product_variants', 'product_variants.id', '=', 'sale_items.product_variant_id')
+                ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                ->where('sales.status', SaleStatus::Completed->value)
+                ->whereIn('product_variants.product_id', $productIds)
+                ->selectRaw('product_variants.product_id, SUM(sale_items.quantity) as units_sold')
+                ->groupBy('product_variants.product_id')
+                ->pluck('units_sold', 'product_id');
+
+            foreach ($onlineSales as $productId => $unitsSold) {
+                $salesCountByProduct[$productId] = (int) $unitsSold;
+            }
+
+            foreach ($pointOfSaleSales as $productId => $unitsSold) {
+                $salesCountByProduct[$productId] = ($salesCountByProduct[$productId] ?? 0) + (int) $unitsSold;
+            }
+        }
+
+        return $products->map(function (Product $product) use ($salesCountByProduct): array {
             $gallery = $product->images
                 ->map(fn ($image): string => Storage::disk('public')->url($image->path))
                 ->values()
@@ -410,6 +456,8 @@ class StorefrontController extends Controller
                 'categoryName' => $product->category->name,
                 'collections' => $product->collections->pluck('name')->values()->all(),
                 'price' => (float) $product->price,
+                'publishedAt' => $product->published_at?->timestamp ?? 0,
+                'salesCount' => $salesCountByProduct[$product->getKey()] ?? 0,
                 'compareAt' => (float) $product->original_price > (float) $product->price
                     ? (float) $product->original_price
                     : null,
@@ -433,7 +481,7 @@ class StorefrontController extends Controller
                 'materials' => '',
                 'dimensions' => '',
                 'shipping' => '',
-                'url' => route('storefront.products.show', ['product' => $product->slug]),
+                'url' => route('storefront.products.show', ['slug' => $product->slug]),
             ];
         })->values()->all();
     }

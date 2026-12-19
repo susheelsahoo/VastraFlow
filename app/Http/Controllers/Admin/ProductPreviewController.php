@@ -16,7 +16,7 @@ class ProductPreviewController extends Controller
         Gate::authorize('view', $product);
 
         $product->load([
-            'category:id,name',
+            'category:id,name,slug',
             'images',
             'variants' => fn (HasMany $query): HasMany => $query
                 ->where('is_active', true)

@@ -36,6 +36,8 @@ use App\Http\Controllers\Storefront\StorefrontProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', StorefrontController::class)->name('storefront.home');
+Route::get('/collection/{collection:slug}', [StorefrontController::class, 'showCollection'])
+    ->name('storefront.collection');
 Route::get('/collections/category/{category:slug}', [StorefrontController::class, 'categoryCollections'])
     ->name('storefront.collections.category');
 Route::get('/collections', [StorefrontController::class, 'collections'])->name('storefront.collections');
@@ -46,7 +48,7 @@ Route::get('/terms-and-conditions', [StorefrontController::class, 'terms'])->nam
 Route::get('/return-policy', [StorefrontController::class, 'returnPolicy'])->name('storefront.return-policy');
 Route::get('/storefront/index.html', StorefrontController::class);
 Route::get('/storefront/catalogue.json', [StorefrontController::class, 'catalogueJson'])->name('storefront.catalogue');
-Route::get('/products/{product:slug}', StorefrontProductController::class)->name('storefront.products.show');
+Route::get('/products/{slug}', StorefrontProductController::class)->name('storefront.products.show');
 Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('storefront.products.reviews.store');
