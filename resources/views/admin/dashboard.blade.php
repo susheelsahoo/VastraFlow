@@ -23,7 +23,7 @@
                 <a href="{{ route('admin.products.create') }}" class="btn btn-light">Add product</a>
             @endcan
             @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
-                <a href="{{ route('pos.preview') }}" class="btn dashboard-btn-ghost">Open POS preview</a>
+                <a href="{{ route('pos.register') }}" class="btn dashboard-btn-ghost">Open POS</a>
             @endif
         </div>
     </section>
@@ -263,7 +263,7 @@
                             <a href="{{ route('admin.settings.edit') }}"><span>⚙</span><strong>Website settings</strong><small>Brand, defaults, and stores</small></a>
                         @endcan
                         @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
-                            <a href="{{ route('pos.preview') }}"><span>₹</span><strong>POS preview</strong><small>Open the client demonstration</small></a>
+                            <a href="{{ route('pos.register') }}"><span>₹</span><strong>Point of Sale</strong><small>Open the sales register</small></a>
                         @endif
                     </div>
                 </div>
@@ -302,8 +302,9 @@
                         <div><span class="dashboard-status-dot is-live"></span><strong>Catalogue & variants</strong><span class="badge text-bg-success">Live</span></div>
                         <div><span class="dashboard-status-dot is-live"></span><strong>Two-store inventory</strong><span class="badge text-bg-success">Live</span></div>
                         <div><span class="dashboard-status-dot is-live"></span><strong>Customers & staff</strong><span class="badge text-bg-success">Live</span></div>
-                        <div><span class="dashboard-status-dot is-preview"></span><strong>Storefront & POS</strong><span class="badge text-bg-warning">Preview</span></div>
-                        <div><span class="dashboard-status-dot"></span><strong>Orders & reports</strong><span class="badge text-bg-secondary">Planned</span></div>
+                        <div><span class="dashboard-status-dot is-preview"></span><strong>Storefront checkout</strong><span class="badge text-bg-warning">In progress</span></div>
+                        <div><span class="dashboard-status-dot is-live"></span><strong>Point of Sale</strong><span class="badge text-bg-success">Live</span></div>
+                        <div><span class="dashboard-status-dot"></span><strong>Returns & reports</strong><span class="badge text-bg-secondary">Pending</span></div>
                     </div>
                 </div>
             </article>

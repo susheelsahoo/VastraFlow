@@ -4,6 +4,23 @@ import * as bootstrap from 'bootstrap';
 window.$ = window.jQuery = $;
 window.bootstrap = bootstrap;
 
+const desktopSidebarToggle = document.querySelector('[data-admin-sidebar-desktop-toggle]');
+if (desktopSidebarToggle) {
+    const collapsedPreference = localStorage.getItem('admin-sidebar-collapsed') === 'true';
+    document.body.classList.toggle('admin-sidebar-collapsed', collapsedPreference);
+    desktopSidebarToggle.setAttribute('aria-expanded', String(!collapsedPreference));
+    desktopSidebarToggle.setAttribute('aria-label', collapsedPreference ? 'Open navigation' : 'Close navigation');
+    desktopSidebarToggle.setAttribute('title', collapsedPreference ? 'Open navigation' : 'Close navigation');
+
+    desktopSidebarToggle.addEventListener('click', () => {
+        const isCollapsed = document.body.classList.toggle('admin-sidebar-collapsed');
+        localStorage.setItem('admin-sidebar-collapsed', String(isCollapsed));
+        desktopSidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
+        desktopSidebarToggle.setAttribute('aria-label', isCollapsed ? 'Open navigation' : 'Close navigation');
+        desktopSidebarToggle.setAttribute('title', isCollapsed ? 'Open navigation' : 'Close navigation');
+    });
+}
+
 document.querySelectorAll('[data-category-image-input]').forEach((input) => {
     input.addEventListener('change', () => {
         const file = input.files?.[0];

@@ -23,7 +23,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
 use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
 use App\Http\Controllers\Pos\FinalizePosSaleController;
-use App\Http\Controllers\Pos\PosPreviewController;
+use App\Http\Controllers\Pos\PosRegisterController;
+use App\Http\Controllers\Pos\SaleController as PosSaleController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\CustomerAccountController;
 use App\Http\Controllers\Storefront\CustomerAuthenticatedSessionController;
@@ -95,8 +96,12 @@ Route::prefix('pos')->name('pos.')->group(function (): void {
     });
 
     Route::middleware('auth')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
-    Route::middleware(['auth', 'active', 'pos'])->get('/preview', PosPreviewController::class)->name('preview');
+    Route::middleware(['auth', 'active', 'pos'])->get('/register', PosRegisterController::class)->name('register');
+    Route::middleware(['auth', 'active', 'pos'])->get('/preview', PosRegisterController::class)->name('preview');
     Route::middleware(['auth', 'active', 'pos'])->post('/sales', FinalizePosSaleController::class)->name('sales.store');
+    Route::middleware(['auth', 'active', 'pos'])->get('/sales', [PosSaleController::class, 'index'])->name('sales.index');
+    Route::middleware(['auth', 'active', 'pos'])->get('/sales/{sale}', [PosSaleController::class, 'show'])->name('sales.show');
+    Route::middleware(['auth', 'active', 'pos'])->get('/sales/{sale}/receipt', [PosSaleController::class, 'receipt'])->name('sales.receipt');
 });
 
 Route::prefix('admin')->name('admin.')->group(function (): void {

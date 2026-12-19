@@ -161,7 +161,7 @@
                 </a>
             @endcan
             @if (auth()->user()->hasPermission(App\Enums\UserPermission::UsePointOfSale))
-                <a href="{{ route('pos.preview') }}" class="nav-link">Point of Sale Preview</a>
+                <a href="{{ route('pos.register') }}" class="nav-link">Point of Sale</a>
             @endif
 
             @can('viewAny', App\Models\WebsiteSetting::class)

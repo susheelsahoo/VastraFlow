@@ -15,7 +15,6 @@
     {{ $attributes->merge(['class' => 'pos-product-card']) }}
     data-pos-product
     data-name="{{ $name }}"
-    data-category="{{ $category }}"
     data-price="{{ $price }}"
     data-stock="{{ $stock }}"
     data-image="{{ $image }}"

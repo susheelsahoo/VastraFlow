@@ -20,7 +20,6 @@ const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character
 const products = [...document.querySelectorAll('[data-pos-product]')].map((card) => ({
     barcode: card.dataset.barcode,
     card,
-    category: card.dataset.category,
     image: card.dataset.image,
     name: card.dataset.name,
     price: Number(card.dataset.price),
@@ -45,7 +44,6 @@ const cart = previousItems.flatMap((previousItem) => {
         : [];
 });
 
-let activeCategory = 'All';
 let toastTimer;
 
 const showToast = (message) => {
@@ -87,8 +85,29 @@ const renderCart = () => {
         </article>
     `).join('');
 
-    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    document.querySelector('[data-cart-subtotal]').textContent = formatCurrency(total);
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const discountType = document.querySelector('[data-discount-type]')?.value;
+    const discountInput = document.querySelector('[data-discount-value]');
+    let discountValue = Number(discountInput?.value || 0);
+    if (cart.length === 0 && discountInput) {
+        discountInput.value = '0';
+        discountValue = 0;
+    }
+
+    if (discountInput) {
+        discountInput.max = discountType === 'percentage' ? '100' : subtotal.toFixed(2);
+        if (discountType !== 'percentage' && discountValue > subtotal) {
+            discountInput.value = subtotal.toFixed(2);
+            discountValue = subtotal;
+        }
+    }
+
+    const discount = discountType === 'percentage'
+        ? subtotal * Math.min(100, discountValue) / 100
+        : Math.min(subtotal, discountValue);
+    const total = Math.max(0, subtotal - discount);
+    document.querySelector('[data-cart-subtotal]').textContent = formatCurrency(subtotal);
+    document.querySelector('[data-cart-discount]').textContent = formatCurrency(discount);
     document.querySelector('[data-cart-total]').textContent = formatCurrency(total);
     document.querySelector('[data-pay-total]').textContent = formatCurrency(total);
     document.querySelector('[data-complete-sale]').disabled = cart.length === 0;
@@ -116,13 +135,12 @@ const filterProducts = () => {
     let visibleCount = 0;
 
     products.forEach((product) => {
-        const matchesCategory = activeCategory === 'All' || product.category === activeCategory;
         const matchesQuery = query === ''
             || product.name.toLowerCase().includes(query)
             || product.variant.toLowerCase().includes(query)
             || product.sku.toLowerCase().includes(query)
             || product.barcode.includes(query);
-        const isVisible = matchesCategory && matchesQuery;
+        const isVisible = matchesQuery;
 
         product.card.hidden = !isVisible;
         visibleCount += isVisible ? 1 : 0;
@@ -141,16 +159,6 @@ document.addEventListener('click', (event) => {
         if (product) {
             addProduct(product);
         }
-        return;
-    }
-
-    const categoryButton = event.target.closest('[data-category]');
-    if (categoryButton) {
-        activeCategory = categoryButton.dataset.category;
-        document.querySelectorAll('[data-category]').forEach((button) => {
-            button.classList.toggle('is-active', button === categoryButton);
-        });
-        filterProducts();
         return;
     }
 
@@ -182,6 +190,14 @@ document.addEventListener('click', (event) => {
     const clearButton = event.target.closest('[data-clear-cart]');
     if (clearButton) {
         cart.splice(0, cart.length);
+        const discountValue = document.querySelector('[data-discount-value]');
+        const discountType = document.querySelector('[data-discount-type]');
+        if (discountValue) {
+            discountValue.value = '0';
+        }
+        if (discountType) {
+            discountType.value = 'fixed';
+        }
         renderCart();
         showToast('Cart cleared.');
         return;
@@ -217,6 +233,8 @@ document.querySelector('[data-pos-sale-form]')?.addEventListener('submit', (even
 });
 
 document.querySelector('[data-product-search]')?.addEventListener('input', filterProducts);
+document.querySelector('[data-discount-type]')?.addEventListener('change', renderCart);
+document.querySelector('[data-discount-value]')?.addEventListener('input', renderCart);
 document.addEventListener('keydown', (event) => {
     if (event.key === 'F2') {
         event.preventDefault();
@@ -247,6 +265,14 @@ const updateClock = () => {
             hour: '2-digit',
             minute: '2-digit',
         }).format(new Date());
+        const date = document.querySelector('[data-pos-date]');
+        if (date) {
+            date.textContent = new Intl.DateTimeFormat('en-IN', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+            }).format(new Date());
+        }
     }
 };
 

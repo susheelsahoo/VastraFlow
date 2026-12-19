@@ -10,6 +10,17 @@
         >
             <span class="navbar-toggler-icon"></span>
         </button>
+        <button
+            type="button"
+            class="navbar-toggler admin-sidebar-desktop-toggle d-none d-lg-inline-flex"
+            data-admin-sidebar-desktop-toggle
+            aria-controls="adminSidebar"
+            aria-expanded="true"
+            aria-label="Close navigation"
+            title="Close navigation"
+        >
+            <span class="navbar-toggler-icon"></span>
+        </button>
 
         <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
             @if ($websiteBrandLogoUrl)

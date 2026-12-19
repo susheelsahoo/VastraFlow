@@ -1,16 +1,16 @@
 # Project Status
 
-**Status:** Core Admin, catalogue, customer-management, inventory, settings, and transactional POS sales are implemented locally; online checkout and operational integrations remain in progress
+**Status:** Core administration, catalogue, customers, inventory, product imports, customer accounts, transactional POS sales, receipt printing, sale history, and cashier totals are implemented locally. POS tax breakup, online pricing/payments/shipping, returns/refunds, release verification, deployment, hardware checks, and client acceptance remain pending.
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-19
 
 **Delivery clock:** Start date and client milestone acceptance are not recorded; revalidate the 45-calendar-day estimate against remaining decisions and access requirements
 
 ## Summary
 
-The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes, inventory corrections and movement history, customer administration, and website settings. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. The staff-authenticated POS supports exact barcode lookup and records sales with store-scoped stock deductions.
+The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes and printable labels, inventory corrections and movement history, customer administration/accounts, website settings, and staged XLSX imports with product approval and opening-stock reconciliation. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. The staff-authenticated POS supports exact barcode lookup, store-scoped sales, Admin-only discounts, printable 88 mm receipts, protected sale history, and cashier totals.
 
-The storefront checkout saves basic Pending orders and order-item snapshots. Staff can assign one fulfilment store and move an order to Processing to reserve its variant quantities; fulfilment deducts stock and cancellation releases reservations. Online payments are not processed. POS payment methods represent staff-confirmed cash, card, or UPI receipts; card data is never stored. XLSX uploads create linked Pending Review products with zero stock; staff can approve items individually into Draft, which records their opening stock, or remove them before approval. The catalogue includes a Pending Review filter and count. The first CI run exposed vulnerable locked Composer versions and a stale product-preview test assertion; both are fixed locally, and a successful GitHub rerun is pending. Downloadable error reports, batch-scoped stock reconciliation, production deployment, and client acceptance remain open. Online payment/shipping integrations, returns/refunds, expiry automation, and formal operational reports are also pending. Supplier purchasing and formal goods receipts are excluded from the current release.
+The storefront checkout saves basic Pending orders and item/customer/address snapshots. Staff can assign a fulfilment store, reserve stock, fulfil orders (deducting stock), and cancel orders (releasing reservations). Online payments and shipping are not integrated. POS prices are GST-inclusive; specific tax rates and HSN breakup are still unconfigured. POS payment methods represent staff-confirmed cash, card, or UPI receipts; card data is never stored. The first CI run exposed vulnerable locked Composer versions and a stale product-preview test assertion; both are fixed locally, and a successful GitHub rerun is pending. Printer hardware acceptance, discount tax treatment, reservation expiry automation, returns/refunds, formal online/operational reports, release verification, production deployment, and client acceptance remain open. Supplier purchasing and formal goods receipts are excluded from the current release.
 
 ## Implemented Locally
 
@@ -35,13 +35,22 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Dynamic Admin and customer product previews with saved product images, size/colour variants, original/MRP and selling prices
 - Audited soft removal of imported Pending Review products only, with stock safeguards and retained variant and movement history; Draft and Published products are protected from deletion
 - Transactional POS with exact barcode lookup, administrator store selection, cashier store scoping, atomic sale/payment/stock recording, duplicate-submit protection, and sale item snapshots
+- Admin-only fixed and percentage POS discounts with server-side totals and immutable line discounts
+- Searchable store-scoped sale history, sale details, 88 mm printable receipts using store receipt details, and date-filtered cashier totals
+- Basic online order lifecycle: guest or account checkout, staff fulfilment-store assignment, atomic stock reservation, fulfilment, and cancellation/release; customer order history is available
+- Product import review and batch-scoped reconciliation of approved opening-stock quantities against inventory movements
+- Code 128 barcode labels in the selected 50 × 25 mm print layout; physical scanner/printer validation is still outstanding
+- Storefront navigation active-state check now compares the route slug string directly (local working-tree change)
 
 ## In Progress / Not Yet Delivered
 
 - Client confirmation of business rules and integration/hardware choices
-- Client acceptance of the implemented Admin, storefront, and POS preview screens is not recorded
-- Online payment/fulfilment integrations, returns/refunds, and stock reservation automation
-- Remaining policy decisions, provider/hardware selection, successful CI rerun, staging/production deployment, training, and handover
+- Client acceptance of the implemented Admin, storefront, and POS modules is not recorded
+- POS GST rate/HSN breakup, discount tax treatment, physical 88 mm printer validation, and automated POS regression coverage
+- Shared online pricing/coupons, payment/shipping/email integrations, returns/refunds, and formal transaction reports
+- Online payment, shipping, and transactional email integrations; reservation expiry scheduling/automation
+- Cancellation/return/refund workflows and their business rules
+- Remaining business decisions, provider/hardware selection, successful CI rerun, staging/production deployment, training, and handover
 
 ## Module Completion Roadmap
 
@@ -98,7 +107,7 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 ### Module 2 — Core Domain Schema and Shared Conventions
 
-**Status:** Core catalogue and inventory schema plus basic online order, coupon, and review tables are implemented; POS and fulfilment transaction schemas remain planned
+**Status:** Catalogue, inventory, customer, import, POS sale/payment, online order/reservation, coupon, review, shipment, return, and refund schemas are present. Several transaction workflows (payments, shipments, returns/refunds) still need implementation.
 
 **Depends on:** Module 1 decisions affecting variants, barcodes, transfers, and fulfilment
 
@@ -139,7 +148,7 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Derive cashier store scope from the authenticated user rather than request input.
 - [x] Build staff-user administration and role/store assignment screens.
 - [x] Audit login-sensitive and role/permission changes.
-- [x] Add policy and feature tests for the currently implemented staff, catalogue, inventory, settings, customer, and POS-preview routes.
+- [x] Add policy and feature tests for the currently implemented staff, catalogue, inventory, settings, customer, and POS routes.
 - [ ] Extend cross-store authorization tests to future sales, orders, returns, refunds, and reports when those resources exist.
 
 **Done when:** Staff can authenticate and every cashier request is restricted to the assigned store on the server.
@@ -183,7 +192,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Add catalogue policies, validation, factories, seed data, and feature tests for current workflows.
 - [x] Add feature coverage for category image upload/replacement/removal and storefront category/collection browsing.
 
-**Current status:** Admin category, collection, product, pricing, image, variant, Pending Review import, approval, and safe pending-product removal workflows are implemented. The storefront preview renders published records, but cart/checkout and immutable transaction snapshots are not implemented.
+**Current status:** Admin category, collection, product, pricing, image, variant, Pending Review import, approval, and safe pending-product removal workflows are implemented. The storefront uses published records and checkout saves validated order-item snapshots. Persistent carts, discounts/tax calculation, and online payment are not implemented.
 
 **Done when:** Authorized staff can manage a complete sellable catalogue and historical references remain stable.
 
@@ -195,7 +204,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Centralize implemented stock mutations in an inventory action layer.
 - [x] Track on-hand, reserved, and available quantities consistently.
 - [x] Append movement records for opening stock, damage, and adjustments in implemented workflows.
-- [ ] Append movement records for sale, reservation, release, and return when those modules are implemented.
+- [x] Append movement records for POS sales, online reservations, releases, and fulfilment in implemented workflows.
+- [ ] Append compensating movement records for returns when the return module is implemented.
 - [x] Implement authorized stock adjustments with mandatory reason codes and notes.
 - [x] Implement damaged-stock handling without deleting history.
 - [x] Configure per-item/store reorder levels and low-stock indicators.
@@ -204,7 +214,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Use transactions and row locks for implemented opening-stock, adjustment, damage, and threshold workflows.
 - [ ] Test concurrent mutations, compensating movements, authorization, and store isolation.
 
-**Current status:** Current-stock visibility, low-stock indicators, corrections, damaged-stock handling, thresholds, and immutable movement history are implemented. Receiving, sales/reservations/returns, transfers, and concurrency coverage remain dependent on their related modules.
+**Current status:** Current-stock visibility, low-stock indicators, corrections, damaged-stock handling, thresholds, and immutable movement history are implemented. POS sales and online reservation/fulfilment/cancellation movements are also implemented. Supplier receiving and inter-store transfers are excluded or deferred; broad concurrency and compensating-movement coverage remains open.
 
 **Done when:** Every stock change is atomic, store-specific, explainable, and reproducible from its movement history.
 
@@ -212,7 +222,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 5 and 6 plus approved import template
 
-**Status:** XLSX upload validates the workbook and creates linked Pending Review products with zero on-hand stock. Staff can approve each product separately to move it to Draft and record audited opening stock, or remove it before approval. Batch discard removes only remaining Pending Review products and keeps approved Draft products. Earlier staged batches can be prepared for this flow. Detailed row-error downloads are excluded from the simple release; batch-scoped reconciliation remains pending.
+**Status:** XLSX upload validates the workbook and creates linked Pending Review products with zero on-hand stock. Staff can approve each product separately to move it to Draft and record audited opening stock, or remove it before approval. Batch discard removes only remaining Pending Review products and keeps approved Draft products. Batch-scoped reconciliation of approved quantities against inventory movements is implemented. Detailed row-error downloads are excluded from the simple release.
 
 - [x] Publish an XLSX template with required and optional columns, instructions, and example rows.
 - [x] Validate file type/size, sheet, headers, row values, product grouping, variants, SKU, barcode, stores, and quantities before writes.
@@ -241,7 +251,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Generate a unique SKU and internal barcode identifier automatically when adding Admin product variants.
 - [x] Select Code 128 symbology and generate/print labels in the approved 50 × 25 mm format.
 - [x] Support barcode/SKU search and manual entry in catalogue administration.
-- [x] Add SKU/barcode search to the authenticated POS preview.
+- [x] Add SKU/barcode search to the authenticated POS register.
 - [x] Support barcode lookup and sale finalization in the transactional POS.
 - [x] Design the 50 × 25 mm browser-print label template.
 - [x] Support single and per-product multi-variant label printing with adjustable copies.
@@ -274,13 +284,14 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 1, 4, and 5
 
-- [ ] Implement fixed-amount and percentage discounts.
+- [x] Implement Admin-only fixed-amount and percentage manual discounts for POS sales.
+- [ ] Apply approved online coupon rules in shared checkout pricing.
 - [ ] Implement coupon codes with validity dates, limits, eligibility, and approved stacking behavior.
 - [ ] Implement approved tax rules and rounding policy.
 - [ ] Centralize server-side pricing calculations for POS and online checkout.
-- [ ] Enforce authorized discount limits and approval permissions.
-- [ ] Store immutable price, discount, tax, and total snapshots on transaction lines.
-- [ ] Audit manual discounts and price overrides.
+- [x] Enforce the approved Admin-only POS discount permission; cashier discounts are blocked.
+- [x] Store immutable POS price, discount, and total snapshots on sale lines.
+- [x] Audit POS discount type, entered value, total, and actor.
 - [ ] Test boundary values, rounding, expired/exhausted coupons, stacking, and tampered client totals.
 
 **Done when:** POS and online channels calculate the same approved totals entirely on the server.
@@ -292,24 +303,25 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Build the responsive POS screen for barcode scan, manual barcode entry, and product search.
 - [x] Restrict items and availability to the cashier's assigned store.
 - [x] Add/remove quantities and revalidate availability during finalization.
-- [ ] Apply authorized discounts and taxes using the shared pricing service.
+- [x] Apply server-calculated Admin-only fixed and percentage discounts.
+- [ ] Apply the accountant-approved GST rate, HSN breakup, and rounding policy; selling prices remain GST-inclusive.
 - [x] Record staff-confirmed cash, card, or UPI payment amounts without raw card data.
 - [x] Atomically create sale, immutable sale items, payment records, stock movements, and audit records.
 - [x] Generate unique sale numbers.
-- [ ] Build printable receipts using approved business/store details and printer format.
-- [ ] Build sale search, detail, reprint, and daily cashier-total views.
+- [x] Build printable 88 mm receipts using configured store details, sale snapshots, and payment records; physical printer alignment remains to be accepted.
+- [x] Build store-scoped sale search, detail, receipt reprint, and date-filtered cashier totals.
 - [x] Prevent double submission and duplicate sale finalization.
 - [ ] Test insufficient stock, payment mismatch, rollback, cross-store access, receipt totals, and concurrent final-unit sales.
 
-**Current status:** The Laravel POS is available behind a dedicated staff login for active Administrators and assigned Cashiers. It supports barcode lookup, basket editing, store-scoped availability, and transactional sale finalization with staff-confirmed payment method, immutable line snapshots, stock movements, audit records, and duplicate-submit protection. Receipt printing and sale history/report screens remain pending; Code 128 labels are printable from product management, with physical printer alignment still to be confirmed.
+**Current status:** The live POS supports barcode lookup, basket editing, store-scoped availability, transactional sale finalization, Admin-only discounts, recent sales search, sale details, 88 mm receipt reprints, and cashier totals. Prices are GST-inclusive, but a GST amount/rate/HSN breakup cannot be recorded until the accountant-approved tax rules are supplied. Automated regression coverage, hardware acceptance, returns/refunds, and operational release acceptance remain open.
 
-**Done when:** Each cashier can complete and receipt a sale only against the assigned store with consistent stock and totals.
+**Done when:** Each cashier can complete and receipt a sale only against the assigned store with consistent stock and totals; GST breakup and physical printer acceptance are confirmed.
 
 ### Module 12 — Responsive Online Storefront
 
 **Depends on:** Modules 4–5 and inventory availability from Module 6
 
-**Status:** Database-backed browsing and product previews are implemented locally; cart/order/payment persistence remains future work
+**Status:** Database-backed storefront browsing, customer accounts, basic checkout/order persistence, and staff-managed order reservation/fulfilment are implemented locally. Payment and shipping integrations remain pending.
 
 - [x] Build the original branded responsive storefront layout and metadata.
 - [x] Implement the home page, navigation, active category cards/images, category carousel, and latest arrivals (eight newest published products).
@@ -321,7 +333,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Add remaining technical SEO and canonical URL behavior.
 - [ ] Add automated coverage for the full shop page, category image cards, and eight-item home-page limit.
 
-**Current status:** Browsing is connected to real published catalogue records and stored images. Checkout saves basic Pending orders and order-item snapshots. Customer accounts, payment processing, shipping, and inventory reservations are not implemented.
+**Current status:** Browsing uses published catalogue records and stored images. Checkout saves Pending orders with snapshots; customer accounts/order history and staff order management are implemented. Reservations, fulfilment, and cancellation are available through staff order management. Payment processing, shipping, expiry automation, and returns/refunds are pending.
 
 **Done when:** Customers can browse and select available products on approved mobile, tablet, and desktop layouts.
 
@@ -329,13 +341,13 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 6, 9, 10, and 12
 
-**Status:** Basic guest order-request checkout is implemented; persistent customer carts, payment, and stock reservation remain pending
+**Status:** Guest/account checkout creates basic Pending orders and snapshots; persistent carts, full shared pricing, payment, shipping, and expiry policies remain pending
 
 - [ ] Implement guest and authenticated carts with variant quantities.
 - [ ] Merge or preserve carts safely through customer login as approved.
 - [ ] Revalidate publication, pricing, coupon, tax, shipping, and stock at checkout.
 - [ ] Capture validated customer contact, billing address, and shipping address.
-- [ ] Apply the approved fulfilment-store selection policy.
+- [x] Allow staff to assign one fulfilment store to the order before reserving stock.
 - [ ] Calculate server-authoritative totals and display a final review.
 - [ ] Prevent duplicate checkout submission.
 - [ ] Expire abandoned carts according to the approved policy.
@@ -350,12 +362,12 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 - [ ] Define and enforce order and allocation status transitions.
 - [x] Create unique order numbers and order-item, customer-contact, and delivery-address snapshots.
-- [ ] Allocate each order line to the approved fulfilment store or split allocation.
+- [x] Assign one fulfilment store to an order before reserving its lines; split allocation is not used.
 - [x] Create reservations atomically and reject unavailable quantities.
 - [x] Fulfil, cancel, and release reservations; expiry fields are present, with expiry policy and automation still pending.
 - [ ] Record append-only order status history with actor and timestamps.
 - [x] Build a basic staff order list and status-management screen.
-- [ ] Build staff order details and customer order history/details.
+- [x] Build staff order management and customer order history/details.
 - [ ] Schedule reservation expiry and monitor failed expiry jobs.
 - [ ] Test state transitions, allocation, expiry, cancellation, overselling, replay, authorization, and customer ownership.
 
@@ -458,7 +470,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 1–19 and production access
 
-**Status:** Not started; local development only, with no recorded staging/production deployment or client acceptance
+**Status:** Not started; the repository shows local implementation only, with no recorded staging/production deployment or client acceptance
 
 - [ ] Provision staging and production with separate secrets and least-privilege credentials.
 - [ ] Configure web server, HTTPS, database, storage, queue workers, scheduler, mail, payment, shipping, logs, and monitoring.
@@ -511,8 +523,8 @@ The schedule assumes timely consolidated feedback and on-time delivery of produc
 | Week 2, Days 8–14  | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue      | Working foundation and product setup             | Implemented locally; CI and client acceptance pending                                                                                                        |
 | Week 3, Days 15–21 | Two-store inventory, adjustments, SKU, and barcode generation                                | Inventory and barcode demonstration              | Inventory balances, adjustments, movement history, and unique variant identifiers implemented; barcode labels and hardware review pending                    |
 | Week 4, Days 22–28 | Labels, movement history, low-stock alerts, and stock adjustments                            | Inventory milestone review                       | Movement/low-stock screens implemented; supplier purchasing/receiving excluded; labels and hardware review pending                                           |
-| Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores                | Authenticated POS preview implemented; transaction workflows remain pending                                                                                  |
-| Week 6, Days 36–42 | Responsive storefront, cart, checkout, orders, and shared-inventory rules                    | Online ordering/shared inventory demonstration   | Database-backed browsing and basic Pending order/item snapshots implemented; payment, reservations, fulfilment, and full customer order flows remain pending |
+| Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores                | Transactional, store-scoped POS sales, Admin-only discounts, printable 88 mm receipts, and searchable sale history implemented; GST breakup, hardware checks, reports, and returns/refunds remain pending |
+| Week 6, Days 36–42 | Responsive storefront, cart, checkout, orders, and shared-inventory rules                    | Online ordering/shared inventory demonstration   | Database-backed browsing, customer checkout/accounts, order snapshots, staff assignment, reservation, fulfilment, and cancellation implemented; payment/shipping and expiry automation remain pending |
 | Week 7, Days 43–45 | Final fixes, client review, staff guidance, deployment, and handover                         | Final delivery and launch                        | Not started; start date and acceptance not recorded                                                                                                          |
 
 Each milestone requires a client demonstration and prompt consolidated feedback.
@@ -558,12 +570,12 @@ If a GST invoice is required, applicable GST is added. Payment state must be con
 
 ## Next Milestone
 
-1. Review and accept the implemented Admin catalogue, customer, inventory, settings, dashboard, storefront, and POS preview modules.
-2. Confirm the remaining product design options, fulfilment allocation, tax/HSN, payment/shipping/email providers, returns/refunds, transfers, and hardware decisions.
-3. Approve the initial data/import format and prepare product and opening-stock data.
-4. Configure CI and arrange staging/production access, ownership, backups, and provider credentials.
-5. Continue with transactional POS sales, import error reports, online checkout/orders/reservations, payments, and reporting in dependency order. Supplier purchasing/receiving is excluded from the current release.
-6. Complete test coverage, responsive/client acceptance, deployment, training, and handover.
+1. Review and accept the implemented Admin catalogue, customer, inventory, settings, dashboard, storefront, transactional POS, receipts, and basic online order/reservation workflows.
+2. Confirm GST/HSN breakup and discount tax treatment, payment/shipping/email providers, return/refund rules, and physical scanner/label/receipt hardware compatibility.
+3. Approve and prepare the initial product/opening-stock data, then reconcile the reviewed import against physical stock.
+4. Complete the successful GitHub Actions run and remaining automated/manual release verification.
+5. Implement the remaining online pricing, payment/shipping/email, reservation expiry, and return/refund workflows in dependency order; complete POS test coverage. Supplier purchasing/receiving remains excluded from the current release.
+6. Arrange staging/production access and ownership, backups, provider credentials, client UAT, training, deployment, and handover.
 
 ## Risks
 

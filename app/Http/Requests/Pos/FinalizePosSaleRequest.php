@@ -25,6 +25,12 @@ class FinalizePosSaleRequest extends FormRequest
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.variant_id' => ['required', 'integer', 'distinct', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'between:1,100'],
+            'discount_type' => $this->user()?->hasPermission(UserPermission::ApplyDiscounts)
+                ? ['nullable', Rule::in(['fixed', 'percentage'])]
+                : ['prohibited'],
+            'discount_value' => $this->user()?->hasPermission(UserPermission::ApplyDiscounts)
+                ? ['nullable', 'numeric', 'between:0,999999999.99']
+                : ['prohibited'],
         ];
     }
 

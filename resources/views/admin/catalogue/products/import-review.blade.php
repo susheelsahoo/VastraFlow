@@ -2,7 +2,7 @@
 
 @section('title', 'Review Product Upload')
 @section('page-title', 'Product review')
-@section('page-subtitle', 'Approve products one at a time. Approved products move to Draft with their opening stock.')
+@section('page-subtitle', 'Check each product and its store quantities, then approve it to add it as a Draft with opening stock.')
 
 @section('page-actions')
     <a href="{{ route('admin.products.import-form') }}" class="btn btn-outline-secondary">All uploads</a>
@@ -54,8 +54,10 @@
         </section>
 
         @if ($reconciliation)
-            <section class="admin-card card mb-4" aria-labelledby="batch-reconciliation-heading">
-                <div class="card-body">
+            <details class="product-review-audit">
+                <summary>Import audit and stock reconciliation <span>{{ $reconciliation['status'] }}</span></summary>
+                <section class="admin-card card mb-4" aria-labelledby="batch-reconciliation-heading">
+                    <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
                         <div>
                             <span class="dashboard-section-kicker">Batch audit</span>
@@ -92,22 +94,33 @@
                     @if ($reconciliation['pending_products'] > 0)
                         <p class="small text-admin-muted mt-3 mb-0">Stock totals include approved products only. Pending products will be included as each one is approved.</p>
                     @endif
-                </div>
-            </section>
+                    </div>
+                </section>
+            </details>
         @endif
 
         @if ($pendingCount > 0)
             <section class="product-review-callout" aria-label="Approval instructions">
-                <div><strong>Review product details before approval.</strong><span>Opening stock is recorded only when that product is approved. Draft and Published products cannot be deleted.</span></div>
-                <form method="POST" action="{{ route('admin.products.import-batches.discard', $batch) }}" onsubmit="return confirm('Remove all pending products in this batch? Already approved Draft products will stay in the catalogue.');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove all pending</button>
-                </form>
+                <div><strong>Next: review the pending products below.</strong><span>Approval moves a product to Draft and records its Store 1 and Store 2 opening quantities.</span></div>
+                <a href="#import-products" class="btn btn-sm btn-admin-primary">Go to products</a>
             </section>
         @endif
 
-        <section class="product-review-list" aria-labelledby="import-products-preview-heading">
+        @if ($pendingCount > 0)
+            <details class="product-review-batch-actions">
+                <summary>Batch actions</summary>
+                <div class="product-review-batch-actions-content">
+                    <p>Remove every product still awaiting review. Products already approved and moved to Draft will remain.</p>
+                    <form method="POST" action="{{ route('admin.products.import-batches.discard', $batch) }}" onsubmit="return confirm('Remove all pending products in this batch? Already approved Draft products will stay in the catalogue.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove all pending products</button>
+                    </form>
+                </div>
+            </details>
+        @endif
+
+        <section id="import-products" class="product-review-list" aria-labelledby="import-products-preview-heading">
             <div class="product-review-list-heading">
                 <div><span class="dashboard-section-kicker">Batch products</span><h2 id="import-products-preview-heading">Review and approve</h2></div>
                 <span class="small text-admin-muted">Prices include GST · barcodes are generated on upload and can be printed before approval</span>
@@ -169,21 +182,20 @@
                             <footer class="product-review-approved-note">This batch was imported before product-level review was added. Use the catalogue to manage current products.</footer>
                         @elseif (! $isRemoved)
                             <footer class="product-review-card-actions">
-                                @if (! $isLegacy && ! $isHistorical && $product !== null)
-                                    <a href="{{ route('admin.products.import-batches.products.labels', [$batch, $product]) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Generate &amp; print barcode labels</a>
-                                @endif
-                                <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View product</a>
                                 @if ($isPending)
                                     <form method="POST" action="{{ route('admin.products.import-batches.products.approve', [$batch, $product]) }}" onsubmit="return confirm('Approve this product? It will move to Draft and its opening stock will be recorded.');">
                                         @csrf
-                                        <button type="submit" class="btn btn-admin-primary">Approve and move to Draft</button>
+                                        <button type="submit" class="btn btn-admin-primary">Approve &amp; record opening stock</button>
                                     </form>
+                                    <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View product</a>
+                                    <a href="{{ route('admin.products.import-batches.products.labels', [$batch, $product]) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Print labels</a>
                                     <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this Pending Review product? This will not affect any approved products.');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-outline-danger">Remove product</button>
+                                        <button type="submit" class="btn btn-link text-danger">Remove</button>
                                     </form>
                                 @else
+                                    <a href="{{ route('admin.products.preview', $product) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View product</a>
                                     <span class="product-review-approved-note">Approved. This product is now a Draft and is waiting for catalogue review before publication.</span>
                                 @endif
                             </footer>

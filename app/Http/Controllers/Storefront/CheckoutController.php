@@ -7,6 +7,7 @@ use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Customer;
+use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -87,6 +88,31 @@ class CheckoutController extends Controller
         $authenticatedCustomer = $request->user('customer');
 
         $order = DB::transaction(function () use ($validated, $cart, $products, $authenticatedCustomer, $resolveCheckoutCustomer, $request): Order {
+            $requestedQuantities = $cart->groupBy('variant_id')
+                ->map(fn ($items): int => (int) $items->sum('qty'));
+            $inventoriesByStore = Inventory::query()
+                ->whereIn('product_variant_id', $requestedQuantities->keys())
+                ->whereHas('store', fn ($query) => $query->where('is_active', true))
+                ->orderBy('store_id')
+                ->lockForUpdate()
+                ->get()
+                ->groupBy('store_id');
+            $hasFulfillableStore = $inventoriesByStore->contains(function ($storeInventories) use ($requestedQuantities): bool {
+                return $requestedQuantities->every(function (int $quantity, $variantId) use ($storeInventories): bool {
+                    $inventory = $storeInventories->first(
+                        fn (Inventory $candidate): bool => (int) $candidate->product_variant_id === (int) $variantId,
+                    );
+
+                    return $inventory !== null && $inventory->availableQuantity() >= $quantity;
+                });
+            });
+
+            if (! $hasFulfillableStore) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Your bag has more stock than one boutique can fulfil. Reduce the quantity or update your bag and try again.',
+                ]);
+            }
+
             $customer = $resolveCheckoutCustomer->handle(
                 $authenticatedCustomer instanceof Customer ? $authenticatedCustomer : null,
                 $validated,

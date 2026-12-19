@@ -13,9 +13,10 @@ class FinalizePosSaleController extends Controller
     {
         $sale = $finalizeSale->handle($request->user(), $request->validated(), $request);
 
-        return redirect()->route('pos.preview', $request->user()->isAdmin()
+        return redirect()->route('pos.register', $request->user()->isAdmin()
             ? ['store_id' => $sale->store_id]
             : [])->with('completed_sale', [
+                'sale_id' => $sale->getKey(),
                 'sale_number' => $sale->sale_number,
                 'total' => $sale->total,
             ]);

@@ -23,7 +23,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         AuditLog::record('staff_authentication.succeeded', $request->user(), request: $request);
 
-        return redirect()->intended(route('pos.preview'));
+        return redirect()->intended(route('pos.register'));
     }
 
     public function destroy(Request $request): RedirectResponse

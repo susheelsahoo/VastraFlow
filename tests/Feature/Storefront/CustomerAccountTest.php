@@ -6,9 +6,11 @@ use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -140,6 +142,10 @@ class CustomerAccountTest extends TestCase
         $variant = ProductVariant::factory()->create([
             'product_id' => $product->getKey(),
             'is_active' => true,
+        ]);
+        Inventory::factory()->for($variant, 'variant')->for(Store::factory())->create([
+            'quantity_on_hand' => 5,
+            'quantity_reserved' => 0,
         ]);
 
         $this->post(route('storefront.checkout.store'), [

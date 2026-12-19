@@ -41,7 +41,19 @@
     <main>
         <section class="label-controls" aria-labelledby="labels-heading">
             <h1 id="labels-heading">Print barcode labels</h1>
-            <p>{{ $product->name }} · Code 128 · 50 × 25 mm. Enter the number of labels for each active variant.</p>
+            <p>{{ $product->name }} · Code 128 · 50 × 25 mm.
+                @if ($storeQuantities !== null)
+                    Label counts default to Store 1 + Store 2.
+                @else
+                    Enter the number of labels for each active variant.
+                @endif
+            </p>
+
+            @if ($storeQuantities !== null && $suggestedLabelCount === 0 && $labels === [])
+                <p role="status">No opening stock is listed for this product. Enter label counts below if you still need labels.</p>
+            @elseif ($storeQuantities !== null && $suggestedLabelCount > 500 && $labels === [])
+                <p class="label-errors" role="status">The combined store quantity is {{ number_format($suggestedLabelCount) }}. Reduce the counts to 500 labels or fewer for each print run.</p>
+            @endif
 
             @if ($errors->any())
                 <div class="label-errors" role="alert">
@@ -54,17 +66,29 @@
             @if ($variants->isEmpty())
                 <p>This product has no active variants to label.</p>
             @else
-                <form method="GET" action="{{ route('admin.products.labels', $product) }}">
+                <form method="GET" action="{{ $formUrl }}">
                     <input type="hidden" name="preview" value="1">
                     <table class="variant-list">
-                        <thead><tr><th>Variant</th><th>SKU</th><th>Barcode</th><th>Labels</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Variant</th>
+                                @if ($storeQuantities !== null)
+                                    <th>Store 1</th><th>Store 2</th>
+                                @endif
+                                <th>SKU</th><th>Barcode</th><th>Labels</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             @foreach ($variants as $variant)
                                 <tr>
                                     <td>{{ $variant->size }} · {{ $variant->colour }}</td>
+                                    @if ($storeQuantities !== null)
+                                        <td>{{ number_format($storeQuantities[$variant->id]['store_one']) }}</td>
+                                        <td>{{ number_format($storeQuantities[$variant->id]['store_two']) }}</td>
+                                    @endif
                                     <td>{{ $variant->sku }}</td>
                                     <td>{{ $variant->barcode }}</td>
-                                    <td><input type="number" name="quantities[{{ $variant->id }}]" min="0" max="100" value="{{ $quantities[$variant->id] ?? 0 }}" aria-label="Number of labels for {{ $variant->size }} {{ $variant->colour }}"></td>
+                                    <td><input type="number" name="quantities[{{ $variant->id }}]" min="0" max="500" value="{{ $quantities[$variant->id] ?? 0 }}" aria-label="Number of labels for {{ $variant->size }} {{ $variant->colour }}"></td>
                                 </tr>
                             @endforeach
                         </tbody>

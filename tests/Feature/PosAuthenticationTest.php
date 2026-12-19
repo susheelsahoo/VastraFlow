@@ -22,7 +22,7 @@ class PosAuthenticationTest extends TestCase
         $response->assertSee('Sign in with an active administrator or assigned cashier account.');
     }
 
-    public function test_assigned_cashier_logs_in_and_is_redirected_to_pos_preview(): void
+    public function test_assigned_cashier_logs_in_and_is_redirected_to_pos_register(): void
     {
         $store = Store::factory()->create(['code' => Store::STORE_ONE_CODE]);
         $cashier = User::factory()->cashierAt($store)->create();
@@ -32,7 +32,7 @@ class PosAuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response->assertRedirectToRoute('pos.preview');
+        $response->assertRedirectToRoute('pos.register');
         $this->assertAuthenticatedAs($cashier);
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $cashier->id,
@@ -109,12 +109,12 @@ class PosAuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_authenticated_inventory_manager_cannot_access_pos_preview(): void
+    public function test_authenticated_inventory_manager_cannot_access_pos_register(): void
     {
         $inventoryManager = User::factory()->inventoryManager()->create();
 
         $this->actingAs($inventoryManager)
-            ->get(route('pos.preview'))
+            ->get(route('pos.register'))
             ->assertForbidden();
     }
 
@@ -123,7 +123,7 @@ class PosAuthenticationTest extends TestCase
         $store = Store::factory()->create(['code' => Store::STORE_ONE_CODE]);
         $cashier = User::factory()->cashierAt($store)->inactive()->create();
 
-        $response = $this->actingAs($cashier)->get(route('pos.preview'));
+        $response = $this->actingAs($cashier)->get(route('pos.register'));
 
         $response->assertRedirectToRoute('pos.login');
         $response->assertSessionHas('error', 'This staff account is disabled.');

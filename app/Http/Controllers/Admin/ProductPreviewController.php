@@ -20,7 +20,9 @@ class ProductPreviewController extends Controller
             'images',
             'variants' => fn (HasMany $query): HasMany => $query
                 ->where('is_active', true)
-                ->with('inventories:id,product_variant_id,quantity_on_hand,quantity_reserved'),
+                ->with(['inventories' => fn ($inventories) => $inventories
+                    ->whereHas('store', fn ($storeQuery) => $storeQuery->where('is_active', true))
+                    ->with('store:id,name')]),
         ]);
 
         $relatedProducts = Product::query()

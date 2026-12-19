@@ -2,7 +2,7 @@
     <div class="container-fluid px-3 px-lg-4">
         <div class="d-flex align-items-center justify-content-between gap-3 py-3">
             <div class="d-flex align-items-center gap-3">
-                <a href="{{ route('pos.preview') }}" class="pos-brand text-decoration-none">
+                <a href="{{ route('pos.register') }}" class="pos-brand text-decoration-none">
                     <span class="pos-brand-mark" aria-hidden="true">GB</span>
                     <span>
                         <strong class="d-block lh-sm">Gurniwaz Boutique POS</strong>
@@ -21,12 +21,12 @@
             <div class="d-flex align-items-center gap-2 gap-md-3">
                 <div class="pos-clock d-none d-md-block text-end">
                     <strong class="d-block" data-pos-clock>--:--</strong>
-                    <small>Thursday, 10 December</small>
+                    <small data-pos-date></small>
                 </div>
-                <button type="button" class="btn pos-header-action" data-preview-action="Recent sales are not connected in preview mode.">
+                <a href="{{ route('pos.sales.index') }}" class="btn pos-header-action">
                     <span aria-hidden="true">↺</span>
                     <span class="d-none d-sm-inline">Recent sales</span>
-                </button>
+                </a>
                 <div class="pos-cashier">
                     <span class="pos-cashier-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($staffUser->name, 0, 1)) }}</span>
                     <span class="d-none d-sm-block">

@@ -179,10 +179,8 @@
                                                 {{ $product->name }}
                                             </a>
                                         @endif
-                                        <span>{{ $product->slug }}</span>
-                                        @if (filled($product->description))
-                                            <span title="{{ $product->description }}">{{ Illuminate\Support\Str::limit($product->description, 65) }}</span>
-                                        @endif
+                                        <span class="catalogue-product-identifier"><strong>SKU:</strong> {{ $product->variants->pluck('sku')->filter()->join(', ') ?: '—' }}</span>
+                                        <span class="catalogue-product-identifier"><strong>Barcode:</strong> {{ $product->variants->pluck('barcode')->filter()->join(', ') ?: '—' }}</span>
                                     </div>
                                 </div>
                             </td>
