@@ -30,7 +30,6 @@
 
   /* Spacing & Radii */
   --container-max: 1320px;
-  --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
@@ -205,22 +204,8 @@ ul {
 }
 
 /* ==========================================================================
-   Announcement Bar & Header
+   Header
    ========================================================================== */
-.announcement-bar {
-  background-color: var(--bg-dark);
-  color: var(--ink-inverse);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  padding: 9px 16px;
-  text-align: center;
-}
-
-.announcement-bar span.divider {
-  opacity: 0.4;
-  margin: 0 10px;
-}
-
 .site-header {
   position: sticky;
   top: 0;
@@ -846,40 +831,10 @@ ul {
   margin-bottom: 34px;
 }
 
-.latest-products-actions {
-  align-items: flex-end;
-  display: flex;
-  gap: 16px;
-}
-
-.latest-products-actions .section-subtitle {
-  margin: 0;
-  max-width: 34rem;
-}
-
 .latest-products-footer {
   display: flex;
   justify-content: center;
   margin-top: 36px;
-}
-
-.shop-page-heading {
-  align-items: flex-end;
-  border-bottom: 1px solid var(--border-light);
-  display: flex;
-  gap: 24px;
-  justify-content: space-between;
-  margin-bottom: 30px;
-  padding-bottom: 28px;
-}
-
-.shop-page-heading .section-heading {
-  margin: 0;
-}
-
-.shop-page-heading p {
-  color: var(--ink-secondary);
-  margin: 10px 0 0;
 }
 
 .shop-page.section-pad {
@@ -1055,25 +1010,6 @@ ul {
 .filter-tab.active {
   background-color: var(--ink-primary);
   color: var(--ink-inverse);
-}
-
-.sort-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
-  color: var(--ink-secondary);
-}
-
-.sort-select {
-  padding: 9px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-medium);
-  background-color: var(--bg-surface);
-  font-size: 0.84rem;
-  font-weight: 500;
-  outline: none;
-  cursor: pointer;
 }
 
 .products-grid {
@@ -1662,12 +1598,6 @@ ul {
   transform: translateX(4px);
 }
 
-.footer-meta-text {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: rgba(250, 248, 245, 0.65);
-}
-
 .footer-touch-list {
   gap: 11px;
 }
@@ -1728,17 +1658,6 @@ ul {
   padding-top: 28px;
   font-size: 0.82rem;
   color: rgba(250, 248, 245, 0.55);
-}
-
-.currency-select {
-  background-color: var(--bg-dark-elevated);
-  color: var(--ink-inverse);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-pill);
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  outline: none;
-  cursor: pointer;
 }
 
 /* ==========================================================================
@@ -2493,14 +2412,6 @@ ul {
   color: var(--accent-terracotta);
 }
 
-.contact-feedback {
-  margin-top: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--accent-sage);
-  text-align: center;
-}
-
 /* Client Care Policy Pages */
 .policy-page {
   padding: 20px 0 72px;
@@ -2934,12 +2845,6 @@ ul {
     max-height: 190px;
   }
 
-  .shop-page-heading,
-  .latest-products-actions {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .category-section-header {
     flex-wrap: wrap;
   }
@@ -3079,7 +2984,7 @@ ul {
   background: #2f241f;
   color: #fff7ea;
   display: flex;
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 0.78rem;
   gap: 10px;
   justify-content: center;
