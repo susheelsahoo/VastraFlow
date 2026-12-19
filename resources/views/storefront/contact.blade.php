@@ -101,52 +101,41 @@
                 <section class="checkout-panel contact-form-panel" aria-labelledby="contactFormHeading">
                     <span class="eyebrow">Send a Note</span>
                     <h2 id="contactFormHeading">Client Inquiry</h2>
-                    <form id="contactPreviewForm">
+                    @if (session('contact_submission_status') === 'sent')
+                        <div class="alert alert-success" role="status">Thank you. Your inquiry was saved, and we sent a confirmation to your email.</div>
+                    @elseif (session('contact_submission_status') === 'saved_email_failed')
+                        <div class="alert alert-warning" role="status">Your inquiry was saved, but one or more email notifications could not be sent. Please contact us at {{ $businessEmail }}.</div>
+                    @endif
+                    <form method="POST" action="{{ route('storefront.contact.store') }}">
+                        @csrf
                         <div class="form-grid">
                             <div class="form-field">
                                 <label for="contactName">Your Name</label>
-                                <input type="text" id="contactName" required placeholder="Simran Kaur">
+                                <input type="text" id="contactName" name="name" value="{{ old('name') }}" maxlength="120" required placeholder="Simran Kaur" class="@error('name') is-invalid @enderror">
+                                @error('name')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                             <div class="form-field">
                                 <label for="contactPhone">Phone / WhatsApp</label>
-                                <input type="tel" id="contactPhone" required placeholder="+91 98765 43210">
+                                <input type="tel" id="contactPhone" name="phone" value="{{ old('phone') }}" maxlength="30" required placeholder="+91 98765 43210" class="@error('phone') is-invalid @enderror">
+                                @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                             <div class="form-field full">
                                 <label for="contactEmail">Email Address</label>
-                                <input type="email" id="contactEmail" required placeholder="simran@example.com">
+                                <input type="email" id="contactEmail" name="email" value="{{ old('email') }}" maxlength="254" required placeholder="simran@example.com" class="@error('email') is-invalid @enderror">
+                                @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                             <div class="form-field full">
                                 <label for="contactMessage">Message</label>
-                                <textarea id="contactMessage" rows="4" required placeholder="Ask about sizing, bridal trousseau appointments, or order support..."></textarea>
+                                <textarea id="contactMessage" name="message" rows="4" maxlength="5000" required placeholder="Ask about sizing, bridal trousseau appointments, or order support..." class="@error('message') is-invalid @enderror">{{ old('message') }}</textarea>
+                                @error('message')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block" style="margin-top: 20px;">
                             Send Inquiry
                         </button>
-                        <p id="contactPreviewFeedback" class="contact-feedback" role="status" aria-live="polite"></p>
-                        <p style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 10px;">
-                            Client preview only — inquiries are not submitted to a live mailbox yet.
-                        </p>
                     </form>
                 </section>
             </div>
         </div>
     </section>
 @endsection
-
-@push('scripts')
-<script>
-    document.getElementById('contactPreviewForm')?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const name = document.getElementById('contactName')?.value.trim() || 'Guest';
-        const feedback = document.getElementById('contactPreviewFeedback');
-        if (feedback) {
-            feedback.textContent = `Thank you, ${name}. Preview inquiry noted — please reach us directly at {{ $businessEmail }} for immediate assistance.`;
-        }
-        event.target.reset();
-        if (typeof showToast === 'function') {
-            showToast('Inquiry preview noted');
-        }
-    });
-</script>
-@endpush

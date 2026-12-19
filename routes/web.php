@@ -31,6 +31,7 @@ use App\Http\Controllers\Storefront\CustomerNewPasswordController;
 use App\Http\Controllers\Storefront\CustomerPasswordResetLinkController;
 use App\Http\Controllers\Storefront\CustomerRegistrationController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
+use App\Http\Controllers\Storefront\StoreContactInquiryController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,9 @@ Route::get('/collections/category/{category:slug}', [StorefrontController::class
 Route::get('/collections', [StorefrontController::class, 'collections'])->name('storefront.collections');
 Route::get('/stitched-unstitched', [StorefrontController::class, 'stitchedUnstitched'])->name('storefront.stitched-unstitched');
 Route::get('/contact', [StorefrontController::class, 'contact'])->name('storefront.contact');
+Route::post('/contact', StoreContactInquiryController::class)
+    ->middleware('throttle:5,1')
+    ->name('storefront.contact.store');
 Route::get('/privacy-policy', [StorefrontController::class, 'privacyPolicy'])->name('storefront.privacy-policy');
 Route::get('/terms-and-conditions', [StorefrontController::class, 'terms'])->name('storefront.terms');
 Route::get('/return-policy', [StorefrontController::class, 'returnPolicy'])->name('storefront.return-policy');
