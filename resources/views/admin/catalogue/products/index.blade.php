@@ -151,16 +151,14 @@
                         <th scope="col">Variants</th>
                         <th scope="col">Store stock</th>
                         <th scope="col">Price</th>
-                        <th scope="col">Visibility</th>
-                        <th scope="col" class="text-end">Actions</th>
+                        <th scope="col">Visibility &amp; actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($products as $product)
                         @php
                             $primaryImage = $product->images->first();
-                            $availableQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum(fn ($inventory) => $inventory->availableQuantity()));
-                            $onHandQuantity = $product->variants->sum(fn ($variant) => $variant->inventories->sum('quantity_on_hand'));
+                            $productInventories = $product->variants->flatMap(fn ($variant) => $variant->inventories);
                         @endphp
                         <tr>
                             <td class="catalogue-selection-column"><input type="checkbox" class="form-check-input" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, $selectedProductIds, true)) @disabled($product->status === App\Enums\ProductStatus::PendingReview) data-product-select form="catalogue-bulk-status-form" aria-label="Select {{ $product->name }}"></td>
@@ -205,8 +203,22 @@
                                 @endif
                             </td>
                             <td>
-                                <strong class="catalogue-stock-available">{{ number_format($availableQuantity) }} <small>available</small></strong>
-                                <span class="catalogue-stock-total">{{ number_format($onHandQuantity) }} on hand</span>
+                                <div class="catalogue-store-stock">
+                                    @foreach ($stores as $store)
+                                        @php
+                                            $storeInventories = $productInventories->where('store_id', $store->id);
+                                            $storeAvailableQuantity = $storeInventories->sum(fn ($inventory) => $inventory->availableQuantity());
+                                            $storeReservedQuantity = $storeInventories->sum('quantity_reserved');
+                                        @endphp
+                                        <div class="catalogue-store-stock-item">
+                                            <strong class="catalogue-store-stock-name">{{ $store->name }}</strong>
+                                            <div class="catalogue-store-stock-details">
+                                                <strong class="catalogue-stock-available">{{ number_format($storeAvailableQuantity) }} <small>avail.</small></strong>
+                                                <span class="catalogue-stock-reserved">{{ number_format($storeReservedQuantity) }} reserved</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
                             </td>
                             <td>
                                 @if ((float) $product->original_price > (float) $product->price)
@@ -216,34 +228,34 @@
                                 <span class="catalogue-price-tax">Selling price · GST inclusive</span>
                             </td>
                             <td>
-                                <span @class(['catalogue-status', 'is-published' => $product->status === App\Enums\ProductStatus::Published, 'is-draft' => $product->status === App\Enums\ProductStatus::Draft, 'is-pending-review' => $product->status === App\Enums\ProductStatus::PendingReview])>
-                                    <i></i>{{ $product->status->label() }}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="catalogue-row-actions">
-                                    @if ($product->status === App\Enums\ProductStatus::PendingReview)
-                                        <a href="{{ route('admin.products.import-batches.show', $product->product_import_batch_id) }}#product-{{ $product->id }}" class="catalogue-action-button" aria-label="Review {{ $product->name }} import">Review</a>
-                                    @endif
-                                    @if ($product->status !== App\Enums\ProductStatus::PendingReview && $product->variants->contains(fn ($variant) => $variant->is_active))
-                                        <a href="{{ route('admin.products.labels', $product) }}" class="catalogue-action-button" aria-label="Print barcode labels for {{ $product->name }}">Labels</a>
-                                    @endif
-                                    @can('update', $product)
-                                        <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
-                                    @endcan
-                                    @can('delete', $product)
-                                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this Pending Review product? Draft and Published products cannot be deleted.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="catalogue-action-button catalogue-delete-button" aria-label="Remove {{ $product->name }}">Remove</button>
-                                        </form>
-                                    @endcan
+                                <div class="catalogue-management-cell">
+                                    <span @class(['catalogue-status', 'is-published' => $product->status === App\Enums\ProductStatus::Published, 'is-draft' => $product->status === App\Enums\ProductStatus::Draft, 'is-pending-review' => $product->status === App\Enums\ProductStatus::PendingReview])>
+                                        <i></i>{{ $product->status->label() }}
+                                    </span>
+                                    <div class="catalogue-row-actions">
+                                        @if ($product->status === App\Enums\ProductStatus::PendingReview)
+                                            <a href="{{ route('admin.products.import-batches.show', $product->product_import_batch_id) }}#product-{{ $product->id }}" class="catalogue-action-button" aria-label="Review {{ $product->name }} import">Review</a>
+                                        @endif
+                                        @if ($product->status !== App\Enums\ProductStatus::PendingReview && $product->variants->contains(fn ($variant) => $variant->is_active))
+                                            <a href="{{ route('admin.products.labels', $product) }}" class="catalogue-action-button" aria-label="Print barcode labels for {{ $product->name }}">Labels</a>
+                                        @endif
+                                        @can('update', $product)
+                                            <a href="{{ route('admin.products.edit', $product) }}" class="catalogue-action-button" aria-label="Edit {{ $product->name }}">Edit</a>
+                                        @endcan
+                                        @can('delete', $product)
+                                            <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this Pending Review product? Draft and Published products cannot be deleted.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="catalogue-action-button catalogue-delete-button" aria-label="Remove {{ $product->name }}">Remove</button>
+                                            </form>
+                                        @endcan
+                                    </div>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8">
+                            <td colspan="7">
                                 <div class="inventory-empty-state">
                                     <span aria-hidden="true">PR</span>
                                     <strong>No products found</strong>

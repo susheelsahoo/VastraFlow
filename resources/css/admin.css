@@ -157,10 +157,28 @@ body {
     top: 4.25rem;
 }
 
+.admin-sidebar-icon-library {
+    display: none;
+}
+
+.admin-sidebar-icon {
+    fill: none;
+    flex: 0 0 1.2rem;
+    height: 1.2rem;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+    width: 1.2rem;
+}
+
 .admin-sidebar .nav-link {
+    align-items: center;
     border-radius: 0.65rem;
     color: rgb(255 255 255 / 72%);
+    display: flex;
     font-weight: 500;
+    gap: 0.75rem;
     padding: 0.7rem 0.85rem;
 }
 
@@ -183,6 +201,14 @@ body {
     justify-content: space-between;
     text-align: left;
     width: 100%;
+}
+
+.admin-sidebar-toggle > .admin-sidebar-icon {
+    flex: 0 0 1.2rem;
+}
+
+.admin-sidebar-label {
+    min-width: 0;
 }
 
 .admin-sidebar-chevron {
@@ -2309,6 +2335,62 @@ body {
     font-weight: 500;
 }
 
+.catalogue-store-stock {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 9.5rem;
+}
+
+.catalogue-store-stock-item {
+    display: grid;
+    gap: 0.2rem;
+    background: var(--admin-background);
+    border: 1px solid var(--admin-border);
+    border-radius: 0.55rem;
+    padding: 0.45rem 0.55rem;
+}
+
+.catalogue-store-stock-name {
+    color: var(--admin-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.catalogue-store-stock-details {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.45rem;
+}
+
+.catalogue-store-stock-details .catalogue-stock-available {
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.catalogue-store-stock-details .catalogue-stock-available small {
+    font-size: 0.62rem;
+}
+
+.catalogue-stock-reserved {
+    background: var(--admin-surface, #fff);
+    border: 1px solid var(--admin-border);
+    border-radius: 999px;
+    color: var(--admin-muted);
+    font-size: 0.6rem;
+    line-height: 1.2;
+    padding: 0.15rem 0.35rem;
+    white-space: nowrap;
+}
+
+.catalogue-store-stock strong,
+.catalogue-store-stock small {
+    color: var(--admin-muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
 .catalogue-price {
     font-size: 0.87rem;
     white-space: nowrap;
@@ -2357,8 +2439,16 @@ body {
 
 .catalogue-row-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
-    justify-content: flex-end;
+    justify-content: flex-start;
+}
+
+.catalogue-management-cell {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    min-width: 8rem;
 }
 
 .catalogue-row-actions form {
@@ -2923,6 +3013,10 @@ body {
 }
 
 @media (min-width: 992px) {
+    body.admin-sidebar-collapsed {
+        --admin-sidebar-width: 5rem;
+    }
+
     .admin-sidebar.offcanvas-lg {
         background-color: #291a21 !important;
         bottom: 0;
@@ -2950,13 +3044,42 @@ body {
     }
 
     body.admin-sidebar-collapsed .admin-sidebar.offcanvas-lg {
-        pointer-events: none;
-        transform: translateX(-100%);
-        visibility: hidden;
+        width: var(--admin-sidebar-width);
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar.offcanvas-lg .offcanvas-body {
+        padding: 0.7rem !important;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar-section,
+    body.admin-sidebar-collapsed .admin-sidebar-footer,
+    body.admin-sidebar-collapsed .admin-sidebar-chevron {
+        display: none;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar .nav-link {
+        justify-content: center;
+        gap: 0;
+        padding: 0.75rem 0.35rem;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar-label {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar-submenu {
+        border-left: 0;
+        margin: 0.2rem 0;
+        padding-left: 0;
     }
 
     body.admin-sidebar-collapsed .admin-main {
-        margin-left: 0;
+        margin-left: var(--admin-sidebar-width);
     }
 }
 

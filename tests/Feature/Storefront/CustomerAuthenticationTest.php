@@ -37,7 +37,7 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertNull($customer->anonymized_at);
         $this->assertTrue(Hash::check('VelvetCouture#2026', (string) $customer->password));
 
-        $audit = AuditLog::query()->where('event', 'customer.registered')->latest('id')->firstOrFail();
+        $audit = AuditLog::query()->where('event', 'customer_account.registered')->latest('id')->firstOrFail();
         $this->assertNull($audit->actor_id);
         $this->assertSame($customer->getKey(), $audit->auditable_id);
         $this->assertArrayNotHasKey('email', $audit->new_values ?? []);
@@ -100,7 +100,7 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($customer, 'customer');
 
         $this->post(route('customer.logout'))
-            ->assertRedirect(route('storefront.home'));
+            ->assertRedirect(route('customer.login'));
 
         $this->assertGuest('customer');
     }

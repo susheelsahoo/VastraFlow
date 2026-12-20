@@ -212,7 +212,7 @@ class ProductSeeder extends Seeder
                 'classification' => ProductClassification::Unstitched,
                 'category' => 'unstitched-suits',
                 'collections' => ['punjabi-suits', 'wedding-collection', 'new-arrivals'],
-                'image' => 'products/demo/gurniwaz-organza-suit.svg',
+                'image' => 'products/demo/gurniwaz-cotton-suit.svg',
                 'variants' => [
                     ['sku' => 'GNB-ZR-US-IV', 'barcode' => '8901000000003', 'size' => 'Unstitched', 'colour' => 'Ivory', 'quantities' => ['store-1' => 14, 'store-2' => 10]],
                 ],

@@ -68,6 +68,10 @@ class ProductController extends Controller
             'statuses' => ProductStatus::cases(),
             'bulkStatuses' => ProductStatus::editableCases(),
             'classifications' => ProductClassification::cases(),
+            'stores' => Store::query()
+                ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
+                ->orderBy('code')
+                ->get(['id', 'code', 'name']),
         ]);
     }
 

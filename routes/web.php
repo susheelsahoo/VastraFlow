@@ -91,22 +91,22 @@ Route::middleware(['auth:customer', 'customer.active'])->prefix('account')->name
     Route::post('/anonymize', [CustomerAccountController::class, 'anonymize'])->name('anonymize');
 });
 Route::prefix('pos')->name('pos.')->group(function (): void {
-    Route::middleware('guest')->group(function (): void {
+    Route::middleware('guest:web')->group(function (): void {
         Route::get('/login', [PosAuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [PosAuthenticatedSessionController::class, 'store'])->name('login.store');
     });
 
-    Route::middleware('auth')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
-    Route::middleware(['auth', 'active', 'pos'])->get('/register', PosRegisterController::class)->name('register');
-    Route::middleware(['auth', 'active', 'pos'])->get('/preview', PosRegisterController::class)->name('preview');
-    Route::middleware(['auth', 'active', 'pos'])->post('/sales', FinalizePosSaleController::class)->name('sales.store');
-    Route::middleware(['auth', 'active', 'pos'])->get('/sales', [PosSaleController::class, 'index'])->name('sales.index');
-    Route::middleware(['auth', 'active', 'pos'])->get('/sales/{sale}', [PosSaleController::class, 'show'])->name('sales.show');
-    Route::middleware(['auth', 'active', 'pos'])->get('/sales/{sale}/receipt', [PosSaleController::class, 'receipt'])->name('sales.receipt');
+    Route::middleware('auth:web')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/register', PosRegisterController::class)->name('register');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/preview', PosRegisterController::class)->name('preview');
+    Route::middleware(['auth:web', 'active', 'pos'])->post('/sales', FinalizePosSaleController::class)->name('sales.store');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales', [PosSaleController::class, 'index'])->name('sales.index');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales/{sale}', [PosSaleController::class, 'show'])->name('sales.show');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales/{sale}/receipt', [PosSaleController::class, 'receipt'])->name('sales.receipt');
 });
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
-    Route::middleware('guest')->group(function (): void {
+    Route::middleware('guest:web')->group(function (): void {
         Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
         Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
@@ -119,9 +119,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('password.update');
     });
 
-    Route::middleware('auth')->post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::middleware('auth:web')->post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::middleware(['auth:web', 'active'])->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/catalogue', [ProductController::class, 'index'])->name('catalogue.index');
         Route::resource('users', UserController::class)->except(['show', 'destroy']);

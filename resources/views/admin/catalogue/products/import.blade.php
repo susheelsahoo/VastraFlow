@@ -56,7 +56,7 @@
                 <ol class="product-import-steps">
                     <li><strong>Use the template</strong><span>Fill in the Products sheet. The Example sheet shows the expected row format.</span></li>
                     <li><strong>Repeat product details</strong><span>Give each product a Product Code and repeat its details on every variant row.</span></li>
-                    <li><strong>Match catalogue values</strong><span>Category and collection names must already exist. Every variant needs a unique SKU; barcodes are generated automatically.</span></li>
+                    <li><strong>Match catalogue values</strong><span>Category and collection names must already exist. SKUs and barcodes are generated automatically for every variant.</span></li>
                     <li><strong>Enter opening quantities</strong><span>Use whole numbers for Store 1 and Store 2, including 0 where there is no stock.</span></li>
                 </ol>
                 <p class="product-import-atomic-note mb-0">Uploaded products stay Pending Review with no stock. Approval moves each product to Draft and records its opening stock. Add images later from the product editor.</p>

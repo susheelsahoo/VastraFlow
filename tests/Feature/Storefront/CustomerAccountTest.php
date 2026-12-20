@@ -13,6 +13,7 @@ use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -281,6 +282,9 @@ class CustomerAccountTest extends TestCase
         $this->actingAs($customer, 'customer')
             ->get(route('admin.customers.index'))
             ->assertRedirect(route('admin.login'));
+
+        $this->assertAuthenticated('customer');
+        Auth::guard('customer')->logout();
 
         $this->actingAs($admin, 'web')
             ->get(route('customer.account'))

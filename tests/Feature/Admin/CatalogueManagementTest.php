@@ -542,7 +542,7 @@ class CatalogueManagementTest extends TestCase
                 && $reconciliation['stores'][0]['expected_approved'] === 0
                 && $reconciliation['stores'][0]['recorded'] === 0
             )
-            ->assertSee('Approve and move to Draft')
+            ->assertSee('Approve & record opening stock')
             ->assertSee('Import reconciliation')
             ->assertSee('Awaiting approval')
             ->assertSee('View product')
@@ -705,8 +705,10 @@ class CatalogueManagementTest extends TestCase
         $batch = ProductImportBatch::query()->firstOrFail();
         $firstProduct = Product::query()->where('name', 'Review Sample Dress')->firstOrFail();
         $secondProduct = Product::query()->where('name', 'Review Sample Skirt')->firstOrFail();
-        $firstVariant = $firstProduct->variants()->where('sku', 'GNB-RV-M-BL')->firstOrFail();
-        $secondVariant = $secondProduct->variants()->where('sku', 'GNB-RS-M-GR')->firstOrFail();
+        $firstVariant = $firstProduct->variants()->where('size', 'M')->where('colour', 'Blue')->firstOrFail();
+        $secondVariant = $secondProduct->variants()->where('size', 'M')->where('colour', 'Green')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^GUR-M-BLUE-\d{4}$/', $firstVariant->sku);
+        $this->assertMatchesRegularExpression('/^GUR-M-GREEN-\d{4}$/', $secondVariant->sku);
         $this->assertDatabaseCount('stock_movements', 0);
 
         $pendingInventory = $firstVariant->inventories()->where('store_id', $storeOne->id)->firstOrFail();
@@ -865,16 +867,16 @@ class CatalogueManagementTest extends TestCase
         $sheet->setTitle('Products');
         $sheet->fromArray(ProductImportTemplate::HEADERS, null, 'A1');
         $rows = [
-            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'M', 'Blue', 'GNB-RV-M-BL', '8902111111111', 2, 1],
-            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'L', 'Blue', 'GNB-RV-L-BL', '8902111111112', 1, 0],
+            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'M', 'Blue', 2, 1],
+            ['REVIEW-SAMPLE', 'Review Sample Dress', 'A test product.', $categoryName, '', 'stitched', 2000, 1500, 'L', 'Blue', 1, 0],
         ];
         if ($productCount === 2) {
-            $rows[] = ['REVIEW-SKIRT', 'Review Sample Skirt', 'A second test product.', $categoryName, '', 'stitched', 1800, 1400, 'M', 'Green', 'GNB-RS-M-GR', '8902111111113', 3, 2];
+            $rows[] = ['REVIEW-SKIRT', 'Review Sample Skirt', 'A second test product.', $categoryName, '', 'stitched', 1800, 1400, 'M', 'Green', 3, 2];
         }
         foreach ($rows as $rowIndex => $row) {
             foreach ($row as $columnIndex => $value) {
                 $cell = Coordinate::stringFromColumnIndex($columnIndex + 1).($rowIndex + 2);
-                $type = in_array($columnIndex, [6, 7, 12, 13], true)
+                $type = in_array($columnIndex, [6, 7, 10, 11], true)
                     ? DataType::TYPE_NUMERIC
                     : DataType::TYPE_STRING;
                 $sheet->setCellValueExplicit($cell, $value, $type);
