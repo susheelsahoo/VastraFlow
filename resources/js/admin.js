@@ -83,6 +83,25 @@ function selectedVariantOptions(form, pickerSelector, customSelector) {
         .map((option) => [option.toLowerCase(), option])).values()];
 }
 
+function variantToken(value, fallback, limit) {
+    const token = value.toString().toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, limit);
+
+    return token || fallback;
+}
+
+function randomDigits(length) {
+    const values = new Uint8Array(length);
+    crypto.getRandomValues(values);
+
+    return [...values].map((value) => String(value % 10)).join('');
+}
+
+function generatedVariantIdentifiers(colour, size) {
+    const sku = `GUR-${variantToken(size, 'SIZE', 12)}-${variantToken(colour, 'COLOUR', 12)}-${randomDigits(4)}`;
+
+    return { sku, barcode: `GUR${randomDigits(12)}` };
+}
+
 function updateMultiselectSummary(picker) {
     const selectedCount = picker?.querySelectorAll('input[type="checkbox"]:checked').length || 0;
     const customCount = commaSeparatedValues(picker?.querySelector('input[data-variant-colours], input[data-variant-sizes]')?.value || '').length;
@@ -245,6 +264,9 @@ document.addEventListener('click', (event) => {
 
                 row.querySelector('input[name$="[colour]"]').value = colour;
                 row.querySelector('input[name$="[size]"]').value = size;
+                const identifiers = generatedVariantIdentifiers(colour, size);
+                row.querySelector('input[name$="[sku]"]').value = identifiers.sku;
+                row.querySelector('input[name$="[barcode]"]').value = identifiers.barcode;
                 updateVariantLabel(row);
                 existingCombinations.add(combination);
                 firstCreatedRow ??= row;
