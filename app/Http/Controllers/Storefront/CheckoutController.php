@@ -129,6 +129,12 @@ class CheckoutController extends Controller
             return $order;
         });
 
-        return redirect()->route('storefront.checkout')->with('order_number', $order->order_number);
+        return redirect()->route('storefront.checkout')->with([
+            'order_number' => $order->order_number,
+            'order_total' => $order->total,
+            'order_email' => $order->customer_email,
+            'order_delivery' => $order->delivery_method,
+            'order_name' => trim($order->first_name.' '.$order->last_name),
+        ]);
     }
 }

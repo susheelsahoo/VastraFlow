@@ -4,7 +4,56 @@
 @section('main-class', 'container')
 
 @section('content')
-    <div class="checkout-layout" id="checkoutMain">
+    @if (session('order_number'))
+    <!-- Order Confirmation Screen -->
+    <section class="checkout-panel order-confirmed-box" id="orderConfirmedBox" style="max-width: 680px; margin: 18px auto 28px;">
+      <div class="order-check-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span class="eyebrow">Order Received</span>
+      <h1 class="section-heading" style="margin: 8px 0 8px;">
+        Thank you{{ session('order_name') ? ', '.session('order_name') : '' }} for your order!
+      </h1>
+      <div class="order-ref-pill">
+        Order Reference: <strong>{{ session('order_number') }}</strong>
+      </div>
+      <p style="color: var(--ink-secondary); max-width: 500px; margin: 0 auto 18px; font-size: 0.94rem;">
+        Your order has been placed successfully. Our boutique team will confirm payment and dispatch details shortly.
+      </p>
+
+      <div class="order-confirm-summary">
+        @if (session('order_email'))
+          <div>
+            <span>Confirmation Email</span>
+            <strong>{{ session('order_email') }}</strong>
+          </div>
+        @endif
+        @if (session('order_delivery'))
+          <div>
+            <span>Payment Method</span>
+            <strong>{{ session('order_delivery') === 'cod' ? 'Cash on Delivery' : 'Prepaid' }}</strong>
+          </div>
+        @endif
+        @if (session('order_total') !== null)
+          <div>
+            <span>Order Total</span>
+            <strong>₹{{ number_format((float) session('order_total'), 2) }}</strong>
+          </div>
+        @endif
+      </div>
+
+      <div class="order-confirm-actions">
+        <a href="{{ route('storefront.collections') }}" class="btn btn-primary">Continue Shopping</a>
+        @auth('customer')
+          <a href="{{ route('customer.account') }}#orders" class="btn btn-secondary">View My Orders</a>
+        @else
+          <a href="{{ route('storefront.home') }}" class="btn btn-secondary">Return to Home</a>
+        @endauth
+      </div>
+    </section>
+    @endif
+
+    <div class="checkout-layout" id="checkoutMain" @if (session('order_number')) style="display: none;" @endif>
       <!-- Shipping & Payment Form -->
       <section class="checkout-panel">
         <span class="eyebrow">Boutique Checkout</span>
@@ -16,7 +65,7 @@
               <strong>Signed in as {{ $customer->fullName() }}</strong>
               <p>{{ $customer->email }}</p>
             </div>
-            <a href="{{ route('customer.account') }}" class="btn btn-outline">My Account</a>
+            <a href="{{ route('customer.account') }}" class="btn btn-secondary">My Account</a>
           </div>
           @if ($addresses->isNotEmpty())
             <div class="form-field full" style="margin-bottom: 18px;">
@@ -45,8 +94,8 @@
               <p>Sign in to pre-fill saved addresses and track orders in one place.</p>
             </div>
             <div class="account-callout-actions">
-              <a href="{{ route('customer.login') }}" class="btn btn-outline">Sign in</a>
-              <a href="{{ route('customer.register') }}" class="btn btn-outline">Create account</a>
+              <a href="{{ route('customer.login') }}" class="btn btn-secondary">Sign in</a>
+              <a href="{{ route('customer.register') }}" class="btn btn-secondary">Create account</a>
             </div>
           </div>
         @endif
@@ -140,25 +189,11 @@
         </div>
       </aside>
     </div>
-
-    <!-- Order Confirmation Screen (hidden until submit) -->
-    @if (session('order_number'))
-    <section class="checkout-panel order-confirmed-box" id="orderConfirmedBox" style="max-width: 680px; margin: 48px auto;">
-      <div class="order-check-circle">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
-      <span class="eyebrow">Order Received</span>
-      <h1 class="section-heading" style="margin: 10px 0 12px;">Thank you for your order.</h1>
-      <p style="color: var(--ink-secondary); max-width: 460px; margin: 0 auto 24px;">
-        Your order reference is <strong>{{ session('order_number') }}</strong>. The team will confirm payment and fulfillment. Once the order is marked completed, you can leave a product review using this reference and your checkout email.
-      </p>
-      <a href="{{ route('storefront.home') }}" class="btn btn-primary">Return to Storefront</a>
-    </section>
-    @endif
 @endsection
 
 @push('scripts')
 <script>
+    const orderConfirmed = @json((bool) session('order_number'));
     function renderCheckoutSummary() {
       const container = document.getElementById('checkoutItems');
       if (!container) return;
@@ -195,6 +230,13 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      if (orderConfirmed && typeof StoreState !== 'undefined') {
+        StoreState.cart = [];
+        if (typeof saveState === 'function') saveState();
+        if (typeof updateBadges === 'function') updateBadges();
+        if (typeof renderCartDrawer === 'function') renderCartDrawer();
+        return;
+      }
       renderCheckoutSummary();
       const savedAddressSelect = document.getElementById('savedAddressSelect');
       savedAddressSelect?.addEventListener('change', (event) => {

@@ -329,7 +329,7 @@ class StorefrontController extends Controller
             'policySections' => $sections,
             'policyPartial' => $partial,
             'policyTocPartial' => $tocPartial,
-            'contactEmail' => $websiteSetting?->contact_email ?: 'jatinder09981@gmail.com',
+            'contactEmail' => $websiteSetting?->contact_email ?: 'info@gurniwaz.in',
         ]);
     }
 
