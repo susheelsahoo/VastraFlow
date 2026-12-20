@@ -56,6 +56,21 @@ class OrderController extends Controller
         ]);
     }
 
+    public function show(Order $order): View
+    {
+        Gate::authorize('view', $order);
+
+        $order->load([
+            'items',
+            'payments',
+            'reservations.inventory.store',
+            'shipment.store',
+            'store',
+        ]);
+
+        return view('admin.orders.show', ['order' => $order]);
+    }
+
     public function update(Request $request, Order $order): RedirectResponse
     {
         Gate::authorize('update', $order);

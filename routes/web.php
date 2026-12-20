@@ -134,6 +134,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
         Route::patch('/reviews/{review}', [ProductReviewController::class, 'update'])->name('reviews.update');

@@ -1,8 +1,8 @@
 # Project Status
 
-**Status:** Core administration, catalogue, customers, inventory, product imports, customer accounts, transactional POS sales, receipt printing, sale history, and cashier totals are implemented locally. POS tax breakup, online pricing/payments/shipping, returns/refunds, release verification, deployment, hardware checks, and client acceptance remain pending.
+**Status:** The latest `master` commit (`43ea237`, “remove sku genration”) is deployed to the live server. Core administration, catalogue, customers, inventory, product imports, customer accounts, transactional POS sales, receipt printing, sale history, and cashier totals are implemented. Post-deployment smoke verification, hardware checks, client acceptance, POS tax breakup, online pricing/payments/shipping, and returns/refunds remain pending.
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 **Delivery clock:** Start date and client milestone acceptance are not recorded; revalidate the 45-calendar-day estimate against remaining decisions and access requirements
 
@@ -10,9 +10,9 @@
 
 The local Laravel/MySQL application includes staff authentication and access control, an interactive Admin dashboard, category/collection/product management, size/colour variants with per-store inventory, unique variant-level SKUs/barcodes and printable labels, inventory corrections and movement history, customer administration/accounts, website settings, and staged XLSX imports with product approval and opening-stock reconciliation. The storefront home page and `/shop` use published catalogue data, and product detail and Admin preview pages show real products. The staff-authenticated POS supports exact barcode lookup, store-scoped sales, Admin-only discounts, printable 88 mm receipts, protected sale history, and cashier totals.
 
-The storefront checkout saves basic Pending orders and item/customer/address snapshots. Staff can assign a fulfilment store, reserve stock, fulfil orders (deducting stock), and cancel orders (releasing reservations). Online payments and shipping are not integrated. POS prices are GST-inclusive; specific tax rates and HSN breakup are still unconfigured. POS payment methods represent staff-confirmed cash, card, or UPI receipts; card data is never stored. The first CI run exposed vulnerable locked Composer versions and a stale product-preview test assertion; both are fixed locally, and a successful GitHub rerun is pending. Printer hardware acceptance, discount tax treatment, reservation expiry automation, returns/refunds, formal online/operational reports, release verification, production deployment, and client acceptance remain open. Supplier purchasing and formal goods receipts are excluded from the current release.
+The storefront checkout saves basic Pending orders and item/customer/address snapshots. Staff can assign a fulfilment store, reserve stock, fulfil orders (deducting stock), and cancel orders (releasing reservations). Online payments and shipping are not integrated. POS prices are GST-inclusive; specific tax rates and HSN breakup are still unconfigured. POS payment methods represent staff-confirmed cash, card, or UPI receipts; card data is never stored. The successful GitHub Actions run for `43ea237` passed, and that commit is deployed to production. Post-deployment smoke verification is not recorded. Printer hardware acceptance, discount tax treatment, reservation expiry automation, returns/refunds, formal online/operational reports, release verification, and client acceptance remain open. Supplier purchasing and formal goods receipts are excluded from the current release.
 
-## Implemented Locally
+## Implemented in the Repository
 
 Implementation status here does not imply staging deployment or client acceptance.
 
@@ -40,7 +40,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Basic online order lifecycle: guest or account checkout, staff fulfilment-store assignment, atomic stock reservation, fulfilment, and cancellation/release; customer order history is available
 - Product import review and batch-scoped reconciliation of approved opening-stock quantities against inventory movements
 - Code 128 barcode labels in the selected 50 × 25 mm print layout; physical scanner/printer validation is still outstanding
-- Storefront navigation active-state check now compares the route slug string directly (local working-tree change)
+- Latest `master` commit `43ea237` is deployed to the live server (reported 2026-12-20)
 
 ## In Progress / Not Yet Delivered
 
@@ -50,7 +50,7 @@ Implementation status here does not imply staging deployment or client acceptanc
 - Shared online pricing/coupons, payment/shipping/email integrations, returns/refunds, and formal transaction reports
 - Online payment, shipping, and transactional email integrations; reservation expiry scheduling/automation
 - Cancellation/return/refund workflows and their business rules
-- Remaining business decisions, provider/hardware selection, successful CI rerun, staging/production deployment, training, and handover
+- Remaining business decisions, provider/hardware selection, post-deployment smoke verification, training, handover, and client acceptance
 
 ## Module Completion Roadmap
 
@@ -58,14 +58,14 @@ Complete modules in the order below unless a dependency explicitly allows parall
 
 ### Status Legend
 
-- `[x]` Implemented in the local application; automated verification and client acceptance are recorded separately
+- `[x]` Implemented in the application; automated verification and client acceptance are recorded separately
 - `[ ]` Not completed
 - **Blocked:** Cannot finish until a listed decision or external dependency is supplied
 - **In progress:** Implementation has started but the module is not accepted
 
 ### Module 0 — Project Foundation
 
-**Status:** Local application foundation and Git remote are in place; CI is configured and its first-run failures are fixed locally; successful GitHub rerun and release setup remain pending
+**Status:** Git remote and CI are in place; the latest GitHub Actions run passed and `43ea237` is deployed to production. Release smoke verification and acceptance remain pending.
 
 - [x] Install Laravel 13 and lock Composer dependencies.
 - [x] Configure the MySQL connection and application environment.
@@ -75,7 +75,7 @@ Complete modules in the order below unless a dependency explicitly allows parall
 - [x] Create requirements, architecture, database, security, testing, deployment, and status documentation.
 - [x] Connect the Git repository to the configured `origin` remote and use the current `master` branch.
 - [x] Configure GitHub Actions for Pint formatting, Laravel tests, the Vite build, and Composer/npm dependency audits on pushes and pull requests, with a weekly audit run.
-- [ ] Push the Composer lockfile and test fix, then complete a successful GitHub Actions run.
+- [x] Push the Composer lockfile and test fix, then complete a successful GitHub Actions run (passed for `43ea237`).
 
 **Done when:** A new developer can install dependencies, connect MySQL, run migrations, build assets, execute tests, and follow the documented workflow.
 
@@ -159,7 +159,7 @@ The remaining cross-store endpoint matrix stays open for future sales, orders, r
 
 **Depends on:** Modules 2–3
 
-**Status:** Implemented locally; GST rate/breakup, fulfilment allocation, provider, label, and receipt-format decisions remain blocked.
+**Status:** Implemented; GST rate/breakup, fulfilment allocation, provider, label, and receipt-format decisions remain blocked.
 
 - [x] Seed and protect exactly two physical store records.
 - [x] Build the responsive administration layout, navigation, dashboard shell, and authorization-aware menus.
@@ -175,7 +175,7 @@ The remaining cross-store endpoint matrix stays open for future sales, orders, r
 
 **Depends on:** Modules 1–4
 
-**Status:** Core Admin catalogue and preview workflows are implemented locally; size and colour remain the only stock variants, with non-stock design details stored in the product description.
+**Status:** Core Admin catalogue and preview workflows are implemented; size and colour remain the only stock variants, with non-stock design details stored in the product description.
 
 Size and colour combinations with per-store quantities were approved on 2026-12-06. Variant-level barcode identity was approved on 2026-12-11. For the simple release, use the product description for fabric, embroidery, fit, and other details that do not require separate stock.
 
@@ -240,7 +240,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [x] Test catalogue permission denial and prevent Draft/Published product deletion.
 - [x] Test malformed workbook rejection and rollback after a simulated partial import failure.
 
-**Done when:** The agreed initial data can be reviewed product by product, approved atomically with opening stock, audited, reconciled, and safely rejected when invalid. Pending Review approval/removal and import validation are implemented locally; detailed error workbooks are out of scope for the simple release.
+**Done when:** The agreed initial data can be reviewed product by product, approved atomically with opening stock, audited, reconciled, and safely rejected when invalid. Pending Review approval/removal and import validation are implemented; detailed error workbooks are out of scope for the simple release.
 
 ### Module 8 — Barcode Generation, Labels, and Hardware Validation
 
@@ -321,7 +321,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 4–5 and inventory availability from Module 6
 
-**Status:** Database-backed storefront browsing, customer accounts, basic checkout/order persistence, and staff-managed order reservation/fulfilment are implemented locally. Payment and shipping integrations remain pending.
+**Status:** Database-backed storefront browsing, customer accounts, basic checkout/order persistence, and staff-managed order reservation/fulfilment are implemented. Payment and shipping integrations remain pending.
 
 - [x] Build the original branded responsive storefront layout and metadata.
 - [x] Implement the home page, navigation, active category cards/images, category carousel, and latest arrivals (eight newest published products).
@@ -451,7 +451,7 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Tests are written with every module; final acceptance follows Modules 1–18
 
-**Status:** Feature and policy coverage exists for implemented foundations and previews; full suite results, future workflow tests, UAT, and hardware acceptance remain pending
+**Status:** CI passed for `43ea237`; future workflow tests, post-deployment smoke verification, UAT, and hardware acceptance remain pending
 
 - [ ] Replace the placeholder unit test with business-value tests.
 - [ ] Add feature tests for every request behavior, validation path, and write side effect.
@@ -459,7 +459,8 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 - [ ] Add calculation/state tests for pricing, inventory, orders, returns, and refunds.
 - [ ] Add MySQL concurrency tests for final-unit POS/online sales and reservations.
 - [ ] Prevent stray network calls and fake exact provider endpoints.
-- [ ] Complete a successful CI run covering tests, formatting, asset build, and dependency audits; add migration checks and secret scans to release verification.
+- [x] Complete a successful CI run covering tests, formatting, asset build, and dependency audits (passed for `43ea237`).
+- [ ] Add migration checks and secret scans to release verification.
 - [ ] Execute the manual acceptance checklist in `docs/TESTING.md`.
 - [ ] Test the exact scanners, label printers, and receipt printers.
 - [ ] Record client UAT findings, fixes, retests, and milestone approval.
@@ -470,12 +471,13 @@ Size and colour combinations with per-store quantities were approved on 2026-12-
 
 **Depends on:** Modules 1–19 and production access
 
-**Status:** Not started; the repository shows local implementation only, with no recorded staging/production deployment or client acceptance
+**Status:** Production deployment of `43ea237` is reported complete (2026-12-20); post-deployment smoke verification, client acceptance, training, and handover are not recorded.
 
 - [ ] Provision staging and production with separate secrets and least-privilege credentials.
 - [ ] Configure web server, HTTPS, database, storage, queue workers, scheduler, mail, payment, shipping, logs, and monitoring.
 - [ ] Validate backups, restoration, migration procedure, rollback, and disaster-recovery ownership.
-- [ ] Deploy an immutable release and run post-deployment smoke tests.
+- [x] Deploy commit `43ea237` to the live server (reported 2026-12-20).
+- [ ] Record and complete post-deployment smoke tests.
 - [ ] Reconcile initial import and stock totals before launch.
 - [ ] Train Admin, Inventory Manager, Cashier 1, and Cashier 2 on approved workflows.
 - [ ] Deliver source, build/deployment instructions, operational runbooks, known limitations, and access ownership.
@@ -520,7 +522,7 @@ The schedule assumes timely consolidated feedback and on-time delivery of produc
 | Milestone          | Planned work                                                                                 | Deliverable                                      | Status                                                                                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Week 1, Days 1–7   | Confirm roles, variants, stock rules, barcode approach, fulfilment, and UI/UX                | Approved requirements and initial screen designs | Partially implemented decisions; remaining approvals and acceptance unrecorded                                                                               |
-| Week 2, Days 8–14  | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue      | Working foundation and product setup             | Implemented locally; CI and client acceptance pending                                                                                                        |
+| Week 2, Days 8–14  | Laravel/MySQL foundation, login, permissions, stores, categories, and initial catalogue      | Working foundation and product setup             | Implemented; CI passed for current release; client acceptance pending                                                                                         |
 | Week 3, Days 15–21 | Two-store inventory, adjustments, SKU, and barcode generation                                | Inventory and barcode demonstration              | Inventory balances, adjustments, movement history, and unique variant identifiers implemented; barcode labels and hardware review pending                    |
 | Week 4, Days 22–28 | Labels, movement history, low-stock alerts, and stock adjustments                            | Inventory milestone review                       | Movement/low-stock screens implemented; supplier purchasing/receiving excluded; labels and hardware review pending                                           |
 | Week 5, Days 29–35 | Store-specific POS, scanning, discounts, receipts, permissions, and approved returns/refunds | POS demonstration for both stores                | Transactional, store-scoped POS sales, Admin-only discounts, printable 88 mm receipts, and searchable sale history implemented; GST breakup, hardware checks, reports, and returns/refunds remain pending |
@@ -573,9 +575,9 @@ If a GST invoice is required, applicable GST is added. Payment state must be con
 1. Review and accept the implemented Admin catalogue, customer, inventory, settings, dashboard, storefront, transactional POS, receipts, and basic online order/reservation workflows.
 2. Confirm GST/HSN breakup and discount tax treatment, payment/shipping/email providers, return/refund rules, and physical scanner/label/receipt hardware compatibility.
 3. Approve and prepare the initial product/opening-stock data, then reconcile the reviewed import against physical stock.
-4. Complete the successful GitHub Actions run and remaining automated/manual release verification.
+4. Record post-deployment smoke-test results and complete remaining automated/manual release verification.
 5. Implement the remaining online pricing, payment/shipping/email, reservation expiry, and return/refund workflows in dependency order; complete POS test coverage. Supplier purchasing/receiving remains excluded from the current release.
-6. Arrange staging/production access and ownership, backups, provider credentials, client UAT, training, deployment, and handover.
+6. Confirm production ownership and backups, provider credentials, client UAT, training, and handover.
 
 ## Risks
 

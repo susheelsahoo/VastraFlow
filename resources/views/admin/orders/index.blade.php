@@ -98,7 +98,7 @@
                     @forelse ($orders as $order)
                         <tr>
                             <td>
-                                <strong class="order-number">{{ $order->order_number }}</strong>
+                                <a href="{{ route('admin.orders.show', $order) }}" class="order-number">{{ $order->order_number }}</a>
                                 <span class="order-subline">{{ $order->created_at->format('d M Y · H:i') }} · {{ strtoupper($order->delivery_method) }}</span>
                             </td>
                             <td>
@@ -124,6 +124,7 @@
                                 </span>
                             </td>
                             <td class="text-end">
+                                <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-secondary mb-2">View details</a>
                                 @can('update', $order)
                                     @if (in_array($order->status, ['pending', 'processing'], true))
                                         <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="order-action-form">
