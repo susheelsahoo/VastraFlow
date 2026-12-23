@@ -30,6 +30,7 @@ class CustomerAccountController extends Controller
             ->latest('id')]);
 
         $orders = $customer->orders()
+            ->with(['items' => fn ($query) => $query->select('id', 'order_id', 'product_name', 'variant', 'quantity', 'line_total')])
             ->withCount('items')
             ->latest()
             ->paginate(10);
@@ -50,6 +51,7 @@ class CustomerAccountController extends Controller
         $updateCustomerProfile->handle($customer, $request->validated(), $request);
 
         return redirect()->route('customer.account')
+            ->with('account_tab', 'profile')
             ->with('status', 'Your profile details have been updated.');
     }
 
@@ -63,6 +65,7 @@ class CustomerAccountController extends Controller
         $saveCustomerAddress->handle($customer, $request->validated(), $request);
 
         return redirect()->route('customer.account')
+            ->with('account_tab', 'addresses')
             ->with('status', 'Address added to your account.');
     }
 
@@ -77,6 +80,7 @@ class CustomerAccountController extends Controller
         $saveCustomerAddress->handle($customer, $request->validated(), $request, $address);
 
         return redirect()->route('customer.account')
+            ->with('account_tab', 'addresses')
             ->with('status', 'Address updated.');
     }
 
@@ -91,6 +95,7 @@ class CustomerAccountController extends Controller
         $deleteCustomerAddress->handle($customer, $address, $request);
 
         return redirect()->route('customer.account')
+            ->with('account_tab', 'addresses')
             ->with('status', 'Address removed.');
     }
 

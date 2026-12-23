@@ -31,7 +31,7 @@
         <p>The deadline for cancelling an Order is 7 days from the date on which You received the Goods or on which a third party you have appointed, who is not the carrier, takes possession of the product delivered.</p>
         <p>In order to exercise Your right of cancellation, You must inform Us of your decision by means of a clear statement. You can inform Us of your decision by:</p>
         <ul class="policy-list">
-            <li>By email: info.gurniwaz.in</li>
+            <li>By email: <a href="mailto:info@gurniwaz.in" class="policy-inline-link">info@gurniwaz.in</a></li>
             <li>By visiting this page on our website: <a href="https://gurniwaz.in/" target="_blank" rel="noopener noreferrer" class="policy-inline-link">https://gurniwaz.in/</a></li>
         </ul>
         <p>We will reimburse You no later than 14 days from the day on which We receive the returned Goods. We will use the same means of payment as You used for the Order, and You will not incur any fees for such reimbursement.</p>
@@ -79,7 +79,7 @@
         <h2>6. Contact Us <a href="{{ $returnUrl }}#contact-us" class="policy-anchor" aria-label="Link to Contact Us">#</a></h2>
         <p>If you have any questions about our Returns and Refunds Policy, please contact us:</p>
         <ul class="policy-list">
-            <li>By email: info.gurniwaz.in</li>
+            <li>By email: <a href="mailto:info@gurniwaz.in" class="policy-inline-link">info@gurniwaz.in</a></li>
             <li>By visiting this page on our website: <a href="https://gurniwaz.in/" target="_blank" rel="noopener noreferrer" class="policy-inline-link">https://gurniwaz.in/</a></li>
         </ul>
         <p class="policy-generator-note">Generated using Privacy Policies Generator</p>

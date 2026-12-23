@@ -207,7 +207,7 @@
         <h2>7. Contact Us <a href="{{ $privacyUrl }}#contact-us" class="policy-anchor" aria-label="Link to Contact Us">#</a></h2>
         <p>If You have any questions about this Privacy Policy, You can contact Us:</p>
         <ul class="policy-list">
-            <li>By email: <a href="mailto:jatinder09981@gmail.com" class="policy-inline-link">jatinder09981@gmail.com</a></li>
+            <li>By email: <a href="mailto:info@gurniwaz.in" class="policy-inline-link">info@gurniwaz.in</a></li>
         </ul>
         <p class="policy-generator-note">Generated using TermsFeed Privacy Policy Generator</p>
     </section>
