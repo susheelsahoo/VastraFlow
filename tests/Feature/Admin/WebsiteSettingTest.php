@@ -47,6 +47,11 @@ class WebsiteSettingTest extends TestCase
 
     public function test_administrator_views_settings_and_pending_provider_decisions_with_escaped_content(): void
     {
+        config([
+            'services.razorpay.key_id' => 'rzp_test_do_not_display',
+            'services.razorpay.key_secret' => 'test_secret_do_not_display',
+            'services.razorpay.webhook_secret' => null,
+        ]);
         $administrator = User::factory()->admin()->create();
         $this->createProtectedStores();
         WebsiteSetting::factory()->create([
@@ -60,10 +65,16 @@ class WebsiteSettingTest extends TestCase
         $response->assertSee('&lt;script&gt;', false);
         $response->assertDontSee("<script>alert('xss')</script>", false);
         $response->assertSee('Payment gateway');
+        $response->assertSee('Razorpay checkout');
+        $response->assertSee('Configured');
+        $response->assertSee('Test');
+        $response->assertSee('Not configured');
         $response->assertSee('Product prices include GST');
         $response->assertSee('Pending order with stock reservation');
         $response->assertSee('Pending approval');
         $response->assertDontSee('api_secret');
+        $response->assertDontSee('test_secret_do_not_display');
+        $response->assertDontSee('rzp_test_do_not_display');
     }
 
     public function test_administrator_updates_website_and_both_protected_stores_with_an_audit_record(): void

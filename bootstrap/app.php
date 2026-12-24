@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: ['checkout/razorpay/webhook']);
         $middleware->redirectGuestsTo(function (Request $request): string {
             if ($request->is('pos/*')) {
                 return route('pos.login');

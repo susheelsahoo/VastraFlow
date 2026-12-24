@@ -33,6 +33,7 @@ use App\Http\Controllers\Storefront\CustomerNewPasswordController;
 use App\Http\Controllers\Storefront\CustomerPasswordResetLinkController;
 use App\Http\Controllers\Storefront\CustomerRegistrationController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
+use App\Http\Controllers\Storefront\RazorpayPaymentController;
 use App\Http\Controllers\Storefront\StoreContactInquiryController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
@@ -61,6 +62,11 @@ Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewControll
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.checkout.store');
+Route::post('/checkout/razorpay/verify', [RazorpayPaymentController::class, 'verify'])
+    ->middleware('throttle:10,1')
+    ->name('storefront.checkout.razorpay.verify');
+Route::post('/checkout/razorpay/webhook', [RazorpayPaymentController::class, 'webhook'])
+    ->name('storefront.checkout.razorpay.webhook');
 
 Route::middleware('guest:customer')->group(function (): void {
     Route::get('/register', [CustomerRegistrationController::class, 'create'])->name('customer.register');

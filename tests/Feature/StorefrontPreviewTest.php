@@ -45,7 +45,7 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.checkout');
         $response->assertSee('Delivery &amp; Payment', false);
-        $response->assertSee('Payment is not processed online.');
+        $response->assertSee('Prepaid orders are paid securely through Razorpay.');
         $response->assertSee('Client Care');
     }
 

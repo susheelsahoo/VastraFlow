@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CustomerAccountTest extends TestCase
@@ -139,6 +140,18 @@ class CustomerAccountTest extends TestCase
 
     public function test_guest_and_authenticated_checkout_link_customer_identity(): void
     {
+        config([
+            'services.razorpay.key_id' => 'rzp_test_store',
+            'services.razorpay.key_secret' => 'test_secret',
+        ]);
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response([
+                'id' => 'order_test_checkout',
+                'amount' => 320000,
+                'currency' => 'INR',
+            ]),
+        ]);
+
         $product = Product::factory()->published()->create(['price' => 3200.00]);
         $variant = ProductVariant::factory()->create([
             'product_id' => $product->getKey(),
@@ -149,7 +162,7 @@ class CustomerAccountTest extends TestCase
             'quantity_reserved' => 0,
         ]);
 
-        $this->post(route('storefront.checkout.store'), [
+        $this->withHeader('Accept', 'application/json')->post(route('storefront.checkout.store'), [
             'email' => 'guest.shopper@example.com',
             'first_name' => 'Neha',
             'last_name' => 'Sharma',
@@ -158,13 +171,21 @@ class CustomerAccountTest extends TestCase
             'postal_code' => '144003',
             'delivery_method' => 'prepaid',
             'cart' => json_encode([['id' => $product->getKey(), 'variant_id' => $variant->getKey(), 'qty' => 1]]),
-        ])->assertRedirect(route('storefront.checkout'));
+        ])->assertOk()
+            ->assertJsonPath('razorpay_checkout.order_id', 'order_test_checkout');
 
         $guest = Customer::query()->where('email', 'guest.shopper@example.com')->firstOrFail();
         $this->assertTrue($guest->is_guest);
         $this->assertDatabaseHas('orders', [
             'customer_id' => $guest->getKey(),
             'customer_email' => 'guest.shopper@example.com',
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'payment_method' => 'razorpay',
+            'provider' => 'razorpay',
+            'provider_reference' => 'order_test_checkout',
+            'status' => 'pending',
+            'amount' => 3200.00,
         ]);
 
         $registered = Customer::factory()->registered()->create(['email' => 'member@example.com']);

@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Actions\Customers\ResolveCheckoutCustomer;
+use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\RazorpayGateway;
+use App\Services\RazorpayGatewayException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,8 +51,15 @@ class CheckoutController extends Controller
     public function store(
         StoreOrderRequest $request,
         ResolveCheckoutCustomer $resolveCheckoutCustomer,
-    ): RedirectResponse {
+        RazorpayGateway $razorpayGateway,
+    ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
+        if ($validated['delivery_method'] === 'prepaid' && ! $razorpayGateway->isConfigured()) {
+            return back()->withInput()->withErrors([
+                'payment' => 'Online payment is not configured yet. Please choose Cash on Delivery or contact the store.',
+            ]);
+        }
+
         $cart = collect($validated['cart']);
         $products = Product::query()
             ->whereIn('id', $cart->pluck('id')->unique())
@@ -152,8 +164,55 @@ class CheckoutController extends Controller
             ]);
             $order->items()->createMany($items->all());
 
+            if ($validated['delivery_method'] === 'prepaid') {
+                $order->payments()->create([
+                    'payment_method' => 'razorpay',
+                    'provider' => 'razorpay',
+                    'status' => PaymentStatus::Pending,
+                    'amount' => $subtotal,
+                    'currency' => 'INR',
+                ]);
+            }
+
             return $order;
         });
+
+        if ($validated['delivery_method'] === 'prepaid') {
+            /** @var Payment $payment */
+            $payment = $order->payments()->latest('id')->firstOrFail();
+            try {
+                $razorpayOrder = $razorpayGateway->createOrder($order);
+            } catch (RazorpayGatewayException $exception) {
+                $payment->update([
+                    'status' => PaymentStatus::Failed,
+                    'failed_at' => now(),
+                ]);
+
+                return back()->withInput()->withErrors(['payment' => $exception->getMessage()]);
+            }
+
+            $payment->update(['provider_reference' => $razorpayOrder['id']]);
+
+            $checkout = [
+                'key' => config('services.razorpay.key_id'),
+                'order_id' => $razorpayOrder['id'],
+                'payment_id' => $payment->getKey(),
+                'amount' => $razorpayOrder['amount'],
+                'currency' => $razorpayOrder['currency'],
+                'name' => trim($order->first_name.' '.$order->last_name),
+                'email' => $order->customer_email,
+                'order_number' => $order->order_number,
+                'verify_url' => route('storefront.checkout.razorpay.verify'),
+            ];
+
+            if ($request->expectsJson()) {
+                return response()->json(['razorpay_checkout' => $checkout]);
+            }
+
+            return back()->withInput()->withErrors([
+                'payment' => 'Please enable JavaScript to continue to Razorpay Checkout.',
+            ]);
+        }
 
         return redirect()->route('storefront.checkout')->with([
             'order_number' => $order->order_number,

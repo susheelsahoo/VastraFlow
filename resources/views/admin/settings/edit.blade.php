@@ -259,8 +259,25 @@
 
                 <section class="admin-card card mb-4">
                     <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">Payment gateway</h2>
+                        <div class="border rounded p-3 mb-4">
+                            <div class="d-flex align-items-center justify-content-between gap-3">
+                                <strong>{{ $paymentGateway['provider'] }} checkout</strong>
+                                <span class="badge {{ $paymentGateway['credentialsConfigured'] ? 'text-bg-success' : 'text-bg-warning' }}">
+                                    {{ $paymentGateway['credentialsConfigured'] ? 'Configured' : 'Needs API keys' }}
+                                </span>
+                            </div>
+                            <dl class="row small mb-0 mt-3">
+                                <dt class="col-sm-5">Account mode</dt>
+                                <dd class="col-sm-7">{{ $paymentGateway['mode'] }}</dd>
+                                <dt class="col-sm-5">Webhook signing secret</dt>
+                                <dd class="col-sm-7">{{ $paymentGateway['webhookConfigured'] ? 'Configured' : 'Not configured' }}</dd>
+                            </dl>
+                            <p class="small text-admin-muted mb-0 mt-2">Razorpay keys are read from environment configuration. Secret values are not shown or stored in website settings.</p>
+                        </div>
+
                         <h2 class="h5 fw-bold mb-3">Pending configuration decisions</h2>
-                        @foreach (['Payment gateway', 'Shipping provider', 'GST rate, breakup, and rounding rules', 'Order fulfilment-store allocation', 'Transactional email provider', 'Label and receipt hardware'] as $pendingSetting)
+                        @foreach (['Shipping provider', 'GST rate, breakup, and rounding rules', 'Order fulfilment-store allocation', 'Transactional email provider', 'Label and receipt hardware'] as $pendingSetting)
                             <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
                                 <span class="small">{{ $pendingSetting }}</span>
                                 <span class="badge text-bg-warning">Pending approval</span>

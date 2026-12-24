@@ -156,7 +156,7 @@
           <h3 style="font-family: var(--font-display); font-size: 1.4rem; margin-top: 28px;">Payment &amp; Shipping Method</h3>
           <div class="radio-cards">
             <label class="radio-card">
-              <span><input type="radio" name="delivery_method" value="prepaid" checked> Prepaid (payment arranged separately)</span>
+              <span><input type="radio" name="delivery_method" value="prepaid" checked> Prepaid (Razorpay)</span>
               <strong id="expressCostLabel">Free</strong>
             </label>
             <label class="radio-card">
@@ -165,12 +165,14 @@
             </label>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 24px;">
-            Submit Order
+          <button type="submit" id="checkoutSubmitButton" class="btn btn-primary btn-block" style="margin-top: 24px;">
+            Pay with Razorpay
           </button>
+          <p id="checkoutPaymentStatus" role="status" style="margin-top: 12px;"></p>
           <p style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 12px;">
-            This records your order request. Payment is not processed online. Reviews are enabled after the order is marked completed.
+            Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.
           </p>
+          @error('payment')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
           @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
         </form>
       </section>
@@ -192,6 +194,7 @@
 @endsection
 
 @push('scripts')
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
     const orderConfirmed = @json((bool) session('order_number'));
     function renderCheckoutSummary() {
@@ -246,13 +249,100 @@
         document.getElementById('city').value = selected.dataset.city || '';
         document.getElementById('postal').value = selected.dataset.postal || '';
       });
-      document.getElementById('checkoutForm')?.addEventListener('submit', () => {
+      const checkoutForm = document.getElementById('checkoutForm');
+      const checkoutSubmitButton = document.getElementById('checkoutSubmitButton');
+      const paymentStatus = document.getElementById('checkoutPaymentStatus');
+      const deliveryMethodInputs = checkoutForm?.querySelectorAll('input[name="delivery_method"]') ?? [];
+      deliveryMethodInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+          checkoutSubmitButton.textContent = input.value === 'cod' ? 'Place COD order' : 'Pay with Razorpay';
+        });
+      });
+
+      checkoutForm?.addEventListener('submit', async (event) => {
         document.getElementById('cartPayload').value = JSON.stringify(StoreState.cart.map(item => ({
           id: item.id,
           qty: item.qty,
           variant: item.variant,
           variant_id: item.variantId
         })));
+
+        const deliveryMethod = checkoutForm.querySelector('input[name="delivery_method"]:checked')?.value;
+        if (deliveryMethod !== 'prepaid') {
+          return;
+        }
+
+        event.preventDefault();
+        paymentStatus.textContent = '';
+        checkoutSubmitButton.disabled = true;
+
+        try {
+          const response = await fetch(checkoutForm.action, {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              'X-CSRF-TOKEN': checkoutForm.querySelector('input[name="_token"]')?.value,
+            },
+            body: new FormData(checkoutForm),
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            const firstError = Object.values(data.errors ?? {}).flat()[0];
+            throw new Error(firstError ?? 'Could not start Razorpay Checkout. Please try again.');
+          }
+          if (typeof Razorpay === 'undefined') {
+            throw new Error('Razorpay could not load. Check your connection and try again.');
+          }
+
+          const payment = data.razorpay_checkout;
+          const checkout = new Razorpay({
+            key: payment.key,
+            amount: payment.amount,
+            currency: payment.currency,
+            name: 'Gurniwaz Boutique',
+            description: `Order ${payment.order_number}`,
+            order_id: payment.order_id,
+            prefill: { name: payment.name, email: payment.email },
+            theme: { color: '#7c2d4d' },
+            handler: async (result) => {
+              paymentStatus.textContent = 'Verifying your payment…';
+              try {
+                const verification = await fetch(payment.verify_url, {
+                  method: 'POST',
+                  headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': checkoutForm.querySelector('input[name="_token"]')?.value,
+                  },
+                  body: JSON.stringify({
+                    payment_id: payment.payment_id,
+                    razorpay_order_id: result.razorpay_order_id,
+                    razorpay_payment_id: result.razorpay_payment_id,
+                    razorpay_signature: result.razorpay_signature,
+                  }),
+                });
+                if (!verification.ok) {
+                  const verificationData = await verification.json();
+                  const firstError = Object.values(verificationData.errors ?? {}).flat()[0];
+                  throw new Error(firstError ?? 'Razorpay could not confirm the payment yet. Please retry shortly.');
+                }
+                window.location.reload();
+              } catch (error) {
+                paymentStatus.textContent = error.message;
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                paymentStatus.textContent = 'Payment was not completed. You can try again.';
+              },
+            },
+          });
+          checkout.open();
+        } catch (error) {
+          paymentStatus.textContent = error.message;
+        } finally {
+          checkoutSubmitButton.disabled = false;
+        }
       });
     });
 </script>
