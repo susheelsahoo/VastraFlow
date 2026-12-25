@@ -13,6 +13,11 @@ class OrderPolicy
         return $user->hasPermission(UserPermission::ManageOrders);
     }
 
+    public function view(User $user, Order $order): bool
+    {
+        return $user->hasPermission(UserPermission::ManageOrders);
+    }
+
     public function update(User $user, Order $order): bool
     {
         return $user->hasPermission(UserPermission::ManageOrders);

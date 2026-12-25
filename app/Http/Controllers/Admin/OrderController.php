@@ -24,17 +24,51 @@ class OrderController extends Controller
         Gate::authorize('viewAny', Order::class);
 
         $status = $request->string('status')->toString();
+        if (! in_array($status, ['pending', 'processing', 'fulfilled', 'cancelled'], true)) {
+            $status = '';
+        }
+        $search = mb_substr($request->string('search')->trim()->toString(), 0, 100);
+        $orderSummary = Order::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) as order_count')
+            ->groupBy('status')
+            ->pluck('order_count', 'status');
         $orders = Order::query()
             ->with(['items', 'store'])
-            ->when(in_array($status, ['pending', 'processing', 'fulfilled', 'cancelled'], true), fn ($query) => $query->where('status', $status))
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->where(function ($orderQuery) use ($search): void {
+                $orderQuery->whereLike('order_number', "%{$search}%")
+                    ->orWhereLike('customer_email', "%{$search}%")
+                    ->orWhereLike('first_name', "%{$search}%")
+                    ->orWhereLike('last_name', "%{$search}%")
+                    ->orWhereHas('items', fn ($itemQuery) => $itemQuery->whereLike('product_name', "%{$search}%"));
+            }))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
         return view('admin.orders.index', [
             'orders' => $orders,
+            'orderSummary' => $orderSummary,
+            'search' => $search,
+            'selectedStatus' => $status,
             'stores' => Store::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
+    }
+
+    public function show(Order $order): View
+    {
+        Gate::authorize('view', $order);
+
+        $order->load([
+            'items',
+            'payments',
+            'reservations.inventory.store',
+            'shipment.store',
+            'store',
+        ]);
+
+        return view('admin.orders.show', ['order' => $order]);
     }
 
     public function update(Request $request, Order $order): RedirectResponse

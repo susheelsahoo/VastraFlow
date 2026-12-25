@@ -45,7 +45,7 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.checkout');
         $response->assertSee('Delivery &amp; Payment', false);
-        $response->assertSee('Payment is not processed online.');
+        $response->assertSee('Prepaid orders are paid securely through Razorpay.');
         $response->assertSee('Client Care');
     }
 
@@ -143,16 +143,27 @@ class StorefrontPreviewTest extends TestCase
 
     public function test_client_can_navigate_to_home_and_contact_page(): void
     {
+        $festiveCategory = Category::factory()->create([
+            'name' => 'Festive Ensembles',
+            'slug' => 'festive-ensembles',
+            'is_active' => true,
+        ]);
+        Category::factory()->create([
+            'name' => 'Stitched',
+            'slug' => 'stitched',
+            'is_active' => true,
+        ]);
+
         $this->get(route('storefront.home'))
             ->assertOk()
             ->assertSee('Home')
             ->assertSee('Festive Ensembles')
-            ->assertSee(route('storefront.collections.category', ['category' => 'Festive Ensembles']), false)
+            ->assertSee(route('storefront.collections.category', ['category' => $festiveCategory->slug]), false)
             ->assertSee('Contact Us')
             ->assertSee(route('storefront.contact'), false)
             ->assertDontSee('Pakistani Edit');
 
-        $this->get(route('storefront.collections.category', ['category' => 'Stitched']))
+        $this->get(route('storefront.collections.category', ['category' => 'stitched']))
             ->assertOk()
             ->assertViewIs('storefront.collections')
             ->assertSee('Filtered Collection')

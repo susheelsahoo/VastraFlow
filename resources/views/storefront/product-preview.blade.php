@@ -38,9 +38,12 @@
         'sku' => $variant->sku,
         'colour' => $variant->colour,
         'size' => $variant->size,
-        'availableQuantity' => $variant->inventories->sum(
-            fn ($inventory) => max(0, $inventory->quantity_on_hand - $inventory->quantity_reserved)
-        ),
+        'availableQuantity' => $variant->inventories->max(fn ($inventory) => $inventory->availableQuantity()) ?? 0,
+        'totalAvailableQuantity' => ($publicPreview ?? false) ? null : $variant->inventories->sum(fn ($inventory) => $inventory->availableQuantity()),
+        'storeAvailability' => ($publicPreview ?? false) ? [] : $variant->inventories->map(fn ($inventory) => [
+            'store' => $inventory->store?->name ?? 'Store',
+            'quantity' => $inventory->availableQuantity(),
+        ])->values(),
     ])->values();
     $selectedVariant = $variantOptions->first(fn ($variant) => $variant['availableQuantity'] > 0)
         ?? $variantOptions->first();
@@ -172,7 +175,7 @@
 
             <div class="stock-pill" id="variantAvailability">
                 <span class="hero-pill-dot"></span>
-                <span id="variantAvailabilityText">{{ ($selectedVariant['availableQuantity'] ?? 0) > 0 ? (($publicPreview ?? false) ? 'In stock' : $selectedVariant['availableQuantity'].' available across our boutiques') : 'Currently out of stock' }}</span>
+                <span id="variantAvailabilityText">{{ ($selectedVariant['availableQuantity'] ?? 0) > 0 ? (($publicPreview ?? false) ? 'Up to '.$selectedVariant['availableQuantity'].' available from one boutique' : $selectedVariant['totalAvailableQuantity'].' available across our boutiques') : 'Currently out of stock' }}</span>
             </div>
 
             <p style="color: var(--ink-secondary); line-height: 1.7;">{{ $product->description }}</p>
@@ -317,7 +320,6 @@
     const isPublicStorefront = {{ Illuminate\Support\Js::from((bool) ($publicPreview ?? false)) }};
     const previewCheckoutUrl = {{ Illuminate\Support\Js::from(route('storefront.checkout')) }};
     const previewVariants = {{ Illuminate\Support\Js::from($variantOptions) }};
-    const previewSizes = {{ Illuminate\Support\Js::from($sizes) }};
     let selectedColour = {{ Illuminate\Support\Js::from($selectedVariant['colour'] ?? null) }};
     let selectedSize = {{ Illuminate\Support\Js::from($selectedVariant['size'] ?? null) }};
     const showExactAvailability = {{ Illuminate\Support\Js::from(! ($publicPreview ?? false)) }};
@@ -343,17 +345,31 @@
 
         const variant = selectedPreviewVariant();
         const quantity = variant?.availableQuantity || 0;
+        const quantityControl = document.getElementById('previewQuantity');
+        const currentQuantity = Number(quantityControl.textContent) || 1;
+        quantityControl.textContent = quantity > 0 ? Math.max(1, Math.min(currentQuantity, quantity, 20)) : '0';
+        document.querySelectorAll('[data-quantity-change]').forEach((button) => {
+            const delta = Number(button.dataset.quantityChange);
+            button.disabled = quantity <= 0
+                || (delta < 0 && Number(quantityControl.textContent) <= 1)
+                || (delta > 0 && Number(quantityControl.textContent) >= Math.min(quantity, 20));
+        });
+        document.querySelectorAll('[data-preview-action]').forEach((button) => {
+            button.disabled = quantity <= 0;
+        });
         const selectedColourEl = document.getElementById('selectedColour');
         if (selectedColourEl) selectedColourEl.textContent = selectedColour || '';
         const selectedSizeEl = document.getElementById('selectedSizeLabel');
         if (selectedSizeEl) selectedSizeEl.textContent = selectedSize || '';
         document.getElementById('variantAvailabilityText').textContent = quantity > 0
-            ? (showExactAvailability ? `${quantity} available across our boutiques` : 'In stock')
+            ? (showExactAvailability
+                ? `${variant.totalAvailableQuantity} available across our boutiques · ${variant.storeAvailability.map((store) => `${store.store}: ${store.quantity}`).join(' · ')}`
+                : `Up to ${quantity} available from one boutique`)
             : 'Currently out of stock';
         const summary = document.getElementById('selectedVariantSummary');
         if (summary) {
             summary.textContent = variant
-                ? `Selected: ${variant.colour} · ${variant.size}`
+                ? `Selected: ${variant.colour} · ${variant.size} · Up to ${quantity} from one boutique`
                 : 'This colour and size combination is unavailable.';
         }
     }
@@ -469,8 +485,13 @@
 
     document.querySelectorAll('[data-quantity-change]').forEach((button) => {
         button.addEventListener('click', () => {
-            const quantity = document.getElementById('previewQuantity');
-            quantity.textContent = Math.max(1, Number(quantity.textContent) + Number(button.dataset.quantityChange));
+            const quantityControl = document.getElementById('previewQuantity');
+            const availableQuantity = selectedPreviewVariant()?.availableQuantity || 0;
+            const maximumQuantity = Math.min(availableQuantity, 20);
+            quantityControl.textContent = maximumQuantity > 0
+                ? Math.max(1, Math.min(maximumQuantity, Number(quantityControl.textContent) + Number(button.dataset.quantityChange)))
+                : 0;
+            refreshVariantSelection();
         });
     });
 

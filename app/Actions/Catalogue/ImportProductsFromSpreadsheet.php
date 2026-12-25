@@ -136,13 +136,20 @@ class ImportProductsFromSpreadsheet
         Request $request,
         array $preview,
     ): array {
-        $barcodeBySku = [];
+        $identifiersByVariant = [];
         foreach ($preview['items'] as $item) {
             foreach ($item['variants'] as $variant) {
-                $barcodeBySku[$variant['sku']] = $variant['barcode'];
+                $identifiersByVariant[$this->variantIdentifierKey(
+                    $item['product_code'],
+                    $variant['size'],
+                    $variant['colour'],
+                )] = [
+                    'sku' => $variant['sku'],
+                    'barcode' => $variant['barcode'],
+                ];
             }
         }
-        $products = $this->validatedProducts($file, $barcodeBySku);
+        $products = $this->validatedProducts($file, $identifiersByVariant);
         $productIds = [];
         $storeIds = Store::query()
             ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
@@ -172,11 +179,17 @@ class ImportProductsFromSpreadsheet
      *
      * @throws ValidationException
      */
-    private function validatedProducts(UploadedFile $file, array $barcodeBySku = []): array
+    /**
+     * @param  array<string, array{sku: string, barcode: string}>  $identifiersByVariant
+     * @return list<array{product_code: string, row: int, attributes: array<string, mixed>}>
+     *
+     * @throws ValidationException
+     */
+    private function validatedProducts(UploadedFile $file, array $identifiersByVariant = []): array
     {
         $errors = [];
         $rows = $this->readRows($file, $errors);
-        $products = $this->groupRows($rows, $errors, $barcodeBySku);
+        $products = $this->groupRows($rows, $errors, $identifiersByVariant);
 
         if ($products === []) {
             $errors[] = 'The Products sheet has no product rows. Download a fresh template with a sample product, or add product rows before uploading.';
@@ -230,20 +243,25 @@ class ImportProductsFromSpreadsheet
     {
         $expectedHeaders = ProductImportTemplate::HEADERS;
         $highestColumn = Coordinate::columnIndexFromString($worksheet->getHighestDataColumn());
+        $skuHeaders = array_merge(
+            array_slice($expectedHeaders, 0, 10),
+            ['SKU'],
+            array_slice($expectedHeaders, 10),
+        );
         $legacyHeaders = array_merge(
-            array_slice($expectedHeaders, 0, 11),
+            array_slice($skuHeaders, 0, 11),
             ['Barcode'],
-            array_slice($expectedHeaders, 11),
+            array_slice($skuHeaders, 11),
         );
 
-        if (! in_array($highestColumn, [count($expectedHeaders), count($legacyHeaders)], true)) {
+        if (! in_array($highestColumn, [count($expectedHeaders), count($skuHeaders), count($legacyHeaders)], true)) {
             $errors[] = 'The Products sheet must use the template columns without adding or removing columns.';
 
             return [];
         }
 
         $headers = [];
-        foreach ($expectedHeaders as $index => $expectedHeader) {
+        for ($index = 0; $index < $highestColumn; $index++) {
             $cell = $worksheet->getCell(Coordinate::stringFromColumnIndex($index + 1).'1');
             if ($cell->getDataType() === DataType::TYPE_FORMULA) {
                 $errors[] = 'Column headings must be plain text, not formulas.';
@@ -254,11 +272,12 @@ class ImportProductsFromSpreadsheet
             $headers[] = is_string($cell->getValue()) ? trim($cell->getValue()) : '';
         }
 
-        if (! in_array($headers, [$expectedHeaders, $legacyHeaders], true)) {
+        if (! in_array($headers, [$expectedHeaders, $skuHeaders, $legacyHeaders], true)) {
             $errors[] = 'The Products sheet headings do not match the template. Download a fresh template and keep its header row unchanged.';
 
             return [];
         }
+        $hasSkuColumn = $headers === $skuHeaders || $headers === $legacyHeaders;
         $hasLegacyBarcodeColumn = $headers === $legacyHeaders;
 
         $highestRow = $worksheet->getHighestDataRow();
@@ -287,6 +306,9 @@ class ImportProductsFromSpreadsheet
             if ($hasLegacyBarcodeColumn) {
                 array_splice($cells, 11, 1);
             }
+            if (! $hasSkuColumn) {
+                array_splice($cells, 10, 0, [null]);
+            }
 
             if ($hasFormula || ! $this->isBlankRow($cells)) {
                 $rows[] = ['row' => $row, 'cells' => $cells];
@@ -298,10 +320,11 @@ class ImportProductsFromSpreadsheet
 
     /**
      * @param  list<array{row: int, cells: list<mixed>}>  $rows
+     * @param  array<string, array{sku: string, barcode: string}>  $identifiersByVariant
      * @param  list<string>  $errors
      * @return list<array{product_code: string, row: int, attributes: array<string, mixed>}>
      */
-    private function groupRows(array $rows, array &$errors, array $barcodeBySku): array
+    private function groupRows(array $rows, array &$errors, array $identifiersByVariant): array
     {
         $stores = Store::query()
             ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
@@ -338,7 +361,8 @@ class ImportProductsFromSpreadsheet
             $price = $this->price($cells[7], 'Selling Price (INR)', $row, $errors);
             $size = $this->requiredText($cells[8], 'Size', $row, 50, $errors);
             $colour = $this->requiredText($cells[9], 'Colour', $row, 80, $errors);
-            $sku = $this->identifier($cells[10], 'SKU', $row, 80, $errors);
+            $skuText = $this->optionalText($cells[10], 'SKU', $row, 80, $errors);
+            $sku = $skuText === null ? null : $this->identifier($skuText, 'SKU', $row, 80, $errors);
             $storeOneQuantity = $this->quantity($cells[11], 'Store 1 Quantity', $row, $errors);
             $storeTwoQuantity = $this->quantity($cells[12], 'Store 2 Quantity', $row, $errors);
 
@@ -348,7 +372,7 @@ class ImportProductsFromSpreadsheet
 
             if ($productCode === null || $name === null || $categoryName === null || $classificationValue === null
                 || $originalPrice === null || $price === null || $size === null || $colour === null
-                || $sku === null || $storeOneQuantity === null || $storeTwoQuantity === null) {
+                || $storeOneQuantity === null || $storeTwoQuantity === null) {
                 continue;
             }
 
@@ -388,8 +412,10 @@ class ImportProductsFromSpreadsheet
             }
 
             $productCode = mb_strtoupper($productCode);
+            $variantIdentifiers = $identifiersByVariant[$this->variantIdentifierKey($productCode, $size, $colour)] ?? null;
+            $sku = $variantIdentifiers['sku'] ?? $sku ?? $this->generateUniqueSku($size, $colour, $seenSkus);
             $sku = mb_strtoupper($sku);
-            $barcode = $barcodeBySku[$sku] ?? $this->generateUniqueBarcode($seenBarcodes);
+            $barcode = $variantIdentifiers['barcode'] ?? $this->generateUniqueBarcode($seenBarcodes);
             $barcode = mb_strtoupper($barcode);
             $combination = $this->normalize($size).'|'.$this->normalize($colour);
             if (isset($seenSkus[$this->normalize($sku)])) {
@@ -465,6 +491,30 @@ class ImportProductsFromSpreadsheet
                 'attributes' => $group['attributes'],
             ],
             $groups,
+        ));
+    }
+
+    /** @param array<string, int> $seenSkus */
+    private function generateUniqueSku(string $size, string $colour, array $seenSkus): string
+    {
+        $sizeToken = preg_replace('/[^A-Z0-9]+/', '', mb_strtoupper($size)) ?? '';
+        $colourToken = preg_replace('/[^A-Z0-9]+/', '', mb_strtoupper($colour)) ?? '';
+        $sizeToken = $sizeToken !== '' ? mb_substr($sizeToken, 0, 12) : 'SIZE';
+        $colourToken = $colourToken !== '' ? mb_substr($colourToken, 0, 12) : 'COLOUR';
+
+        do {
+            $sku = 'GUR-'.$sizeToken.'-'.$colourToken.'-'.str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+        } while (isset($seenSkus[$this->normalize($sku)])
+            || ProductVariant::query()->whereRaw('LOWER(sku) = ?', [mb_strtolower($sku)])->exists());
+
+        return $sku;
+    }
+
+    private function variantIdentifierKey(string $productCode, string $size, string $colour): string
+    {
+        return implode('|', array_map(
+            fn (string $value): string => $this->normalize($value),
+            [$productCode, $size, $colour],
         ));
     }
 

@@ -19,12 +19,14 @@ use App\Http\Controllers\Admin\ProductLabelController;
 use App\Http\Controllers\Admin\ProductPreviewController;
 use App\Http\Controllers\Admin\ProductReviewController;
 use App\Http\Controllers\Admin\ProductVideoUploadController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
 use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
 use App\Http\Controllers\Pos\FinalizePosSaleController;
-use App\Http\Controllers\Pos\PosPreviewController;
+use App\Http\Controllers\Pos\PosRegisterController;
+use App\Http\Controllers\Pos\SaleController as PosSaleController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\CustomerAccountController;
 use App\Http\Controllers\Storefront\CustomerAuthenticatedSessionController;
@@ -32,6 +34,7 @@ use App\Http\Controllers\Storefront\CustomerNewPasswordController;
 use App\Http\Controllers\Storefront\CustomerPasswordResetLinkController;
 use App\Http\Controllers\Storefront\CustomerRegistrationController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
+use App\Http\Controllers\Storefront\RazorpayPaymentController;
 use App\Http\Controllers\Storefront\StoreContactInquiryController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
@@ -60,15 +63,14 @@ Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewControll
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.checkout.store');
-Route::post('/checkout/razorpay/order', [CheckoutController::class, 'createRazorpayOrder'])
+Route::post('/checkout/razorpay/verify', [RazorpayPaymentController::class, 'verify'])
     ->middleware('throttle:15,1')
-    ->name('storefront.checkout.razorpay.order');
-Route::post('/checkout/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])
-    ->middleware('throttle:20,1')
     ->name('storefront.checkout.razorpay.verify');
-Route::post('/checkout/razorpay/failed', [CheckoutController::class, 'recordRazorpayFailure'])
+Route::post('/checkout/razorpay/failed', [RazorpayPaymentController::class, 'failed'])
     ->middleware('throttle:20,1')
     ->name('storefront.checkout.razorpay.failed');
+Route::post('/checkout/razorpay/webhook', [RazorpayPaymentController::class, 'webhook'])
+    ->name('storefront.checkout.razorpay.webhook');
 
 Route::middleware('guest:customer')->group(function (): void {
     Route::get('/register', [CustomerRegistrationController::class, 'create'])->name('customer.register');
@@ -99,18 +101,22 @@ Route::middleware(['auth:customer', 'customer.active'])->prefix('account')->name
     Route::post('/anonymize', [CustomerAccountController::class, 'anonymize'])->name('anonymize');
 });
 Route::prefix('pos')->name('pos.')->group(function (): void {
-    Route::middleware('guest')->group(function (): void {
+    Route::middleware('guest:web')->group(function (): void {
         Route::get('/login', [PosAuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [PosAuthenticatedSessionController::class, 'store'])->name('login.store');
     });
 
-    Route::middleware('auth')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
-    Route::middleware(['auth', 'active', 'pos'])->get('/preview', PosPreviewController::class)->name('preview');
-    Route::middleware(['auth', 'active', 'pos'])->post('/sales', FinalizePosSaleController::class)->name('sales.store');
+    Route::middleware('auth:web')->post('/logout', [PosAuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/register', PosRegisterController::class)->name('register');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/preview', PosRegisterController::class)->name('preview');
+    Route::middleware(['auth:web', 'active', 'pos'])->post('/sales', FinalizePosSaleController::class)->name('sales.store');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales', [PosSaleController::class, 'index'])->name('sales.index');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales/{sale}', [PosSaleController::class, 'show'])->name('sales.show');
+    Route::middleware(['auth:web', 'active', 'pos'])->get('/sales/{sale}/receipt', [PosSaleController::class, 'receipt'])->name('sales.receipt');
 });
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
-    Route::middleware('guest')->group(function (): void {
+    Route::middleware('guest:web')->group(function (): void {
         Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
         Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
@@ -123,9 +129,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('password.update');
     });
 
-    Route::middleware('auth')->post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::middleware('auth:web')->post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::middleware(['auth:web', 'active'])->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/catalogue', [ProductController::class, 'index'])->name('catalogue.index');
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
@@ -135,7 +141,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('collections', ProductCollectionController::class)->except('show');
         Route::resource('coupons', CouponController::class)->except('show');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
         Route::patch('/reviews/{review}', [ProductReviewController::class, 'update'])->name('reviews.update');

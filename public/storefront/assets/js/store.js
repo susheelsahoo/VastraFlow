@@ -239,12 +239,28 @@ function showToast(message) {
 function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
   const prod = CATALOG.find(p => p.id === productId);
   if (!prod) return;
-  const chosenVariant = variantText || `${prod.swatches[0].name} • ${prod.sizes[0]}`;
-  const [colour, size] = chosenVariant.split(/\s+[•·]\s+/);
-  const selectedVariant = prod.variants?.find(variant => variant.colour === colour && variant.size === size);
+  const [colour, size] = variantText?.split(/\s+[•·]\s+/) || [];
+  const selectedVariant = variantText
+    ? prod.variants?.find(variant => variant.colour === colour && variant.size === size)
+    : prod.variants?.find(variant => variant.availableQuantity > 0) || prod.variants?.[0];
+  const chosenVariant = variantText || (selectedVariant ? `${selectedVariant.colour} • ${selectedVariant.size}` : '');
+  const maxQuantity = Math.min(20, Number(selectedVariant?.availableQuantity || 0));
+  if (!selectedVariant || maxQuantity === 0) {
+    showToast('This size and colour are currently out of stock.');
+    return;
+  }
+
   const existing = StoreState.cart.find(item => item.id === productId && item.variant === chosenVariant);
+  const currentQuantity = Number(existing?.qty || 0);
+  const requestedQuantity = Math.max(1, Number(qty) || 1);
+  const addedQuantity = Math.min(requestedQuantity, maxQuantity - currentQuantity);
+  if (addedQuantity <= 0) {
+    showToast(`Only ${maxQuantity} can be fulfilled from one boutique.`);
+    return;
+  }
+
   if (existing) {
-    existing.qty += qty;
+    existing.qty += addedQuantity;
   } else {
     StoreState.cart.push({
       id: prod.id,
@@ -253,19 +269,29 @@ function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
       image: prod.image,
       variant: chosenVariant,
       variantId: selectedVariant?.id,
-      qty
+      qty: addedQuantity
     });
   }
   saveState();
   updateBadges();
   renderCartDrawer();
-  showToast(`Added "${prod.name}" to your bag`);
+  showToast(addedQuantity < requestedQuantity
+    ? `Only ${maxQuantity} can be fulfilled from one boutique.`
+    : `Added "${prod.name}" to your bag`);
   if (openDrawer) openCartDrawer();
 }
 
 function updateCartQty(index, delta) {
   if (!StoreState.cart[index]) return;
-  StoreState.cart[index].qty += delta;
+  const item = StoreState.cart[index];
+  const product = CATALOG.find(candidate => candidate.id === item.id);
+  const variant = product?.variants?.find(candidate => String(candidate.id) === String(item.variantId));
+  const maxQuantity = Math.min(20, Number(variant?.availableQuantity || 0));
+  if (delta > 0 && item.qty >= maxQuantity) {
+    showToast(`Only ${maxQuantity} can be fulfilled from one boutique.`);
+    return;
+  }
+  item.qty = Math.min(maxQuantity, item.qty + delta);
   if (StoreState.cart[index].qty <= 0) {
     StoreState.cart.splice(index, 1);
   }
@@ -273,6 +299,38 @@ function updateCartQty(index, delta) {
   updateBadges();
   renderCartDrawer();
   if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+}
+
+function reconcileKnownCartStock() {
+  let wasAdjusted = false;
+  StoreState.cart = StoreState.cart.flatMap(item => {
+    const product = CATALOG.find(candidate => candidate.id === item.id);
+    if (!product?.variants?.length) return [item];
+
+    const [colour, size] = String(item.variant || '').split(/\s+[•·]\s+/);
+    const variant = product.variants.find(candidate => String(candidate.id) === String(item.variantId))
+      || product.variants.find(candidate => candidate.colour === colour && candidate.size === size);
+    if (!variant) return [item];
+
+    const maxQuantity = Math.min(20, Number(variant.availableQuantity || 0));
+    if (maxQuantity === 0) {
+      wasAdjusted = true;
+      return [];
+    }
+
+    if (Number(item.qty) > maxQuantity) {
+      item.qty = maxQuantity;
+      item.variantId = variant.id;
+      wasAdjusted = true;
+    }
+
+    return [item];
+  });
+
+  if (wasAdjusted) {
+    saveState();
+    showToast('Your bag was updated to match available stock.');
+  }
 }
 
 function removeFromCart(index) {
@@ -375,9 +433,9 @@ function renderCartDrawer() {
         </div>
         <div class="cart-item-bottom">
           <div class="qty-stepper">
-            <button aria-label="Decrease quantity" onclick="updateCartQty(${idx}, -1)">−</button>
+            <button aria-label="Decrease quantity" onclick="updateCartQty(${idx}, -1)" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
             <span>${item.qty}</span>
-            <button aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)">+</button>
+            <button aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)" ${item.qty >= Math.min(20, Number(CATALOG.find(product => product.id === item.id)?.variants?.find(variant => String(variant.id) === String(item.variantId))?.availableQuantity || 0)) ? 'disabled' : ''}>+</button>
           </div>
           <strong>${formatPrice(item.price * item.qty)}</strong>
         </div>
@@ -856,6 +914,7 @@ function addTrousseauBundle() {
    Shared Page Initialization
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
+  reconcileKnownCartStock();
   updateBadges();
   renderCartDrawer();
 

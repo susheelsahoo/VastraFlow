@@ -122,15 +122,47 @@ class FinalizePosSale
                     ];
                 }
 
+                $discountType = $attributes['discount_type'] ?? null;
+                $discountValue = round((float) ($attributes['discount_value'] ?? 0), 2);
+                if ($discountValue > 0 && ! in_array($discountType, ['fixed', 'percentage'], true)) {
+                    throw ValidationException::withMessages([
+                        'discount_type' => 'Choose a valid discount type.',
+                    ]);
+                }
+                if ($discountType === 'percentage' && $discountValue > 100) {
+                    throw ValidationException::withMessages([
+                        'discount_value' => 'A percentage discount cannot exceed 100%.',
+                    ]);
+                }
+
+                $discountTotal = match ($discountType) {
+                    'percentage' => round($subtotal * $discountValue / 100, 2),
+                    'fixed' => $discountValue,
+                    default => 0.0,
+                };
+                if ($discountTotal > $subtotal) {
+                    throw ValidationException::withMessages([
+                        'discount_value' => 'The discount cannot be greater than the sale subtotal.',
+                    ]);
+                }
+
+                $discountShares = $this->allocateDiscount($saleItems, $subtotal, $discountTotal);
+                foreach ($saleItems as $index => &$saleItem) {
+                    $saleItem['discount_amount'] = $discountShares[$index];
+                    $saleItem['line_total'] = round($saleItem['line_total'] - $discountShares[$index], 2);
+                }
+                unset($saleItem);
+                $total = round($subtotal - $discountTotal, 2);
+
                 $now = now();
                 $sale = Sale::query()->create([
                     'store_id' => $store->getKey(),
                     'cashier_id' => $staffUser->getKey(),
                     'status' => SaleStatus::Completed,
                     'subtotal' => $subtotal,
-                    'discount_total' => 0,
+                    'discount_total' => $discountTotal,
                     'tax_total' => 0,
-                    'total' => $subtotal,
+                    'total' => $total,
                     'currency' => 'INR',
                     'completed_at' => $now,
                 ]);
@@ -155,7 +187,7 @@ class FinalizePosSale
                         'colour' => $variant->colour,
                         'quantity' => $quantity,
                         'unit_price' => $item['unit_price'],
-                        'discount_amount' => 0,
+                        'discount_amount' => $item['discount_amount'],
                         'tax_amount' => 0,
                         'line_total' => $item['line_total'],
                     ]);
@@ -182,7 +214,7 @@ class FinalizePosSale
                 $sale->payments()->create([
                     'payment_method' => $attributes['payment_method'],
                     'status' => PaymentStatus::Paid,
-                    'amount' => $subtotal,
+                    'amount' => $total,
                     'currency' => 'INR',
                     'idempotency_key' => $idempotencyKey,
                     'paid_at' => $now,
@@ -195,7 +227,10 @@ class FinalizePosSale
                     newValues: [
                         'sale_number' => $sale->sale_number,
                         'store_id' => $store->getKey(),
-                        'total' => $subtotal,
+                        'total' => $total,
+                        'discount_type' => $discountValue > 0 ? $discountType : null,
+                        'discount_value' => $discountValue,
+                        'discount_total' => $discountTotal,
                         'payment_method' => $attributes['payment_method'],
                         'item_count' => count($saleItems),
                     ],
@@ -230,5 +265,44 @@ class FinalizePosSale
             ->with(['sale.items', 'sale.payments'])
             ->first()
             ?->sale;
+    }
+
+    /**
+     * @param  list<array{line_total: float|int}>  $saleItems
+     * @return list<float>
+     */
+    private function allocateDiscount(array $saleItems, float $subtotal, float $discountTotal): array
+    {
+        if ($discountTotal <= 0 || $subtotal <= 0) {
+            return array_fill(0, count($saleItems), 0.0);
+        }
+
+        $subtotalCents = (int) round($subtotal * 100);
+        $discountCents = (int) round($discountTotal * 100);
+        $shares = [];
+        $remainders = [];
+        $grossCents = [];
+
+        foreach ($saleItems as $index => $item) {
+            $itemCents = (int) round((float) $item['line_total'] * 100);
+            $exactShare = $discountCents * ($itemCents / $subtotalCents);
+            $shares[$index] = min($itemCents, (int) floor($exactShare));
+            $remainders[$index] = $exactShare - $shares[$index];
+            $grossCents[$index] = $itemCents;
+        }
+
+        $remainingCents = $discountCents - array_sum($shares);
+        arsort($remainders, SORT_NUMERIC);
+        foreach (array_keys($remainders) as $index) {
+            if ($remainingCents === 0) {
+                break;
+            }
+            if ($shares[$index] < $grossCents[$index]) {
+                $shares[$index]++;
+                $remainingCents--;
+            }
+        }
+
+        return array_map(fn (int $share): float => $share / 100, array_values($shares));
     }
 }

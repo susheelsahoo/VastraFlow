@@ -2115,6 +2115,11 @@ ul {
   background-color: var(--bg-muted);
 }
 
+.qty-stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .qty-stepper span {
   min-width: 26px;
   text-align: center;

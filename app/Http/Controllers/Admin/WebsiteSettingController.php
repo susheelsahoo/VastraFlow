@@ -17,8 +17,19 @@ class WebsiteSettingController extends Controller
     {
         Gate::authorize('viewAny', WebsiteSetting::class);
 
+        $razorpayKeyId = (string) config('services.razorpay.key_id');
+
         return view('admin.settings.edit', [
             'websiteSetting' => WebsiteSetting::current(),
+            'paymentGateway' => [
+                'provider' => 'Razorpay',
+                'credentialsConfigured' => filled($razorpayKeyId)
+                    && filled(config('services.razorpay.key_secret')),
+                'mode' => str_starts_with($razorpayKeyId, 'rzp_test_')
+                    ? 'Test'
+                    : (str_starts_with($razorpayKeyId, 'rzp_live_') ? 'Live' : 'Unknown'),
+                'webhookConfigured' => filled(config('services.razorpay.webhook_secret')),
+            ],
             'stores' => Store::query()
                 ->whereIn('code', [Store::STORE_ONE_CODE, Store::STORE_TWO_CODE])
                 ->orderBy('code')

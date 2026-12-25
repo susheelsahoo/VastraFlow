@@ -23,7 +23,12 @@ class ProductLabelController extends Controller
             : route('admin.products.import-batches.show', $product->product_import_batch_id)
                 .'#product-'.$product->getKey();
 
-        return $this->renderLabels($request, $product, $backUrl);
+        return $this->renderLabels(
+            $request,
+            $product,
+            $backUrl,
+            route('admin.products.labels', $product),
+        );
     }
 
     public function showForImport(Request $request, ProductImportBatch $batch, Product $product): View
@@ -32,29 +37,65 @@ class ProductLabelController extends Controller
 
         abort_unless((int) $product->product_import_batch_id === (int) $batch->getKey(), 404);
 
+        $previewItem = collect($batch->preview_data['items'] ?? [])
+            ->first(fn (array $item): bool => (int) ($item['product_id'] ?? 0) === (int) $product->getKey());
+
         return $this->renderLabels(
             $request,
             $product,
             route('admin.products.import-batches.show', $batch).'#product-'.$product->getKey(),
+            route('admin.products.import-batches.products.labels', [$batch, $product]),
+            $previewItem['variants'] ?? [],
         );
     }
 
-    private function renderLabels(Request $request, Product $product, string $backUrl): View
-    {
+    /**
+     * @param  list<array{barcode: string, store_one_quantity: int, store_two_quantity: int}>|null  $importVariants
+     */
+    private function renderLabels(
+        Request $request,
+        Product $product,
+        string $backUrl,
+        string $formUrl,
+        ?array $importVariants = null,
+    ): View {
         $variants = $product->variants()
             ->where('is_active', true)
             ->orderBy('size')
             ->orderBy('colour')
             ->get();
-        $quantities = $variants->mapWithKeys(fn ($variant): array => [$variant->getKey() => 1])->all();
-        $labels = [];
+        $importQuantities = collect($importVariants ?? [])
+            ->keyBy('barcode');
+        $storeQuantities = $importVariants === null
+            ? null
+            : $variants->mapWithKeys(function ($variant) use ($importQuantities): array {
+                $importVariant = $importQuantities->get($variant->barcode);
 
-        if ($request->boolean('preview')) {
-            $validated = $request->validate([
-                'quantities' => ['required', 'array'],
-                'quantities.*' => ['required', 'integer', 'between:0,100'],
-            ]);
-            $submittedQuantities = $validated['quantities'];
+                return [$variant->getKey() => [
+                    'store_one' => (int) ($importVariant['store_one_quantity'] ?? 0),
+                    'store_two' => (int) ($importVariant['store_two_quantity'] ?? 0),
+                ]];
+            })->all();
+        $quantities = $variants->mapWithKeys(function ($variant) use ($storeQuantities): array {
+            $quantity = $storeQuantities === null
+                ? 1
+                : $storeQuantities[$variant->getKey()]['store_one'] + $storeQuantities[$variant->getKey()]['store_two'];
+
+            return [$variant->getKey() => $quantity];
+        })->all();
+        $labels = [];
+        $suggestedLabelCount = array_sum($quantities);
+        $shouldPreviewSuggestedLabels = $importVariants !== null
+            && $suggestedLabelCount > 0
+            && $suggestedLabelCount <= 500;
+
+        if ($request->boolean('preview') || $shouldPreviewSuggestedLabels) {
+            $submittedQuantities = $request->boolean('preview')
+                ? $request->validate([
+                    'quantities' => ['required', 'array'],
+                    'quantities.*' => ['required', 'integer', 'between:0,500'],
+                ])['quantities']
+                : $quantities;
             $variantIds = $variants->modelKeys();
 
             if (array_diff(array_map('intval', array_keys($submittedQuantities)), $variantIds) !== []) {
@@ -100,6 +141,9 @@ class ProductLabelController extends Controller
             'quantities' => $quantities,
             'labels' => $labels,
             'backUrl' => $backUrl,
+            'formUrl' => $formUrl,
+            'storeQuantities' => $storeQuantities,
+            'suggestedLabelCount' => $suggestedLabelCount,
         ]);
     }
 }

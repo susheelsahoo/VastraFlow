@@ -4,6 +4,23 @@ import * as bootstrap from 'bootstrap';
 window.$ = window.jQuery = $;
 window.bootstrap = bootstrap;
 
+const desktopSidebarToggle = document.querySelector('[data-admin-sidebar-desktop-toggle]');
+if (desktopSidebarToggle) {
+    const collapsedPreference = localStorage.getItem('admin-sidebar-collapsed') === 'true';
+    document.body.classList.toggle('admin-sidebar-collapsed', collapsedPreference);
+    desktopSidebarToggle.setAttribute('aria-expanded', String(!collapsedPreference));
+    desktopSidebarToggle.setAttribute('aria-label', collapsedPreference ? 'Open navigation' : 'Close navigation');
+    desktopSidebarToggle.setAttribute('title', collapsedPreference ? 'Open navigation' : 'Close navigation');
+
+    desktopSidebarToggle.addEventListener('click', () => {
+        const isCollapsed = document.body.classList.toggle('admin-sidebar-collapsed');
+        localStorage.setItem('admin-sidebar-collapsed', String(isCollapsed));
+        desktopSidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
+        desktopSidebarToggle.setAttribute('aria-label', isCollapsed ? 'Open navigation' : 'Close navigation');
+        desktopSidebarToggle.setAttribute('title', isCollapsed ? 'Open navigation' : 'Close navigation');
+    });
+}
+
 document.querySelectorAll('[data-category-image-input]').forEach((input) => {
     input.addEventListener('change', () => {
         const file = input.files?.[0];
@@ -64,6 +81,25 @@ function selectedVariantOptions(form, pickerSelector, customSelector) {
 
     return [...new Map([...selectedOptions, ...customOptions]
         .map((option) => [option.toLowerCase(), option])).values()];
+}
+
+function variantToken(value, fallback, limit) {
+    const token = value.toString().toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, limit);
+
+    return token || fallback;
+}
+
+function randomDigits(length) {
+    const values = new Uint8Array(length);
+    crypto.getRandomValues(values);
+
+    return [...values].map((value) => String(value % 10)).join('');
+}
+
+function generatedVariantIdentifiers(colour, size) {
+    const sku = `GUR-${variantToken(size, 'SIZE', 12)}-${variantToken(colour, 'COLOUR', 12)}-${randomDigits(4)}`;
+
+    return { sku, barcode: `GUR${randomDigits(12)}` };
 }
 
 function updateMultiselectSummary(picker) {
@@ -228,6 +264,9 @@ document.addEventListener('click', (event) => {
 
                 row.querySelector('input[name$="[colour]"]').value = colour;
                 row.querySelector('input[name$="[size]"]').value = size;
+                const identifiers = generatedVariantIdentifiers(colour, size);
+                row.querySelector('input[name$="[sku]"]').value = identifiers.sku;
+                row.querySelector('input[name$="[barcode]"]').value = identifiers.barcode;
                 updateVariantLabel(row);
                 existingCombinations.add(combination);
                 firstCreatedRow ??= row;

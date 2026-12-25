@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-class PosPreviewController extends Controller
+class PosRegisterController extends Controller
 {
     public function __invoke(Request $request): View
     {

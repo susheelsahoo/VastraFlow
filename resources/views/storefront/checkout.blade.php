@@ -178,7 +178,7 @@
                 @if ($razorpayEnabled)
                   Pay Online (UPI, Card, NetBanking · Razorpay)
                 @else
-                  Prepaid (payment arranged separately)
+                  Prepaid (Razorpay)
                 @endif
               </span>
               <strong id="expressCostLabel">Free</strong>
@@ -191,16 +191,14 @@
 
           <div id="checkoutPaymentError" class="account-error" role="alert" hidden style="margin-top: 16px;"></div>
 
-          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary btn-block" style="margin-top: 20px;">
-            {{ $razorpayEnabled ? 'Pay Now with Razorpay' : 'Submit Order' }}
+          <button type="submit" id="checkoutSubmitButton" class="btn btn-primary btn-block" style="margin-top: 20px;">
+            {{ $razorpayEnabled ? 'Pay Now with Razorpay' : 'Place Cash on Delivery Order' }}
           </button>
+          <p id="checkoutPaymentStatus" role="status" style="margin-top: 12px;"></p>
           <p id="checkoutPaymentNote" style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 12px;">
-            @if ($razorpayEnabled)
-              Secured online checkout powered by Razorpay (UPI, Cards, Wallets &amp; NetBanking).
-            @else
-              This records your order request. Payment is not processed online. Reviews are enabled after the order is marked completed.
-            @endif
+            Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.
           </p>
+          @error('payment')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
           @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
         </form>
       </section>
@@ -222,6 +220,7 @@
 @endsection
 
 @push('scripts')
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
     const orderConfirmed = @json((bool) session('order_number'));
     function renderCheckoutSummary() {
@@ -276,22 +275,55 @@
         document.getElementById('city').value = selected.dataset.city || '';
         document.getElementById('postal').value = selected.dataset.postal || '';
       });
-      document.getElementById('checkoutForm')?.addEventListener('submit', async (event) => {
-        const cartJson = JSON.stringify(StoreState.cart.map(item => ({
+      const checkoutForm = document.getElementById('checkoutForm');
+      const checkoutSubmitButton = document.getElementById('checkoutSubmitButton');
+      const paymentStatus = document.getElementById('checkoutPaymentStatus');
+      const errorBox = document.getElementById('checkoutPaymentError');
+      const paymentNote = document.getElementById('checkoutPaymentNote');
+      const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
+
+      const showPaymentError = (message) => {
+        if (errorBox) {
+          errorBox.textContent = message;
+          errorBox.hidden = false;
+        } else if (paymentStatus) {
+          paymentStatus.textContent = message;
+        }
+      };
+
+      const clearPaymentError = () => {
+        if (errorBox) {
+          errorBox.textContent = '';
+          errorBox.hidden = true;
+        }
+        if (paymentStatus) {
+          paymentStatus.textContent = '';
+        }
+      };
+
+      const deliveryMethodInputs = checkoutForm?.querySelectorAll('input[name="delivery_method"]') ?? [];
+      deliveryMethodInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+          const isCod = input.value === 'cod';
+          if (checkoutSubmitButton) {
+            checkoutSubmitButton.textContent = isCod ? 'Place Cash on Delivery Order' : 'Pay Now with Razorpay';
+          }
+          if (paymentNote) {
+            paymentNote.textContent = isCod
+              ? 'Pay via cash or UPI when your order arrives at your doorstep.'
+              : 'Prepaid orders are paid securely through Razorpay (UPI, Cards, Wallets & NetBanking).';
+          }
+        });
+      });
+
+      checkoutForm?.addEventListener('submit', async (event) => {
+        clearPaymentError();
+        document.getElementById('cartPayload').value = JSON.stringify(StoreState.cart.map(item => ({
           id: item.id,
           qty: item.qty,
           variant: item.variant,
           variant_id: item.variantId
         })));
-        document.getElementById('cartPayload').value = cartJson;
-
-        const errorBox = document.getElementById('checkoutPaymentError');
-        const showPaymentError = (message) => {
-          if (!errorBox) return;
-          errorBox.textContent = message;
-          errorBox.hidden = false;
-        };
-        if (errorBox) errorBox.hidden = true;
 
         if (StoreState.cart.length === 0) {
           event.preventDefault();
@@ -299,149 +331,124 @@
           return;
         }
 
-        const deliveryMethod = document.querySelector('input[name="delivery_method"]:checked')?.value || 'prepaid';
-        const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
-
-        if (!razorpayEnabled || deliveryMethod !== 'prepaid') {
+        const deliveryMethod = checkoutForm.querySelector('input[name="delivery_method"]:checked')?.value;
+        if (deliveryMethod !== 'prepaid') {
           return;
         }
 
         event.preventDefault();
-        if (typeof window.Razorpay !== 'function') {
-          showPaymentError('Razorpay checkout failed to load. Please refresh the page or choose Cash on Delivery.');
+        if (!razorpayEnabled || typeof window.Razorpay === 'undefined') {
+          showPaymentError('Razorpay could not load. Check your connection or choose Cash on Delivery.');
           return;
         }
 
-        const submitBtn = document.getElementById('checkoutSubmitBtn');
-        const defaultBtnLabel = submitBtn?.textContent || 'Pay Now with Razorpay';
-        const setBusy = (busy, label = defaultBtnLabel) => {
-          if (!submitBtn) return;
-          submitBtn.disabled = busy;
-          submitBtn.textContent = label;
-        };
-
-        setBusy(true, 'Connecting to Razorpay...');
-
-        const form = event.currentTarget;
-        const formData = new FormData(form);
-        formData.set('cart', cartJson);
+        checkoutSubmitButton.disabled = true;
+        const originalLabel = checkoutSubmitButton.textContent;
+        checkoutSubmitButton.textContent = 'Connecting to Razorpay...';
 
         try {
-          const orderResponse = await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.order')) }}, {
+          const response = await fetch(checkoutForm.action, {
             method: 'POST',
             headers: {
-              'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
               'Accept': 'application/json',
+              'X-CSRF-TOKEN': checkoutForm.querySelector('input[name="_token"]')?.value,
             },
-            body: formData,
+            body: new FormData(checkoutForm),
             credentials: 'same-origin',
           });
-
-          const orderPayload = await orderResponse.json().catch(() => ({}));
-          if (!orderResponse.ok) {
-            const firstValidationError = orderPayload.errors
-              ? Object.values(orderPayload.errors).flat()[0]
-              : null;
-            throw new Error(firstValidationError || orderPayload.message || 'Unable to start Razorpay payment.');
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.razorpay_checkout) {
+            const firstError = Object.values(data.errors ?? {}).flat()[0];
+            throw new Error(firstError ?? data.message ?? 'Could not start Razorpay Checkout. Please try again.');
           }
 
-          let paymentHandled = false;
-          const razorpay = new window.Razorpay({
-            key: orderPayload.key,
-            amount: orderPayload.amount,
-            currency: orderPayload.currency,
-            name: orderPayload.name,
-            description: orderPayload.description,
-            order_id: orderPayload.razorpay_order_id,
-            prefill: orderPayload.prefill || {},
+          const payment = data.razorpay_checkout;
+          let handled = false;
+          const checkout = new window.Razorpay({
+            key: payment.key,
+            amount: payment.amount,
+            currency: payment.currency,
+            name: 'Gurniwaz Boutique',
+            description: `Order ${payment.order_number}`,
+            order_id: payment.order_id,
+            prefill: { name: payment.name, email: payment.email },
             theme: { color: '#7A1F2B' },
-            handler: async (paymentResponse) => {
-              paymentHandled = true;
-              setBusy(true, 'Verifying payment...');
+            handler: async (result) => {
+              handled = true;
+              if (paymentStatus) paymentStatus.textContent = 'Verifying your payment…';
+              checkoutSubmitButton.disabled = true;
+              checkoutSubmitButton.textContent = 'Verifying payment...';
               try {
-                const verifyResponse = await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.verify')) }}, {
+                const verification = await fetch(payment.verify_url, {
                   method: 'POST',
                   headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
                     'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': checkoutForm.querySelector('input[name="_token"]')?.value,
                   },
                   body: JSON.stringify({
-                    order_id: orderPayload.order_id,
-                    razorpay_order_id: paymentResponse.razorpay_order_id,
-                    razorpay_payment_id: paymentResponse.razorpay_payment_id,
-                    razorpay_signature: paymentResponse.razorpay_signature,
+                    payment_id: payment.payment_id,
+                    razorpay_order_id: result.razorpay_order_id,
+                    razorpay_payment_id: result.razorpay_payment_id,
+                    razorpay_signature: result.razorpay_signature,
                   }),
                   credentials: 'same-origin',
                 });
-
-                const verifyData = await verifyResponse.json().catch(() => ({}));
-                if (!verifyResponse.ok || !verifyData.verified) {
-                  throw new Error(verifyData.message || 'Payment verification failed.');
+                const verificationData = await verification.json().catch(() => ({}));
+                if (!verification.ok || !verificationData.verified) {
+                  const firstError = Object.values(verificationData.errors ?? {}).flat()[0];
+                  throw new Error(firstError ?? verificationData.message ?? 'Razorpay could not confirm the payment yet. Please retry shortly.');
                 }
-
-                window.location.href = verifyData.redirect_url;
-              } catch (verifyErr) {
-                setBusy(false, 'Pay Now with Razorpay');
-                showPaymentError(verifyErr?.message || 'Unable to confirm payment.');
+                window.location.href = verificationData.redirect_url || window.location.href;
+              } catch (error) {
+                checkoutSubmitButton.disabled = false;
+                checkoutSubmitButton.textContent = originalLabel;
+                showPaymentError(error.message || 'Unable to confirm payment.');
               }
             },
             modal: {
               ondismiss: () => {
-                if (!paymentHandled) {
-                  setBusy(false, 'Pay Now with Razorpay');
-                  showPaymentError('Payment window closed before completion. Click Pay Now to try again.');
+                if (!handled) {
+                  checkoutSubmitButton.disabled = false;
+                  checkoutSubmitButton.textContent = originalLabel;
+                  showPaymentError('Payment was not completed. You can try again anytime.');
                 }
               },
             },
           });
 
-          razorpay.on('payment.failed', async (failedEvent) => {
-            paymentHandled = true;
+          checkout.on('payment.failed', async (failedEvent) => {
+            handled = true;
             const errMeta = failedEvent?.error || {};
-            try {
-              await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.failed')) }}, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
-                  'Accept': 'application/json',
-                },
-                body: JSON.stringify({
-                  order_id: orderPayload.order_id,
-                  razorpay_order_id: orderPayload.razorpay_order_id,
-                  razorpay_payment_id: errMeta?.metadata?.payment_id || null,
-                  error_description: errMeta?.description || 'Payment failed.',
-                }),
-                credentials: 'same-origin',
-              });
-            } catch (_) {}
-
-            setBusy(false, 'Pay Now with Razorpay');
+            if (payment.failed_url) {
+              try {
+                await fetch(payment.failed_url, {
+                  method: 'POST',
+                  headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': checkoutForm.querySelector('input[name="_token"]')?.value,
+                  },
+                  body: JSON.stringify({
+                    payment_id: payment.payment_id,
+                    razorpay_order_id: payment.order_id,
+                    error_description: errMeta?.description || 'Payment failed.',
+                  }),
+                  credentials: 'same-origin',
+                });
+              } catch (_) {}
+            }
+            checkoutSubmitButton.disabled = false;
+            checkoutSubmitButton.textContent = originalLabel;
             showPaymentError(errMeta?.description || 'Payment failed. Please retry or choose Cash on Delivery.');
           });
 
-          razorpay.open();
-        } catch (err) {
-          setBusy(false, 'Pay Now with Razorpay');
-          showPaymentError(err?.message || 'Unable to connect to Razorpay.');
+          checkout.open();
+        } catch (error) {
+          checkoutSubmitButton.disabled = false;
+          checkoutSubmitButton.textContent = originalLabel;
+          showPaymentError(error.message || 'Could not start Razorpay Checkout. Please try again.');
         }
-      });
-
-      document.querySelectorAll('input[name="delivery_method"]').forEach((radio) => {
-        radio.addEventListener('change', () => {
-          const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
-          if (!razorpayEnabled) return;
-          const isPrepaid = document.querySelector('input[name="delivery_method"]:checked')?.value === 'prepaid';
-          const submitBtn = document.getElementById('checkoutSubmitBtn');
-          const noteEl = document.getElementById('checkoutPaymentNote');
-          if (submitBtn) submitBtn.textContent = isPrepaid ? 'Pay Now with Razorpay' : 'Place Cash on Delivery Order';
-          if (noteEl) {
-            noteEl.textContent = isPrepaid
-              ? 'Secured online checkout powered by Razorpay (UPI, Cards, Wallets & NetBanking).'
-              : 'Pay via cash or UPI when your order arrives at your doorstep.';
-          }
-        });
       });
     });
 </script>

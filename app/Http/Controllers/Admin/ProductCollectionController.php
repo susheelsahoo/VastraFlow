@@ -24,16 +24,27 @@ class ProductCollectionController extends Controller
 
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
+        $collectionSummary = [
+            'total' => ProductCollection::query()->count(),
+            'active' => ProductCollection::query()->where('is_active', true)->count(),
+            'newArrivals' => ProductCollection::query()->where('is_new_arrival', true)->count(),
+        ];
         $collections = ProductCollection::query()
             ->withCount('products')
-            ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->where(fn ($collectionQuery) => $collectionQuery
+                ->whereLike('name', "%{$search}%")
+                ->orWhereLike('slug', "%{$search}%")))
+            ->when($request->boolean('new_arrivals'), fn ($query) => $query->where('is_new_arrival', true))
             ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('is_active', $status === 'active'))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.catalogue.collections.index', ['collections' => $collections]);
+        return view('admin.catalogue.collections.index', [
+            'collections' => $collections,
+            'collectionSummary' => $collectionSummary,
+        ]);
     }
 
     /**

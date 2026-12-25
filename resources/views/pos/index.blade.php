@@ -19,7 +19,7 @@
             </div>
 
             @if ($staffUser->isAdmin())
-                <form method="GET" action="{{ route('pos.preview') }}" class="pos-store-selector">
+                <form method="GET" action="{{ route('pos.register') }}" class="pos-store-selector">
                     <label for="posStore">Selling from</label>
                     <select id="posStore" name="store_id" class="form-select" onchange="this.form.submit()">
                         @foreach ($stores as $store)
@@ -30,7 +30,12 @@
             @endif
 
             @if ($completedSale)
-                <div class="alert alert-success" role="status">Sale {{ $completedSale['sale_number'] }} completed for ₹{{ number_format((float) $completedSale['total'], 2) }}.</div>
+                <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+                    <span>Sale {{ $completedSale['sale_number'] }} completed for ₹{{ number_format((float) $completedSale['total'], 2) }}.</span>
+                    @if (isset($completedSale['sale_id']))
+                        <a href="{{ route('pos.sales.receipt', $completedSale['sale_id']) }}" class="btn btn-sm btn-success">Print receipt</a>
+                    @endif
+                </div>
             @endif
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
@@ -45,12 +50,6 @@
                 <button type="button" class="btn pos-scan-button" data-focus-search>
                     Scan item
                 </button>
-            </div>
-
-            <div class="pos-category-tabs" role="tablist" aria-label="Product categories">
-                <button type="button" class="is-active" data-category="All">All items</button>
-                <button type="button" data-category="Stitched">Stitched</button>
-                <button type="button" data-category="Unstitched">Unstitched</button>
             </div>
 
             <div class="pos-products-grid" data-product-grid>

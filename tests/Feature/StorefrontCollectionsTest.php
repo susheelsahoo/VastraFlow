@@ -59,7 +59,7 @@ class StorefrontCollectionsTest extends TestCase
             ->assertOk()
             ->assertViewIs('storefront.collections')
             ->assertSee($imageUrl, false)
-            ->assertSee($categoryUrl.'#collection-products', false)
+            ->assertSee($categoryUrl, false)
             ->assertSee('Festive Edit')
             ->assertSee('Emerald Occasion Suit')
             ->assertDontSee('Draft Occasion Suit')

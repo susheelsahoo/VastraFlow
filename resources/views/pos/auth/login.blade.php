@@ -93,9 +93,9 @@
                     <button type="submit" class="btn pos-login-button btn-lg">Sign in to POS</button>
                 </form>
 
-                <div class="pos-login-preview-note">
-                    <strong>Client preview</strong>
-                    <span>The screen after login does not submit sales, payments, receipts, or inventory changes.</span>
+                <div class="pos-login-security-note">
+                    <strong>Protected checkout</strong>
+                    <span>Sales, payments, and stock movements are recorded together. Card details are never stored.</span>
                 </div>
 
                 <a href="{{ route('admin.login') }}" class="pos-admin-login-link">Go to administration login</a>
