@@ -4,7 +4,7 @@
 @section('meta-description', 'Reach Gurniwaz Boutique for bridal trousseau inquiries, store visits, sizing help, and client care.')
 
 @php
-    $businessEmail = $websiteSetting?->contact_email ?: 'jatinder09981@gmail.com';
+    $businessEmail = $websiteSetting?->contact_email ?: 'info@gurniwaz.in';
     $businessPhone = $websiteSetting?->contact_phone;
     $displayPhone = $businessPhone ?: '+91 84270 68009';
     $businessAddressParts = array_filter([

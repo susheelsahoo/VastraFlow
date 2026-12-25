@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ProductImportController;
 use App\Http\Controllers\Admin\ProductLabelController;
 use App\Http\Controllers\Admin\ProductPreviewController;
 use App\Http\Controllers\Admin\ProductReviewController;
+use App\Http\Controllers\Admin\ProductVideoUploadController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
@@ -59,6 +60,15 @@ Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewControll
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.checkout.store');
+Route::post('/checkout/razorpay/order', [CheckoutController::class, 'createRazorpayOrder'])
+    ->middleware('throttle:15,1')
+    ->name('storefront.checkout.razorpay.order');
+Route::post('/checkout/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])
+    ->middleware('throttle:20,1')
+    ->name('storefront.checkout.razorpay.verify');
+Route::post('/checkout/razorpay/failed', [CheckoutController::class, 'recordRazorpayFailure'])
+    ->middleware('throttle:20,1')
+    ->name('storefront.checkout.razorpay.failed');
 
 Route::middleware('guest:customer')->group(function (): void {
     Route::get('/register', [CustomerRegistrationController::class, 'create'])->name('customer.register');
@@ -148,6 +158,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('products.import-batches.discard');
         Route::get('/products/{product}/preview', ProductPreviewController::class)
             ->name('products.preview');
+        Route::post('/products/video-upload', ProductVideoUploadController::class)
+            ->name('products.video-upload');
         Route::patch('/products/bulk-status', BulkProductStatusController::class)
             ->name('products.bulk-status');
         Route::get('/products/{product}/labels', [ProductLabelController::class, 'show'])

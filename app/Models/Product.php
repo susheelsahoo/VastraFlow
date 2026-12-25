@@ -12,8 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['category_id', 'product_import_batch_id', 'name', 'slug', 'description', 'price', 'original_price', 'currency', 'classification', 'status', 'published_at'])]
+#[Fillable(['category_id', 'product_import_batch_id', 'name', 'slug', 'description', 'video_path', 'price', 'original_price', 'currency', 'classification', 'status', 'published_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -53,6 +54,13 @@ class Product extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    public function videoUrl(): ?string
+    {
+        return $this->video_path
+            ? Storage::disk('public')->url($this->video_path)
+            : null;
     }
 
     /** @return array<string, string> */

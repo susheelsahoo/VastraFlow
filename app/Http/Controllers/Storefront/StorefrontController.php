@@ -154,6 +154,33 @@ class StorefrontController extends Controller
             $collectionCategoryNames = array_column($visibleCategories, 'name');
         }
 
+        $collectionCategoryNamesByName = $collections
+            ->mapWithKeys(function (ProductCollection $collection) use ($products, $allCategories): array {
+                $productCategorySlugs = $products
+                    ->filter(fn (Product $product): bool => $product->collections->contains('id', $collection->getKey()))
+                    ->map(fn (Product $product): ?string => $product->category?->slug)
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $mappedSlugs = array_values(array_unique(array_merge(
+                    $this->collectionCategorySlugs($collection->slug),
+                    $productCategorySlugs,
+                )));
+
+                $names = array_values(array_map(
+                    fn (array $item): string => $item['name'],
+                    array_filter(
+                        $allCategories,
+                        fn (array $item): bool => in_array($item['slug'], $mappedSlugs, true),
+                    ),
+                ));
+
+                return [$collection->name => $names];
+            })
+            ->all();
+
         return view('storefront.collections', [
             'catalogue' => $this->catalogue($products),
             'categories' => $visibleCategories,
@@ -162,6 +189,7 @@ class StorefrontController extends Controller
             'selectedCategory' => $category,
             'selectedCollection' => $selectedCollection,
             'collectionCategoryNames' => $collectionCategoryNames,
+            'collectionCategoryNamesByName' => $collectionCategoryNamesByName,
         ]);
     }
 
@@ -427,7 +455,7 @@ class StorefrontController extends Controller
             }
         }
 
-        return $products->map(function (Product $product) use ($salesCountByProduct): array {
+        return $products->values()->map(function (Product $product, int $index) use ($salesCountByProduct): array {
             $gallery = $product->images
                 ->map(fn ($image): string => Storage::disk('public')->url($image->path))
                 ->values()
@@ -442,7 +470,8 @@ class StorefrontController extends Controller
                 'categoryName' => $product->category->name,
                 'collections' => $product->collections->pluck('name')->values()->all(),
                 'price' => (float) $product->price,
-                'publishedAt' => $product->published_at?->timestamp ?? 0,
+                'featuredOrder' => $index,
+                'publishedAt' => $product->published_at?->timestamp ?? $product->created_at?->timestamp ?? 0,
                 'salesCount' => $salesCountByProduct[$product->getKey()] ?? 0,
                 'compareAt' => (float) $product->original_price > (float) $product->price
                     ? (float) $product->original_price
@@ -453,6 +482,7 @@ class StorefrontController extends Controller
                 'reviews' => null,
                 'image' => $primaryImage,
                 'gallery' => $gallery !== [] ? $gallery : [$primaryImage],
+                'video' => $product->videoUrl(),
                 'swatches' => $product->variants->pluck('colour')->unique()->take(5)->map(fn (string $colour): array => [
                     'name' => $colour,
                     'hex' => $this->colourHex($colour),

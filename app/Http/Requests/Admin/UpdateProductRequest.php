@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
 use App\Http\Requests\Admin\Concerns\ValidatesProductVariants;
+use App\Http\Requests\Admin\Concerns\ValidatesProductVideo;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Validator;
 
 class UpdateProductRequest extends FormRequest
 {
-    use ValidatesProductVariants;
+    use ValidatesProductVariants, ValidatesProductVideo;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -54,6 +55,7 @@ class UpdateProductRequest extends FormRequest
             'remove_image_ids.*' => ['integer', 'distinct'],
             'image_sort_order' => ['nullable', 'array'],
             'image_sort_order.*' => ['integer', 'min:0', 'max:4294967295'],
+            ...$this->videoRules(true),
             ...$this->variantRules(true),
         ];
     }
@@ -84,7 +86,7 @@ class UpdateProductRequest extends FormRequest
             if ($product->images()->count() - $ownedRemoveCount + $newImageCount > 8) {
                 $validator->errors()->add('images', 'A product may have at most 8 images.');
             }
-        }, fn (Validator $validator) => $this->validateVariants($validator, $this->route('product'))];
+        }, fn (Validator $validator) => $this->validateUploadedVideo($validator), fn (Validator $validator) => $this->validateVariants($validator, $this->route('product'))];
     }
 
     protected function prepareForValidation(): void

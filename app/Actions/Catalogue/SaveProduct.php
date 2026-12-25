@@ -60,6 +60,27 @@ class SaveProduct
                     ? ($product->published_at ?? now())
                     : null;
 
+                $uploadedVideoPath = trim((string) ($attributes['uploaded_video_path'] ?? ''));
+                $shouldRemoveVideo = ! empty($attributes['remove_video']);
+
+                if ($shouldRemoveVideo && $product->video_path) {
+                    $pathsToDelete[] = $product->video_path;
+                    $productAttributes['video_path'] = null;
+                }
+
+                if ($uploadedVideoPath !== '' && Storage::disk('public')->exists($uploadedVideoPath)) {
+                    $finalVideoPath = 'products/videos/'.basename($uploadedVideoPath);
+                    Storage::disk('public')->makeDirectory('products/videos');
+                    Storage::disk('public')->move($uploadedVideoPath, $finalVideoPath);
+                    $storedPaths[] = $finalVideoPath;
+
+                    if ($product->video_path && $product->video_path !== $finalVideoPath && ! $shouldRemoveVideo) {
+                        $pathsToDelete[] = $product->video_path;
+                    }
+
+                    $productAttributes['video_path'] = $finalVideoPath;
+                }
+
                 $product->fill($productAttributes)->save();
                 $product->collections()->sync($attributes['collection_ids'] ?? []);
                 $this->saveVariants($product, $attributes, $actor);
@@ -120,6 +141,7 @@ class SaveProduct
                 'name',
                 'slug',
                 'description',
+                'video_path',
                 'price',
                 'original_price',
                 'currency',

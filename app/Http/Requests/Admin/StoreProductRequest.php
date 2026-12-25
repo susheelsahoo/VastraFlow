@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\ProductClassification;
 use App\Enums\ProductStatus;
 use App\Http\Requests\Admin\Concerns\ValidatesProductVariants;
+use App\Http\Requests\Admin\Concerns\ValidatesProductVideo;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Validator;
 
 class StoreProductRequest extends FormRequest
 {
-    use ValidatesProductVariants;
+    use ValidatesProductVariants, ValidatesProductVideo;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -49,6 +50,7 @@ class StoreProductRequest extends FormRequest
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
             'image_alt_texts' => ['nullable', 'array', 'max:8'],
             'image_alt_texts.*' => ['nullable', 'string', 'max:200'],
+            ...$this->videoRules(false),
             ...$this->variantRules(false),
         ];
     }
@@ -56,7 +58,10 @@ class StoreProductRequest extends FormRequest
     /** @return array<callable(Validator): void> */
     public function after(): array
     {
-        return [fn (Validator $validator) => $this->validateVariants($validator)];
+        return [
+            fn (Validator $validator) => $this->validateUploadedVideo($validator),
+            fn (Validator $validator) => $this->validateVariants($validator),
+        ];
     }
 
     protected function prepareForValidation(): void

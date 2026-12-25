@@ -2499,6 +2499,19 @@ body {
     padding: 0.85rem;
 }
 
+.product-video-preview-player {
+    width: 100%;
+    max-height: 240px;
+    border-radius: 0.65rem;
+    background: #181715;
+    display: block;
+    object-fit: contain;
+}
+
+.product-existing-image .product-video-preview-player {
+    border-radius: 0;
+}
+
 .product-editor-actions {
     align-items: center;
     background: #fff;

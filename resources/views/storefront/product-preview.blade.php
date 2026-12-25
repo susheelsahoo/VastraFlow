@@ -9,6 +9,30 @@
     $primaryImageUrl = $primaryImage
         ? Storage::disk('public')->url($primaryImage->path)
         : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg');
+    $videoUrl = $product->videoUrl();
+    $mediaSlides = $product->images
+        ->map(fn ($image): array => [
+            'type' => 'image',
+            'url' => Storage::disk('public')->url($image->path),
+            'alt' => $image->alt_text ?: $product->name,
+        ])
+        ->values()
+        ->all();
+    if ($mediaSlides === []) {
+        $mediaSlides[] = [
+            'type' => 'image',
+            'url' => $primaryImageUrl,
+            'alt' => $product->name,
+        ];
+    }
+    if ($videoUrl) {
+        $mediaSlides[] = [
+            'type' => 'video',
+            'url' => $videoUrl,
+            'poster' => $primaryImageUrl,
+            'alt' => $product->name.' video',
+        ];
+    }
     $variantOptions = $product->variants->map(fn ($variant) => [
         'id' => $variant->id,
         'sku' => $variant->sku,
@@ -77,17 +101,61 @@
         <div class="pdp-gallery">
             <div class="pdp-main-img">
                 <img id="previewMainImage" src="{{ $primaryImageUrl }}" alt="{{ $primaryImage?->alt_text ?: $product->name }}">
+
+                @if ($videoUrl)
+                    <div class="pdp-video-stage" id="previewVideoStage" hidden>
+                        <video id="previewMainVideo" preload="metadata" playsinline poster="{{ $primaryImageUrl }}">
+                            <source src="{{ $videoUrl }}">
+                        </video>
+                        <button type="button" class="media-play-toggle" id="previewVideoToggle" aria-label="Play product video">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+                        </button>
+                    </div>
+                @endif
+
+                @if (count($mediaSlides) > 1)
+                    <button type="button" class="media-nav-btn media-nav-prev" id="previewMediaPrev" aria-label="Previous media">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <button type="button" class="media-nav-btn media-nav-next" id="previewMediaNext" aria-label="Next media">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                    <span class="media-slide-pill" id="previewSlideIndicator">1 / {{ count($mediaSlides) }}</span>
+                @endif
             </div>
 
-            @if ($product->images->count() > 1)
-                <div class="pdp-thumbnails" aria-label="Product images">
-                    @foreach ($product->images as $image)
-                        <button type="button" class="pdp-thumbnail @if ($loop->first) active @endif" data-preview-image="{{ Storage::disk('public')->url($image->path) }}" data-preview-alt="{{ $image->alt_text ?: $product->name }}">
-                            <img src="{{ Storage::disk('public')->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}">
+            @if (count($mediaSlides) > 1)
+                <div class="pdp-thumbnails" aria-label="Product media">
+                    @foreach ($mediaSlides as $slide)
+                        <button
+                            type="button"
+                            class="pdp-thumbnail @if ($loop->first) active @endif @if ($slide['type'] === 'video') pdp-thumbnail--video @endif"
+                            data-slide-index="{{ $loop->index }}"
+                            aria-label="{{ $slide['type'] === 'video' ? 'Play product video' : 'View product image '.($loop->index + 1) }}"
+                        >
+                            <img src="{{ $slide['type'] === 'video' ? $slide['poster'] : $slide['url'] }}" alt="{{ $slide['alt'] }}">
+                            @if ($slide['type'] === 'video')
+                                <span class="pdp-thumb-video-badge" aria-hidden="true">▶ Video</span>
+                            @endif
                         </button>
                     @endforeach
                 </div>
             @endif
+
+            <div class="pdp-gallery-guarantees" aria-label="Boutique assurances">
+                <div class="pdp-guarantee-pill">
+                    <span>✦</span>
+                    <span>Authentic Craft</span>
+                </div>
+                <div class="pdp-guarantee-pill">
+                    <span>✓</span>
+                    <span>24h Dispatch</span>
+                </div>
+                <div class="pdp-guarantee-pill">
+                    <span>↺</span>
+                    <span>7-Day Exchange</span>
+                </div>
+            </div>
         </div>
 
         <div class="pdp-info">
@@ -109,38 +177,54 @@
 
             <p style="color: var(--ink-secondary); line-height: 1.7;">{{ $product->description }}</p>
 
-            @if ($colours->isNotEmpty())
-                <div class="variant-group">
-                    <label>Shade / Colour: <span id="selectedColour">{{ $selectedVariant['colour'] ?? '' }}</span></label>
-                    <div class="variant-pills">
-                        @foreach ($colours as $colour)
-                            <button type="button" class="variant-pill variant-colour-pill @if ($colour === ($selectedVariant['colour'] ?? null)) active @endif" data-variant-colour="{{ $colour }}" aria-label="{{ $colour }}" title="{{ $colour }}">
-                                <span class="variant-colour-swatch" style="--variant-swatch: {{ $colourSwatch($colour) }}" aria-hidden="true"></span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
+            @if ($colours->isNotEmpty() || $sizes->isNotEmpty())
+                <div class="pdp-variants-card">
+                    <div class="pdp-variants-row @if ($colours->isEmpty() || $sizes->isEmpty()) is-single @endif">
+                        @if ($colours->isNotEmpty())
+                            <div class="variant-group">
+                                <div class="variant-group-header">
+                                    <label>Shade / Colour</label>
+                                    <span class="variant-selected-pill" id="selectedColour">{{ $selectedVariant['colour'] ?? '' }}</span>
+                                </div>
+                                <div class="variant-pills">
+                                    @foreach ($colours as $colour)
+                                        <button type="button" class="variant-pill variant-colour-chip @if ($colour === ($selectedVariant['colour'] ?? null)) active @endif" data-variant-colour="{{ $colour }}" aria-label="{{ $colour }}" title="{{ $colour }}">
+                                            <span class="variant-colour-swatch" style="--variant-swatch: {{ $colourSwatch($colour) }}" aria-hidden="true"></span>
+                                            <span>{{ $colour }}</span>
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
 
-            @if ($sizes->isNotEmpty())
-                <div class="variant-group">
-                    <label>Size / Stitching</label>
-                    <div class="variant-pills">
-                        @foreach ($sizes as $size)
-                            @php($initialSizeVariant = $variantOptions->first(fn ($variant) => $variant['colour'] === ($selectedVariant['colour'] ?? null) && $variant['size'] === $size))
-                            <button
-                                type="button"
-                                class="variant-pill @if ($size === ($selectedVariant['size'] ?? null)) active @endif"
-                                data-variant-size="{{ $size }}"
-                                @disabled(! $initialSizeVariant || $initialSizeVariant['availableQuantity'] <= 0)
-                            >{{ $size }}{{ $initialSizeVariant && $initialSizeVariant['availableQuantity'] <= 0 ? ' — Out of stock' : '' }}</button>
-                        @endforeach
+                        @if ($sizes->isNotEmpty())
+                            <div class="variant-group">
+                                <div class="variant-group-header">
+                                    <label>Size / Stitching</label>
+                                    <span class="variant-selected-pill" id="selectedSizeLabel">{{ $selectedVariant['size'] ?? '' }}</span>
+                                </div>
+                                <div class="variant-pills">
+                                    @foreach ($sizes as $size)
+                                        @php($initialSizeVariant = $variantOptions->first(fn ($variant) => $variant['colour'] === ($selectedVariant['colour'] ?? null) && $variant['size'] === $size))
+                                        <button
+                                            type="button"
+                                            class="variant-pill variant-size-chip @if ($size === ($selectedVariant['size'] ?? null)) active @endif"
+                                            data-variant-size="{{ $size }}"
+                                            @disabled(! $initialSizeVariant || $initialSizeVariant['availableQuantity'] <= 0)
+                                        >{{ $size }}{{ $initialSizeVariant && $initialSizeVariant['availableQuantity'] <= 0 ? ' — Out of stock' : '' }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
-                </div>
-            @endif
 
-            @if ($selectedVariant)
-                <p class="small" id="selectedVariantSummary" style="color: var(--ink-muted);">Selected: {{ $selectedVariant['colour'] }} · {{ $selectedVariant['size'] }}</p>
+                    @if ($selectedVariant)
+                        <div class="pdp-selection-bar">
+                            <span id="selectedVariantSummary">Selected: {{ $selectedVariant['colour'] }} · {{ $selectedVariant['size'] }}</span>
+                            <span class="pdp-selection-badge">Ready to dispatch</span>
+                        </div>
+                    @endif
+                </div>
             @endif
 
             <div class="pdp-actions">
@@ -149,12 +233,12 @@
                     <span id="previewQuantity">1</span>
                     <button type="button" data-quantity-change="1" aria-label="Increase quantity">+</button>
                 </div>
-                <button type="button" class="btn btn-primary" style="flex: 1;" data-preview-action>Add to Bag</button>
-                <button type="button" class="btn btn-accent" data-preview-action>Buy Now</button>
+                <button type="button" class="btn btn-primary" data-preview-action="add">Add to Bag</button>
+                <button type="button" class="btn btn-accent" data-preview-action="buy">Buy Now</button>
             </div>
 
             <div class="accordion-list">
-                <details class="accordion-item" open>
+                <details class="accordion-item">
                     <summary>Product Details</summary>
                     <p>{{ $product->description }}</p>
                 </details>
@@ -188,13 +272,15 @@
                                 <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
                             </a>
                         </div>
-                        <div class="product-meta"><span>{{ $relatedProduct->category->name }}</span></div>
-                        <a href="{{ route('storefront.products.show', ['slug' => $relatedProduct->slug]) }}" class="product-title">{{ $relatedProduct->name }}</a>
-                        <div class="product-price">
-                            <span>₹{{ number_format((float) $relatedProduct->price, 2) }}</span>
-                            @if ((float) $relatedProduct->original_price > (float) $relatedProduct->price)
-                                <span class="price-compare">₹{{ number_format((float) $relatedProduct->original_price, 2) }}</span>
-                            @endif
+                        <div class="product-card-body">
+                            <div class="product-meta"><span>{{ $relatedProduct->category->name }}</span></div>
+                            <a href="{{ route('storefront.products.show', ['slug' => $relatedProduct->slug]) }}" class="product-title">{{ $relatedProduct->name }}</a>
+                            <div class="product-price">
+                                <span>₹{{ number_format((float) $relatedProduct->price, 2) }}</span>
+                                @if ((float) $relatedProduct->original_price > (float) $relatedProduct->price)
+                                    <span class="price-compare">₹{{ number_format((float) $relatedProduct->original_price, 2) }}</span>
+                                @endif
+                            </div>
                         </div>
                     </article>
                 @endforeach
@@ -203,8 +289,33 @@
     @endif
 @endsection
 
+@if ($publicPreview ?? false)
+@push('catalogue-data')
+    <script>
+        window.storefrontCatalog = {{ Illuminate\Support\Js::from([[
+            'id' => (string) $product->getKey(),
+            'slug' => $product->slug,
+            'name' => $product->name,
+            'category' => $product->classification->label(),
+            'categoryName' => $product->category?->name ?? '',
+            'price' => (float) $product->price,
+            'image' => $primaryImageUrl,
+            'swatches' => $colours->map(fn (string $colour): array => [
+                'name' => $colour,
+                'hex' => $colourSwatch($colour),
+            ])->values()->all(),
+            'sizes' => $sizes->values()->all(),
+            'variants' => $variantOptions->values()->all(),
+        ]]) }};
+    </script>
+@endpush
+@endif
+
 @push('scripts')
 <script>
+    const previewProductId = {{ Illuminate\Support\Js::from((string) $product->getKey()) }};
+    const isPublicStorefront = {{ Illuminate\Support\Js::from((bool) ($publicPreview ?? false)) }};
+    const previewCheckoutUrl = {{ Illuminate\Support\Js::from(route('storefront.checkout')) }};
     const previewVariants = {{ Illuminate\Support\Js::from($variantOptions) }};
     const previewSizes = {{ Illuminate\Support\Js::from($sizes) }};
     let selectedColour = {{ Illuminate\Support\Js::from($selectedVariant['colour'] ?? null) }};
@@ -232,7 +343,10 @@
 
         const variant = selectedPreviewVariant();
         const quantity = variant?.availableQuantity || 0;
-        document.getElementById('selectedColour').textContent = selectedColour || '';
+        const selectedColourEl = document.getElementById('selectedColour');
+        if (selectedColourEl) selectedColourEl.textContent = selectedColour || '';
+        const selectedSizeEl = document.getElementById('selectedSizeLabel');
+        if (selectedSizeEl) selectedSizeEl.textContent = selectedSize || '';
         document.getElementById('variantAvailabilityText').textContent = quantity > 0
             ? (showExactAvailability ? `${quantity} available across our boutiques` : 'In stock')
             : 'Currently out of stock';
@@ -244,16 +358,98 @@
         }
     }
 
-    document.querySelectorAll('[data-preview-image]').forEach((thumbnail) => {
-        thumbnail.addEventListener('click', () => {
-            document.querySelectorAll('[data-preview-image]').forEach((item) => item.classList.remove('active'));
-            thumbnail.classList.add('active');
+    const previewMediaSlides = {{ Illuminate\Support\Js::from($mediaSlides) }};
+    let activeSlideIndex = 0;
 
-            const mainImage = document.getElementById('previewMainImage');
-            mainImage.src = thumbnail.dataset.previewImage;
-            mainImage.alt = thumbnail.dataset.previewAlt;
+    function syncVideoToggleUi(isPlaying) {
+        const toggleBtn = document.getElementById('previewVideoToggle');
+        if (!toggleBtn) return;
+        toggleBtn.classList.toggle('is-playing', isPlaying);
+    }
+
+    function showMediaSlide(index) {
+        if (!Array.isArray(previewMediaSlides) || previewMediaSlides.length === 0) return;
+
+        activeSlideIndex = ((index % previewMediaSlides.length) + previewMediaSlides.length) % previewMediaSlides.length;
+        const slide = previewMediaSlides[activeSlideIndex];
+        const mainImage = document.getElementById('previewMainImage');
+        const videoStage = document.getElementById('previewVideoStage');
+        const mainVideo = document.getElementById('previewMainVideo');
+        const indicator = document.getElementById('previewSlideIndicator');
+
+        document.querySelectorAll('[data-slide-index]').forEach((thumb) => {
+            thumb.classList.toggle('active', Number(thumb.dataset.slideIndex) === activeSlideIndex);
+        });
+
+        if (slide.type === 'video' && videoStage && mainVideo) {
+            if (mainImage) mainImage.hidden = true;
+            videoStage.hidden = false;
+            syncVideoToggleUi(!mainVideo.paused && !mainVideo.ended);
+            if (indicator) indicator.textContent = 'Video';
+        } else {
+            if (mainVideo && !mainVideo.paused) {
+                mainVideo.pause();
+            }
+            if (videoStage) videoStage.hidden = true;
+            if (mainImage) {
+                mainImage.hidden = false;
+                mainImage.src = slide.url;
+                mainImage.alt = slide.alt || '';
+            }
+            if (indicator) indicator.textContent = `${activeSlideIndex + 1} / ${previewMediaSlides.length}`;
+        }
+    }
+
+    document.querySelectorAll('[data-slide-index]').forEach((thumbnail) => {
+        thumbnail.addEventListener('click', () => {
+            showMediaSlide(Number(thumbnail.dataset.slideIndex));
         });
     });
+
+    document.getElementById('previewMediaPrev')?.addEventListener('click', () => {
+        showMediaSlide(activeSlideIndex - 1);
+    });
+
+    document.getElementById('previewMediaNext')?.addEventListener('click', () => {
+        showMediaSlide(activeSlideIndex + 1);
+    });
+
+    const previewMainVideo = document.getElementById('previewMainVideo');
+    const previewVideoToggle = document.getElementById('previewVideoToggle');
+
+    if (previewMainVideo) {
+        const videoSource = previewMainVideo.querySelector('source');
+        if (videoSource?.src) {
+            const sameOriginSrc = videoSource.src.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, window.location.origin);
+            if (sameOriginSrc !== videoSource.src) {
+                videoSource.src = sameOriginSrc;
+                previewMainVideo.load();
+            }
+        }
+    }
+
+    async function togglePreviewVideoPlayback() {
+        if (!previewMainVideo) return;
+        if (previewMainVideo.paused || previewMainVideo.ended) {
+            try {
+                await previewMainVideo.play();
+            } catch (_) {
+                previewMainVideo.muted = true;
+                await previewMainVideo.play().catch(() => {});
+            }
+        } else {
+            previewMainVideo.pause();
+        }
+    }
+
+    previewVideoToggle?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        togglePreviewVideoPlayback();
+    });
+    previewMainVideo?.addEventListener('click', togglePreviewVideoPlayback);
+    previewMainVideo?.addEventListener('play', () => syncVideoToggleUi(true));
+    previewMainVideo?.addEventListener('pause', () => syncVideoToggleUi(false));
+    previewMainVideo?.addEventListener('ended', () => syncVideoToggleUi(false));
 
     document.querySelectorAll('[data-variant-colour]').forEach((option) => {
         option.addEventListener('click', () => {
@@ -281,8 +477,24 @@
     document.querySelectorAll('[data-preview-action]').forEach((button) => {
         button.addEventListener('click', () => {
             const variant = selectedPreviewVariant();
-            const selection = variant ? `${variant.colour} · ${variant.size}` : 'Unavailable combination';
-            showToast(`${selection} — product preview only; ordering will be connected later.`);
+            if (!isPublicStorefront) {
+                const selection = variant ? `${variant.colour} · ${variant.size}` : 'Unavailable combination';
+                showToast(`${selection} — product preview only; ordering will be connected later.`);
+                return;
+            }
+
+            if (!variant || variant.availableQuantity <= 0) {
+                showToast('This colour and size combination is currently out of stock.');
+                return;
+            }
+
+            const qty = Math.max(1, Number(document.getElementById('previewQuantity')?.textContent) || 1);
+            const actionType = button.dataset.previewAction;
+            addToCart(previewProductId, `${variant.colour} · ${variant.size}`, qty, actionType !== 'buy');
+
+            if (actionType === 'buy') {
+                window.location.href = previewCheckoutUrl;
+            }
         });
     });
 

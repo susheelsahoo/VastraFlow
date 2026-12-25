@@ -5,6 +5,19 @@
         </button>
         <div class="modal-media">
             <img id="qvImage" src="" alt="">
+            <div class="qv-video-stage" id="qvVideoStage" hidden>
+                <video id="qvVideo" preload="metadata" playsinline></video>
+                <button type="button" class="media-play-toggle" id="qvVideoToggle" aria-label="Play product video">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+                </button>
+            </div>
+            <button type="button" class="media-nav-btn media-nav-prev" id="qvMediaPrev" aria-label="Previous media" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="media-nav-btn media-nav-next" id="qvMediaNext" aria-label="Next media" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <span class="media-slide-pill" id="qvSlideIndicator" hidden></span>
         </div>
         <div class="modal-body">
             <span class="eyebrow" id="qvCategory"></span>
@@ -22,7 +35,7 @@
             </div>
 
             <div class="modal-actions">
-                <button class="btn btn-primary" style="flex:1;" id="qvAddBtn">Add to Bag</button>
+                <button class="btn btn-primary" id="qvAddBtn">Add to Bag</button>
                 <a href="#" id="qvFullLink" class="btn btn-secondary">Full Details</a>
             </div>
         </div>

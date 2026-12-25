@@ -314,3 +314,213 @@ document.addEventListener('change', (event) => {
         }
     });
 });
+
+document.querySelectorAll('[data-video-uploader]').forEach((uploader) => {
+    const uploadUrl = uploader.dataset.uploadUrl;
+    const fileInput = uploader.querySelector('[data-video-file-input]');
+    const pathInput = uploader.querySelector('[data-video-path-input]');
+    const progressWrap = uploader.querySelector('[data-video-progress-wrap]');
+    const progressBar = uploader.querySelector('[data-video-progress-bar]');
+    const statusEl = uploader.querySelector('[data-video-status]');
+    const percentEl = uploader.querySelector('[data-video-percent]');
+    const errorEl = uploader.querySelector('[data-video-error]');
+    const previewWrap = uploader.querySelector('[data-video-preview-wrap]');
+    const previewPlayer = uploader.querySelector('[data-video-preview-player]');
+    const clearBtn = uploader.querySelector('[data-video-clear-btn]');
+    const form = uploader.closest('form');
+    const submitBtn = form?.querySelector('button[type="submit"]');
+    const defaultSubmitHtml = submitBtn?.innerHTML || '';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const CHUNK_SIZE = Math.max(524288, Number(uploader.dataset.chunkSize) || 1048576);
+    const MAX_BYTES = 52428800; // 50 MB
+    const IS_LOCAL_DEV = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+    // Built-in php artisan serve handles one request at a time; parallel sockets on localhost risk resets.
+    const CONCURRENCY = IS_LOCAL_DEV ? 1 : 3;
+    const MAX_CHUNK_RETRIES = 4;
+    let activeUploadToken = 0;
+    let localPreviewObjectUrl = null;
+
+    const showError = (message) => {
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.hidden = !message;
+    };
+
+    const setUploadingState = (isUploading) => {
+        if (!submitBtn) return;
+        submitBtn.disabled = isUploading;
+        submitBtn.innerHTML = isUploading ? 'Uploading video...' : defaultSubmitHtml;
+    };
+
+    const updateProgress = (pct, statusText) => {
+        if (progressWrap) progressWrap.hidden = false;
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        if (percentEl) percentEl.textContent = `${pct}%`;
+        if (statusEl) statusEl.textContent = statusText;
+    };
+
+    const revokeLocalPreviewUrl = () => {
+        if (localPreviewObjectUrl) {
+            URL.revokeObjectURL(localPreviewObjectUrl);
+            localPreviewObjectUrl = null;
+        }
+    };
+
+    const createUploadId = () => {
+        if (window.crypto?.randomUUID) {
+            return window.crypto.randomUUID();
+        }
+        return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
+    };
+
+    clearBtn?.addEventListener('click', () => {
+        activeUploadToken += 1;
+        revokeLocalPreviewUrl();
+        if (pathInput) pathInput.value = '';
+        if (fileInput) fileInput.value = '';
+        if (previewPlayer) {
+            previewPlayer.pause();
+            previewPlayer.removeAttribute('src');
+            previewPlayer.load();
+        }
+        if (previewWrap) previewWrap.hidden = true;
+        if (progressWrap) progressWrap.hidden = true;
+        showError('');
+        setUploadingState(false);
+    });
+
+    fileInput?.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file || !uploadUrl) return;
+
+        showError('');
+        const extension = (file.name.split('.').pop() || '').toLowerCase();
+        if (!['mp4', 'webm', 'mov'].includes(extension)) {
+            showError('Please choose an MP4, WebM, or MOV video file.');
+            fileInput.value = '';
+            return;
+        }
+        if (file.size > MAX_BYTES) {
+            showError('Video size must be 50 MB or less.');
+            fileInput.value = '';
+            return;
+        }
+
+        const currentToken = ++activeUploadToken;
+        const uploadId = createUploadId();
+        const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+        let completedChunks = 0;
+        let nextChunkIndex = 0;
+        let finalPayload = null;
+
+        revokeLocalPreviewUrl();
+        localPreviewObjectUrl = URL.createObjectURL(file);
+        if (previewPlayer) {
+            previewPlayer.src = localPreviewObjectUrl;
+        }
+        if (previewWrap) previewWrap.hidden = false;
+
+        setUploadingState(true);
+        updateProgress(0, totalChunks > 1 ? 'Uploading video (0%)...' : 'Uploading video...');
+
+        const uploadChunkWithRetry = async (chunkIndex, chunkBlob) => {
+            let lastError = null;
+            for (let attempt = 1; attempt <= MAX_CHUNK_RETRIES; attempt++) {
+                if (currentToken !== activeUploadToken) return null;
+
+                const body = new FormData();
+                body.append('upload_id', uploadId);
+                body.append('chunk_index', String(chunkIndex));
+                body.append('total_chunks', String(totalChunks));
+                body.append('extension', extension);
+                body.append('chunk', chunkBlob, `${uploadId}.part`);
+
+                let shouldRetry = false;
+                try {
+                    const response = await fetch(uploadUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                        },
+                        body,
+                        credentials: 'same-origin',
+                    });
+
+                    const payload = await response.json().catch(() => ({}));
+                    if (response.ok) {
+                        return payload;
+                    }
+
+                    const retryableStatus = response.status === 429 || response.status >= 500;
+                    lastError = new Error(payload.message || `Video upload failed (${response.status}). Please try again.`);
+                    if (!retryableStatus || attempt === MAX_CHUNK_RETRIES) {
+                        throw lastError;
+                    }
+                    shouldRetry = true;
+                } catch (err) {
+                    const isNetworkFailure = err instanceof TypeError;
+                    lastError = isNetworkFailure
+                        ? new Error('Connection interrupted while uploading video. Please try again.')
+                        : err;
+                    if (!isNetworkFailure || attempt === MAX_CHUNK_RETRIES) {
+                        throw lastError;
+                    }
+                    shouldRetry = true;
+                }
+
+                if (shouldRetry) {
+                    await new Promise((resolve) => setTimeout(resolve, attempt * 350));
+                }
+            }
+
+            throw lastError || new Error('Video upload failed. Please try again.');
+        };
+
+        const uploadWorker = async () => {
+            while (true) {
+                if (currentToken !== activeUploadToken) return;
+                const chunkIndex = nextChunkIndex++;
+                if (chunkIndex >= totalChunks) return;
+
+                const start = chunkIndex * CHUNK_SIZE;
+                const end = Math.min(file.size, start + CHUNK_SIZE);
+                const chunkBlob = file.slice(start, end);
+
+                const payload = await uploadChunkWithRetry(chunkIndex, chunkBlob);
+                if (!payload || currentToken !== activeUploadToken) return;
+
+                completedChunks += 1;
+                const pct = Math.round((completedChunks / totalChunks) * 100);
+                updateProgress(pct, pct < 100 ? `Uploading video (${pct}%)...` : 'Video uploaded and ready to save.');
+
+                if (payload.complete) {
+                    finalPayload = payload;
+                }
+            }
+        };
+
+        try {
+            const workerCount = Math.min(CONCURRENCY, totalChunks);
+            await Promise.all(Array.from({ length: workerCount }, () => uploadWorker()));
+
+            if (currentToken !== activeUploadToken) return;
+
+            if (finalPayload?.path) {
+                if (pathInput) pathInput.value = finalPayload.path;
+                const removeCheckbox = form?.querySelector('#remove_video');
+                if (removeCheckbox) removeCheckbox.checked = false;
+            }
+        } catch (err) {
+            if (currentToken !== activeUploadToken) return;
+            if (pathInput) pathInput.value = '';
+            if (progressWrap) progressWrap.hidden = true;
+            showError(err?.message || 'Unable to upload video right now.');
+        } finally {
+            if (currentToken === activeUploadToken) {
+                setUploadingState(false);
+            }
+        }
+    });
+});

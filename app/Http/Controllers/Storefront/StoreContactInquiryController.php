@@ -55,7 +55,7 @@ class StoreContactInquiryController extends Controller
         }
 
         if ($request->expectsJson()) {
-            $contactEmail = WebsiteSetting::query()->first()?->contact_email ?: 'jatinder09981@gmail.com';
+            $contactEmail = WebsiteSetting::query()->first()?->contact_email ?: 'info@gurniwaz.in';
 
             return response()->json([
                 'status' => $emailFailed ? 'saved_email_failed' : 'sent',

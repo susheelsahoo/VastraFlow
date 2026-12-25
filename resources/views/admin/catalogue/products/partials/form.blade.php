@@ -241,6 +241,78 @@
                 </div>
             </section>
         @endif
+
+        @php
+            $pendingVideoPath = old('uploaded_video_path');
+            $pendingVideoUrl = $pendingVideoPath ? Storage::disk('public')->url($pendingVideoPath) : null;
+            $parseIniBytes = static function (string|false $value): int {
+                $raw = trim((string) $value);
+                if ($raw === '') {
+                    return 2 * 1024 * 1024;
+                }
+                $unit = strtolower(substr($raw, -1));
+                $number = (int) $raw;
+
+                return match ($unit) {
+                    'g' => $number * 1024 * 1024 * 1024,
+                    'm' => $number * 1024 * 1024,
+                    'k' => $number * 1024,
+                    default => $number,
+                };
+            };
+            $safeServerBytes = min(
+                $parseIniBytes(ini_get('upload_max_filesize')),
+                $parseIniBytes(ini_get('post_max_size'))
+            );
+            $adaptiveChunkBytes = max(524288, min(4194304, (int) floor($safeServerBytes * 0.85)));
+        @endphp
+        <section class="admin-card card product-image-upload-card mt-4" data-video-uploader data-upload-url="{{ route('admin.products.video-upload') }}" data-chunk-size="{{ $adaptiveChunkBytes }}">
+            <header class="product-editor-section-heading">
+                <div class="product-editor-section-icon is-image" aria-hidden="true">03</div>
+                <div><span class="dashboard-section-kicker">Product video</span><h2 class="h5 fw-bold mb-0">Upload video</h2></div>
+            </header>
+            <div class="card-body p-4">
+                <p class="small text-admin-muted">Uploads immediately in the background when selected (MP4, WebM, or MOV · up to 50 MB). First product image still displays first on the storefront.</p>
+                <input type="hidden" name="uploaded_video_path" value="{{ $pendingVideoPath }}" data-video-path-input>
+
+                <label for="product_video_picker" class="product-image-dropzone">
+                    <span aria-hidden="true">▶</span>
+                    <strong>Select product video</strong>
+                    <small>Instant upload · MP4, WebM, or MOV up to 50 MB</small>
+                    <input type="file" id="product_video_picker" class="form-control @error('uploaded_video_path') is-invalid @enderror" accept="video/mp4,video/webm,video/quicktime" data-video-file-input>
+                </label>
+                @error('uploaded_video_path')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+
+                <div class="product-video-progress mt-3" data-video-progress-wrap @if (! $pendingVideoUrl) hidden @endif>
+                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                        <span class="fw-semibold" data-video-status>{{ $pendingVideoUrl ? 'Video uploaded and ready to save.' : '' }}</span>
+                        <span class="text-admin-muted" data-video-percent>{{ $pendingVideoUrl ? '100%' : '0%' }}</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pendingVideoUrl ? '100%' : '0%' }};" data-video-progress-bar></div>
+                    </div>
+                </div>
+
+                <div class="text-danger small mt-2" data-video-error hidden></div>
+
+                <div class="product-video-preview-box mt-3" data-video-preview-wrap @if (! $pendingVideoUrl) hidden @endif>
+                    <video src="{{ $pendingVideoUrl }}" controls playsinline preload="metadata" class="product-video-preview-player" data-video-preview-player></video>
+                    <button type="button" class="btn btn-sm btn-outline-danger mt-2" data-video-clear-btn>Clear uploaded video</button>
+                </div>
+
+                @if ($editing && $product->video_path)
+                    <div class="product-existing-image mt-3">
+                        <video src="{{ Storage::disk('public')->url($product->video_path) }}" controls playsinline preload="metadata" class="product-video-preview-player"></video>
+                        <div class="product-existing-image-controls">
+                            <div class="form-check">
+                                <input type="checkbox" id="remove_video" name="remove_video" value="1" class="form-check-input" @checked(old('remove_video'))>
+                                <label for="remove_video" class="form-check-label small text-danger">Remove existing product video</label>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </section>
     </aside>
 </div>
 

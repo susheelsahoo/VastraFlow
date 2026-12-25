@@ -52,7 +52,7 @@
             <span id="pdpQtyValue">1</span>
             <button type="button" onclick="changePdpQty(1)" aria-label="Increase quantity">+</button>
           </div>
-          <button type="button" class="btn btn-primary" style="flex:1;" id="pdpAddBtn">Add to Bag</button>
+          <button type="button" class="btn btn-primary" id="pdpAddBtn">Add to Bag</button>
           <button type="button" class="btn btn-accent" id="pdpBuyNowBtn">Buy Now</button>
         </div>
 

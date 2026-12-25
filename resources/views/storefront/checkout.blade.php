@@ -10,15 +10,24 @@
       <div class="order-check-circle">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
-      <span class="eyebrow">Order Received</span>
+      <span class="eyebrow">{{ session('payment_status') === 'paid' ? 'Payment Confirmed' : 'Order Received' }}</span>
       <h1 class="section-heading" style="margin: 8px 0 8px;">
         Thank you{{ session('order_name') ? ', '.session('order_name') : '' }} for your order!
       </h1>
       <div class="order-ref-pill">
         Order Reference: <strong>{{ session('order_number') }}</strong>
       </div>
+      @if (session('payment_reference'))
+        <p style="color: var(--accent-sage); font-size: 0.85rem; font-weight: 600; margin: 0 auto 10px;">
+          Razorpay Payment ID: {{ session('payment_reference') }}
+        </p>
+      @endif
       <p style="color: var(--ink-secondary); max-width: 500px; margin: 0 auto 18px; font-size: 0.94rem;">
-        Your order has been placed successfully. Our boutique team will confirm payment and dispatch details shortly.
+        @if (session('payment_status') === 'paid')
+          Your online payment has been verified and your order is confirmed. Dispatch updates will be sent shortly.
+        @else
+          Your order has been placed successfully. Our boutique team will confirm payment and dispatch details shortly.
+        @endif
       </p>
 
       <div class="order-confirm-summary">
@@ -31,7 +40,15 @@
         @if (session('order_delivery'))
           <div>
             <span>Payment Method</span>
-            <strong>{{ session('order_delivery') === 'cod' ? 'Cash on Delivery' : 'Prepaid' }}</strong>
+            <strong>
+              @if (session('order_delivery') === 'razorpay')
+                Paid Online (Razorpay)
+              @elseif (session('order_delivery') === 'cod')
+                Cash on Delivery
+              @else
+                Prepaid
+              @endif
+            </strong>
           </div>
         @endif
         @if (session('order_total') !== null)
@@ -156,7 +173,14 @@
           <h3 style="font-family: var(--font-display); font-size: 1.4rem; margin-top: 28px;">Payment &amp; Shipping Method</h3>
           <div class="radio-cards">
             <label class="radio-card">
-              <span><input type="radio" name="delivery_method" value="prepaid" checked> Prepaid (payment arranged separately)</span>
+              <span>
+                <input type="radio" name="delivery_method" value="prepaid" checked>
+                @if ($razorpayEnabled)
+                  Pay Online (UPI, Card, NetBanking · Razorpay)
+                @else
+                  Prepaid (payment arranged separately)
+                @endif
+              </span>
               <strong id="expressCostLabel">Free</strong>
             </label>
             <label class="radio-card">
@@ -165,11 +189,17 @@
             </label>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 24px;">
-            Submit Order
+          <div id="checkoutPaymentError" class="account-error" role="alert" hidden style="margin-top: 16px;"></div>
+
+          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary btn-block" style="margin-top: 20px;">
+            {{ $razorpayEnabled ? 'Pay Now with Razorpay' : 'Submit Order' }}
           </button>
-          <p style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 12px;">
-            This records your order request. Payment is not processed online. Reviews are enabled after the order is marked completed.
+          <p id="checkoutPaymentNote" style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 12px;">
+            @if ($razorpayEnabled)
+              Secured online checkout powered by Razorpay (UPI, Cards, Wallets &amp; NetBanking).
+            @else
+              This records your order request. Payment is not processed online. Reviews are enabled after the order is marked completed.
+            @endif
           </p>
           @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
         </form>
@@ -246,14 +276,176 @@
         document.getElementById('city').value = selected.dataset.city || '';
         document.getElementById('postal').value = selected.dataset.postal || '';
       });
-      document.getElementById('checkoutForm')?.addEventListener('submit', () => {
-        document.getElementById('cartPayload').value = JSON.stringify(StoreState.cart.map(item => ({
+      document.getElementById('checkoutForm')?.addEventListener('submit', async (event) => {
+        const cartJson = JSON.stringify(StoreState.cart.map(item => ({
           id: item.id,
           qty: item.qty,
           variant: item.variant,
           variant_id: item.variantId
         })));
+        document.getElementById('cartPayload').value = cartJson;
+
+        const errorBox = document.getElementById('checkoutPaymentError');
+        const showPaymentError = (message) => {
+          if (!errorBox) return;
+          errorBox.textContent = message;
+          errorBox.hidden = false;
+        };
+        if (errorBox) errorBox.hidden = true;
+
+        if (StoreState.cart.length === 0) {
+          event.preventDefault();
+          showPaymentError('Your shopping bag is empty. Please add an ensemble before checking out.');
+          return;
+        }
+
+        const deliveryMethod = document.querySelector('input[name="delivery_method"]:checked')?.value || 'prepaid';
+        const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
+
+        if (!razorpayEnabled || deliveryMethod !== 'prepaid') {
+          return;
+        }
+
+        event.preventDefault();
+        if (typeof window.Razorpay !== 'function') {
+          showPaymentError('Razorpay checkout failed to load. Please refresh the page or choose Cash on Delivery.');
+          return;
+        }
+
+        const submitBtn = document.getElementById('checkoutSubmitBtn');
+        const defaultBtnLabel = submitBtn?.textContent || 'Pay Now with Razorpay';
+        const setBusy = (busy, label = defaultBtnLabel) => {
+          if (!submitBtn) return;
+          submitBtn.disabled = busy;
+          submitBtn.textContent = label;
+        };
+
+        setBusy(true, 'Connecting to Razorpay...');
+
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        formData.set('cart', cartJson);
+
+        try {
+          const orderResponse = await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.order')) }}, {
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
+              'Accept': 'application/json',
+            },
+            body: formData,
+            credentials: 'same-origin',
+          });
+
+          const orderPayload = await orderResponse.json().catch(() => ({}));
+          if (!orderResponse.ok) {
+            const firstValidationError = orderPayload.errors
+              ? Object.values(orderPayload.errors).flat()[0]
+              : null;
+            throw new Error(firstValidationError || orderPayload.message || 'Unable to start Razorpay payment.');
+          }
+
+          let paymentHandled = false;
+          const razorpay = new window.Razorpay({
+            key: orderPayload.key,
+            amount: orderPayload.amount,
+            currency: orderPayload.currency,
+            name: orderPayload.name,
+            description: orderPayload.description,
+            order_id: orderPayload.razorpay_order_id,
+            prefill: orderPayload.prefill || {},
+            theme: { color: '#7A1F2B' },
+            handler: async (paymentResponse) => {
+              paymentHandled = true;
+              setBusy(true, 'Verifying payment...');
+              try {
+                const verifyResponse = await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.verify')) }}, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
+                    'Accept': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    order_id: orderPayload.order_id,
+                    razorpay_order_id: paymentResponse.razorpay_order_id,
+                    razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                    razorpay_signature: paymentResponse.razorpay_signature,
+                  }),
+                  credentials: 'same-origin',
+                });
+
+                const verifyData = await verifyResponse.json().catch(() => ({}));
+                if (!verifyResponse.ok || !verifyData.verified) {
+                  throw new Error(verifyData.message || 'Payment verification failed.');
+                }
+
+                window.location.href = verifyData.redirect_url;
+              } catch (verifyErr) {
+                setBusy(false, 'Pay Now with Razorpay');
+                showPaymentError(verifyErr?.message || 'Unable to confirm payment.');
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                if (!paymentHandled) {
+                  setBusy(false, 'Pay Now with Razorpay');
+                  showPaymentError('Payment window closed before completion. Click Pay Now to try again.');
+                }
+              },
+            },
+          });
+
+          razorpay.on('payment.failed', async (failedEvent) => {
+            paymentHandled = true;
+            const errMeta = failedEvent?.error || {};
+            try {
+              await fetch({{ Illuminate\Support\Js::from(route('storefront.checkout.razorpay.failed')) }}, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRF-TOKEN': {{ Illuminate\Support\Js::from(csrf_token()) }},
+                  'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                  order_id: orderPayload.order_id,
+                  razorpay_order_id: orderPayload.razorpay_order_id,
+                  razorpay_payment_id: errMeta?.metadata?.payment_id || null,
+                  error_description: errMeta?.description || 'Payment failed.',
+                }),
+                credentials: 'same-origin',
+              });
+            } catch (_) {}
+
+            setBusy(false, 'Pay Now with Razorpay');
+            showPaymentError(errMeta?.description || 'Payment failed. Please retry or choose Cash on Delivery.');
+          });
+
+          razorpay.open();
+        } catch (err) {
+          setBusy(false, 'Pay Now with Razorpay');
+          showPaymentError(err?.message || 'Unable to connect to Razorpay.');
+        }
+      });
+
+      document.querySelectorAll('input[name="delivery_method"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
+          if (!razorpayEnabled) return;
+          const isPrepaid = document.querySelector('input[name="delivery_method"]:checked')?.value === 'prepaid';
+          const submitBtn = document.getElementById('checkoutSubmitBtn');
+          const noteEl = document.getElementById('checkoutPaymentNote');
+          if (submitBtn) submitBtn.textContent = isPrepaid ? 'Pay Now with Razorpay' : 'Place Cash on Delivery Order';
+          if (noteEl) {
+            noteEl.textContent = isPrepaid
+              ? 'Secured online checkout powered by Razorpay (UPI, Cards, Wallets & NetBanking).'
+              : 'Pay via cash or UPI when your order arrives at your doorstep.';
+          }
+        });
       });
     });
 </script>
+@if ($razorpayEnabled)
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+@endif
 @endpush

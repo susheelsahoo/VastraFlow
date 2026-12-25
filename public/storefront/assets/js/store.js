@@ -199,6 +199,9 @@ const StoreState = {
   currency: 'INR',
   promo: localStorage.getItem('gurniwaz_promo') || '',
   activeCategory: 'All',
+  styleFilter: 'All',
+  onlySale: false,
+  onlyVideo: false,
   sortBy: 'featured',
   searchQuery: '',
   minPrice: null,
@@ -417,6 +420,13 @@ function applyPromoCode(inputId = 'promoInput') {
    Storefront Catalog & Quick View (index.html)
    ========================================================================== */
 function getFilteredProducts() {
+  const effectiveMin = StoreState.minPrice !== null && StoreState.maxPrice !== null
+    ? Math.min(StoreState.minPrice, StoreState.maxPrice)
+    : StoreState.minPrice;
+  const effectiveMax = StoreState.minPrice !== null && StoreState.maxPrice !== null
+    ? Math.max(StoreState.minPrice, StoreState.maxPrice)
+    : StoreState.maxPrice;
+
   let list = CATALOG.filter(p => {
     const selectedCollectionCategories = window.storefrontCollectionCategoryNamesByName?.[StoreState.activeCategory]
       || (window.storefrontSelectedCollection === StoreState.activeCategory
@@ -430,39 +440,66 @@ function getFilteredProducts() {
       || (StoreState.activeCategory === 'Unstitched Suits' && p.category === 'Unstitched')
       || (Array.isArray(p.collections) && p.collections.includes(StoreState.activeCategory))
       || matchesSelectedCollectionCategories;
-    const q = StoreState.searchQuery.toLowerCase();
+    const matchStyle = StoreState.styleFilter === 'All'
+      || p.category === StoreState.styleFilter;
+    const q = StoreState.searchQuery.trim().toLowerCase();
     const matchSearch = !q
       || p.name.toLowerCase().includes(q)
       || p.category.toLowerCase().includes(q)
       || (p.categoryName || '').toLowerCase().includes(q)
       || (Array.isArray(p.collections) && p.collections.some(c => c.toLowerCase().includes(q)))
-      || p.description.toLowerCase().includes(q);
-    const matchMinPrice = StoreState.minPrice === null || p.price >= StoreState.minPrice;
-    const matchMaxPrice = StoreState.maxPrice === null || p.price <= StoreState.maxPrice;
-    return matchCat && matchSearch && matchMinPrice && matchMaxPrice;
+      || (p.description || '').toLowerCase().includes(q);
+    const matchMinPrice = effectiveMin === null || p.price >= effectiveMin;
+    const matchMaxPrice = effectiveMax === null || p.price <= effectiveMax;
+    const matchSale = !StoreState.onlySale || (Boolean(p.compareAt) && p.compareAt > p.price);
+    const matchVideo = !StoreState.onlyVideo || Boolean(p.video);
+    return matchCat && matchStyle && matchSearch && matchMinPrice && matchMaxPrice && matchSale && matchVideo;
   });
 
-  if (StoreState.sortBy === 'price-asc') {
-    list = [...list].sort((a, b) => a.price - b.price);
+  if (StoreState.sortBy === 'featured') {
+    list = [...list].sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0));
+  } else if (StoreState.sortBy === 'price-asc') {
+    list = [...list].sort((a, b) => (a.price - b.price) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   } else if (StoreState.sortBy === 'price-desc') {
-    list = [...list].sort((a, b) => b.price - a.price);
+    list = [...list].sort((a, b) => (b.price - a.price) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   } else if (StoreState.sortBy === 'best-selling') {
-    list = [...list].sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
-  } else if (StoreState.sortBy === 'relevant') {
     list = [...list].sort((a, b) => (
       (b.salesCount || 0) - (a.salesCount || 0)
       || (b.publishedAt || 0) - (a.publishedAt || 0)
     ));
+  } else if (StoreState.sortBy === 'relevant') {
+    list = [...list].sort((a, b) => (
+      (b.salesCount || 0) - (a.salesCount || 0)
+      || ((b.compareAt && b.compareAt > b.price ? 1 : 0) - (a.compareAt && a.compareAt > a.price ? 1 : 0))
+      || (b.publishedAt || 0) - (a.publishedAt || 0)
+    ));
   } else if (StoreState.sortBy === 'name-asc') {
-    list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    list = [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   } else if (StoreState.sortBy === 'name-desc') {
-    list = [...list].sort((a, b) => b.name.localeCompare(a.name));
+    list = [...list].sort((a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: 'base' }));
   } else if (StoreState.sortBy === 'date-asc') {
-    list = [...list].sort((a, b) => (a.publishedAt || 0) - (b.publishedAt || 0));
+    list = [...list].sort((a, b) => ((a.publishedAt || 0) - (b.publishedAt || 0)) || (Number(a.id) - Number(b.id)));
   } else if (StoreState.sortBy === 'date-desc') {
-    list = [...list].sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+    list = [...list].sort((a, b) => ((b.publishedAt || 0) - (a.publishedAt || 0)) || (Number(b.id) - Number(a.id)));
   }
   return list;
+}
+
+function updateCatalogFilterUI() {
+  const hasActiveFilter = (
+    (StoreState.activeCategory && StoreState.activeCategory !== 'All')
+    || (StoreState.styleFilter && StoreState.styleFilter !== 'All')
+    || StoreState.minPrice !== null
+    || StoreState.maxPrice !== null
+    || StoreState.onlySale
+    || StoreState.onlyVideo
+    || StoreState.searchQuery.trim() !== ''
+  );
+
+  const resetBtn = document.getElementById('clearFiltersSidebarBtn');
+  if (resetBtn) {
+    resetBtn.hidden = !hasActiveFilter;
+  }
 }
 
 function renderCatalog() {
@@ -470,11 +507,14 @@ function renderCatalog() {
   if (!grid) return;
 
   const items = getFilteredProducts();
+  updateCatalogFilterUI();
+
   if (items.length === 0) {
     grid.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align:center; padding: 48px 16px; color: var(--ink-muted);">
-        <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--ink-primary); margin-bottom: 8px;">No matching ensembles found</h3>
-        <p>Try clearing your search or switching back to All Collections.</p>
+      <div style="grid-column: 1 / -1; text-align:center; padding: 54px 20px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); color: var(--ink-muted);">
+        <h3 style="font-family: var(--font-display); font-size: 1.9rem; color: var(--ink-primary); margin-bottom: 8px;">No matching ensembles found</h3>
+        <p style="margin-bottom: 18px;">Try widening your price range or clearing a few filters.</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="resetCatalogFilters()">Reset all filters</button>
       </div>
     `;
     return;
@@ -482,37 +522,51 @@ function renderCatalog() {
 
   grid.innerHTML = items.map(prod => {
     const saved = StoreState.wishlist.includes(prod.id);
-    const badgeClass = prod.badgeType === 'sale' ? 'sale' : prod.badgeType === 'new' ? 'new' : '';
+    const hasSale = Boolean(prod.compareAt) && prod.compareAt > prod.price;
+    const discountPct = hasSale ? Math.round(((prod.compareAt - prod.price) / prod.compareAt) * 100) : 0;
+    const badgeLabel = prod.badge || (discountPct > 0 ? `-${discountPct}%` : '');
+    const badgeClass = prod.badgeType === 'sale' || (!prod.badge && discountPct > 0)
+      ? 'sale'
+      : prod.badgeType === 'new'
+        ? 'new'
+        : '';
     const productUrl = prod.url || `product.html?id=${encodeURIComponent(prod.id)}`;
     return `
       <article class="product-card" data-id="${prod.id}">
         <div class="product-media">
-          ${prod.badge ? `<span class="product-badge ${badgeClass}">${escapeHTML(prod.badge)}</span>` : ''}
+          ${(badgeLabel || prod.video) ? `
+            <div class="product-badge-stack">
+              ${badgeLabel ? `<span class="product-badge ${badgeClass}">${escapeHTML(badgeLabel)}</span>` : ''}
+              ${prod.video ? '<span class="product-badge video">Video</span>' : ''}
+            </div>
+          ` : ''}
           <button class="wishlist-btn ${saved ? 'saved' : ''}" aria-label="Save ${escapeHTML(prod.name)}" onclick="toggleWishlist('${prod.id}')">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
           <a href="${escapeHTML(productUrl)}">
             <img src="${escapeHTML(prod.image)}" alt="${escapeHTML(prod.name)}" loading="lazy">
           </a>
-          <div class="product-hover-actions">
-            <button class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>
-            <button class="quick-view-btn" onclick="openQuickView('${prod.id}')">Quick View</button>
-          </div>
         </div>
-        <div class="product-meta">
-            <span>${escapeHTML(prod.categoryName || prod.category)}</span>
-            ${prod.reviews ? `<span class="product-rating">★ ${escapeHTML(prod.rating)} (${escapeHTML(prod.reviews)})</span>` : ''}
-        </div>
-        <a href="${escapeHTML(productUrl)}" class="product-title">${escapeHTML(prod.name)}</a>
-        <div class="product-bottom-row">
-          <div class="product-price">
-            <span>${formatPrice(prod.price)}</span>
-            ${prod.compareAt ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}
+        <div class="product-card-body">
+          <div class="product-meta">
+              <span>${escapeHTML(prod.categoryName || prod.category)}</span>
+              ${prod.reviews ? `<span class="product-rating">★ ${escapeHTML(prod.rating)} (${escapeHTML(prod.reviews)})</span>` : ''}
           </div>
-          <div class="swatch-row" aria-label="Color options">
-            ${prod.swatches.map((sw, i) => `
-              <button type="button" class="swatch-dot ${i === 0 ? 'active' : ''}" title="${escapeHTML(sw.name)}" aria-label="${escapeHTML(sw.name)}" style="background-color:${escapeHTML(sw.hex)}" onclick="selectCardSwatch(this)"></button>
-            `).join('')}
+          <a href="${escapeHTML(productUrl)}" class="product-title">${escapeHTML(prod.name)}</a>
+          <div class="product-bottom-row">
+            <div class="product-price">
+              <span>${formatPrice(prod.price)}</span>
+              ${hasSale ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}
+            </div>
+            <div class="swatch-row" aria-label="Color options">
+              ${prod.swatches.map((sw, i) => `
+                <button type="button" class="swatch-dot ${i === 0 ? 'active' : ''}" title="${escapeHTML(sw.name)}" aria-label="${escapeHTML(sw.name)}" style="background-color:${escapeHTML(sw.hex)}" onclick="selectCardSwatch(this)"></button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="product-card-actions">
+            <button type="button" class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>
+            <button type="button" class="quick-view-btn" onclick="openQuickView('${prod.id}')">Quick View</button>
           </div>
         </div>
       </article>
@@ -535,6 +589,160 @@ function setCategoryFilter(cat) {
   renderCatalog();
 }
 
+function setStyleFilter(style) {
+  StoreState.styleFilter = style;
+  document.querySelectorAll('.style-filter-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.style === style);
+  });
+  renderCatalog();
+}
+
+function syncPricePresetButtons() {
+  document.querySelectorAll('.price-preset-btn').forEach(btn => {
+    const btnMin = btn.dataset.priceMin === '' ? null : Number(btn.dataset.priceMin);
+    const btnMax = btn.dataset.priceMax === '' ? null : Number(btn.dataset.priceMax);
+    const isMatch = (StoreState.minPrice !== null || StoreState.maxPrice !== null)
+      && StoreState.minPrice === btnMin
+      && StoreState.maxPrice === btnMax;
+    btn.classList.toggle('active', isMatch);
+  });
+}
+
+function applyPricePreset(minVal, maxVal) {
+  const priceMinInput = document.getElementById('priceMin');
+  const priceMaxInput = document.getElementById('priceMax');
+  StoreState.minPrice = minVal === null || minVal === '' ? null : Number(minVal);
+  StoreState.maxPrice = maxVal === null || maxVal === '' ? null : Number(maxVal);
+  if (priceMinInput) priceMinInput.value = StoreState.minPrice === null ? '' : String(StoreState.minPrice);
+  if (priceMaxInput) priceMaxInput.value = StoreState.maxPrice === null ? '' : String(StoreState.maxPrice);
+  syncPricePresetButtons();
+  renderCatalog();
+}
+
+function toggleHighlightFilter(key, checked) {
+  if (key === 'onlySale') {
+    StoreState.onlySale = Boolean(checked);
+    const box = document.getElementById('filterOnSale');
+    if (box) box.checked = StoreState.onlySale;
+  } else if (key === 'onlyVideo') {
+    StoreState.onlyVideo = Boolean(checked);
+    const box = document.getElementById('filterWithVideo');
+    if (box) box.checked = StoreState.onlyVideo;
+  }
+  renderCatalog();
+}
+
+function clearCatalogSearch() {
+  StoreState.searchQuery = '';
+  const searchInput = document.getElementById('catalogSearchInput');
+  const sidebarSearchInput = document.getElementById('catalogSidebarSearch');
+  if (searchInput) searchInput.value = '';
+  if (sidebarSearchInput) sidebarSearchInput.value = '';
+  renderCatalog();
+}
+
+function resetCatalogFilters() {
+  StoreState.activeCategory = 'All';
+  StoreState.styleFilter = 'All';
+  StoreState.onlySale = false;
+  StoreState.onlyVideo = false;
+  StoreState.searchQuery = '';
+  StoreState.minPrice = null;
+  StoreState.maxPrice = null;
+
+  document.querySelectorAll('.filter-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.category === 'All');
+  });
+  document.querySelectorAll('.style-filter-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.style === 'All');
+  });
+
+  const priceMinInput = document.getElementById('priceMin');
+  const priceMaxInput = document.getElementById('priceMax');
+  const saleCheckbox = document.getElementById('filterOnSale');
+  const videoCheckbox = document.getElementById('filterWithVideo');
+  const searchInput = document.getElementById('catalogSearchInput');
+  const sidebarSearchInput = document.getElementById('catalogSidebarSearch');
+
+  if (priceMinInput) priceMinInput.value = '';
+  if (priceMaxInput) priceMaxInput.value = '';
+  if (saleCheckbox) saleCheckbox.checked = false;
+  if (videoCheckbox) videoCheckbox.checked = false;
+  if (searchInput) searchInput.value = '';
+  if (sidebarSearchInput) sidebarSearchInput.value = '';
+  syncPricePresetButtons();
+  renderCatalog();
+}
+
+let qvSlides = [];
+let qvSlideIndex = 0;
+
+function sameOriginMediaUrl(url) {
+  if (!url) return '';
+  return String(url).replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, window.location.origin);
+}
+
+function syncQuickViewVideoToggle(isPlaying) {
+  const toggleBtn = document.getElementById('qvVideoToggle');
+  if (!toggleBtn) return;
+  toggleBtn.classList.toggle('is-playing', isPlaying);
+}
+
+function renderQuickViewSlide(index) {
+  if (!qvSlides.length) return;
+  qvSlideIndex = ((index % qvSlides.length) + qvSlides.length) % qvSlides.length;
+
+  const slide = qvSlides[qvSlideIndex];
+  const imgEl = document.getElementById('qvImage');
+  const videoStage = document.getElementById('qvVideoStage');
+  const videoEl = document.getElementById('qvVideo');
+  const pill = document.getElementById('qvSlideIndicator');
+
+  if (slide.type === 'video' && videoStage && videoEl) {
+    if (imgEl) imgEl.hidden = true;
+    videoStage.hidden = false;
+    const resolvedUrl = sameOriginMediaUrl(slide.url);
+    const resolvedPoster = sameOriginMediaUrl(slide.poster || '');
+    if (videoEl.getAttribute('src') !== resolvedUrl) {
+      videoEl.src = resolvedUrl;
+      videoEl.poster = resolvedPoster;
+      videoEl.load();
+    }
+    syncQuickViewVideoToggle(!videoEl.paused && !videoEl.ended);
+    if (pill) {
+      pill.textContent = 'Video';
+      pill.hidden = qvSlides.length <= 1;
+    }
+  } else {
+    if (videoEl && !videoEl.paused) videoEl.pause();
+    if (videoStage) videoStage.hidden = true;
+    if (imgEl) {
+      imgEl.hidden = false;
+      imgEl.src = sameOriginMediaUrl(slide.url);
+      imgEl.alt = slide.alt || '';
+    }
+    if (pill) {
+      pill.textContent = `${qvSlideIndex + 1} / ${qvSlides.length}`;
+      pill.hidden = qvSlides.length <= 1;
+    }
+  }
+}
+
+async function toggleQuickViewVideo() {
+  const videoEl = document.getElementById('qvVideo');
+  if (!videoEl) return;
+  if (videoEl.paused || videoEl.ended) {
+    try {
+      await videoEl.play();
+    } catch (_) {
+      videoEl.muted = true;
+      await videoEl.play().catch(() => {});
+    }
+  } else {
+    videoEl.pause();
+  }
+}
+
 function openQuickView(productId) {
   const prod = CATALOG.find(p => p.id === productId);
   const modal = document.getElementById('quickViewModal');
@@ -544,8 +752,45 @@ function openQuickView(productId) {
   let selectedSize = prod.sizes?.[0] || '';
   let qty = 1;
 
-  document.getElementById('qvImage').src = prod.image;
-  document.getElementById('qvImage').alt = prod.name;
+  const images = Array.isArray(prod.gallery) && prod.gallery.length ? prod.gallery : [prod.image];
+  qvSlides = images.filter(Boolean).map((url) => ({ type: 'image', url, alt: prod.name }));
+  if (prod.video) {
+    qvSlides.push({ type: 'video', url: prod.video, poster: prod.image, alt: `${prod.name} video` });
+  }
+
+  const videoEl = document.getElementById('qvVideo');
+  if (videoEl) {
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+  }
+
+  const prevBtn = document.getElementById('qvMediaPrev');
+  const nextBtn = document.getElementById('qvMediaNext');
+  if (prevBtn) {
+    prevBtn.hidden = qvSlides.length <= 1;
+    prevBtn.onclick = () => renderQuickViewSlide(qvSlideIndex - 1);
+  }
+  if (nextBtn) {
+    nextBtn.hidden = qvSlides.length <= 1;
+    nextBtn.onclick = () => renderQuickViewSlide(qvSlideIndex + 1);
+  }
+
+  const videoToggle = document.getElementById('qvVideoToggle');
+  if (videoToggle) {
+    videoToggle.onclick = (event) => {
+      event.stopPropagation();
+      toggleQuickViewVideo();
+    };
+  }
+  if (videoEl) {
+    videoEl.onclick = toggleQuickViewVideo;
+    videoEl.onplay = () => syncQuickViewVideoToggle(true);
+    videoEl.onpause = () => syncQuickViewVideoToggle(false);
+    videoEl.onended = () => syncQuickViewVideoToggle(false);
+  }
+
+  renderQuickViewSlide(0);
+
   document.getElementById('qvCategory').textContent = prod.categoryName || prod.category;
   document.getElementById('qvTitle').textContent = prod.name;
   document.getElementById('qvPrice').innerHTML = `${formatPrice(prod.price)} ${prod.compareAt ? `<span class="price-compare">${formatPrice(prod.compareAt)}</span>` : ''}`;
@@ -590,6 +835,8 @@ function openQuickView(productId) {
 }
 
 function closeQuickView() {
+  const videoEl = document.getElementById('qvVideo');
+  if (videoEl && !videoEl.paused) videoEl.pause();
   document.getElementById('quickViewModal')?.classList.remove('open');
 }
 
@@ -679,54 +926,79 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Search Toggle
+  // Search Toggle & Sidebar Search Sync
   const searchBtn = document.getElementById('searchToggleBtn');
   const searchPanel = document.getElementById('searchBarPanel');
   const searchInput = document.getElementById('catalogSearchInput');
+  const sidebarSearchInput = document.getElementById('catalogSidebarSearch');
   searchBtn?.addEventListener('click', () => {
     searchPanel?.classList.toggle('open');
     if (searchPanel?.classList.contains('open')) searchInput?.focus();
   });
   searchInput?.addEventListener('input', e => {
     StoreState.searchQuery = e.target.value;
+    if (sidebarSearchInput) sidebarSearchInput.value = e.target.value;
     renderCatalog();
     document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  sidebarSearchInput?.addEventListener('input', e => {
+    StoreState.searchQuery = e.target.value;
+    if (searchInput) searchInput.value = e.target.value;
+    renderCatalog();
+  });
+
+  // Mobile Filter Toggle
+  const mobileFilterToggle = document.getElementById('mobileFilterToggle');
+  const catalogSidebar = document.getElementById('catalogSidebar');
+  mobileFilterToggle?.addEventListener('click', () => {
+    const isOpen = catalogSidebar?.classList.toggle('is-open');
+    mobileFilterToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  });
 
   // Sort Select
-  document.getElementById('catalogSort')?.addEventListener('change', e => {
+  const sortSelect = document.getElementById('catalogSort');
+  sortSelect?.addEventListener('change', e => {
     StoreState.sortBy = e.target.value;
     renderCatalog();
+  });
+
+  // Highlight Checkboxes
+  document.getElementById('filterOnSale')?.addEventListener('change', e => {
+    toggleHighlightFilter('onlySale', e.target.checked);
+  });
+  document.getElementById('filterWithVideo')?.addEventListener('change', e => {
+    toggleHighlightFilter('onlyVideo', e.target.checked);
   });
 
   const priceMinInput = document.getElementById('priceMin');
   const priceMaxInput = document.getElementById('priceMax');
   if (priceMinInput && priceMaxInput) {
     const prices = CATALOG.map(product => product.price).filter(Number.isFinite);
-    const minPrice = Math.floor(Math.min(...prices, 0));
-    const maxPrice = Math.ceil(Math.max(...prices, 0));
+    const catalogMinPrice = prices.length ? Math.floor(Math.min(...prices)) : 0;
+    const catalogMaxPrice = prices.length ? Math.ceil(Math.max(...prices)) : 5000;
 
-    priceMinInput.min = String(minPrice);
-    priceMinInput.max = String(maxPrice);
-    priceMinInput.placeholder = String(minPrice);
-    priceMinInput.value = String(minPrice);
-    priceMaxInput.min = String(minPrice);
-    priceMaxInput.max = String(maxPrice);
-    priceMaxInput.placeholder = String(maxPrice);
-    priceMaxInput.value = String(maxPrice);
-    StoreState.minPrice = minPrice;
-    StoreState.maxPrice = maxPrice;
+    priceMinInput.min = '0';
+    priceMinInput.max = String(catalogMaxPrice);
+    priceMinInput.placeholder = String(catalogMinPrice);
+    priceMaxInput.min = '0';
+    priceMaxInput.max = String(catalogMaxPrice);
+    priceMaxInput.placeholder = String(catalogMaxPrice);
 
     const applyPriceRange = () => {
-      const minPriceValue = Number(priceMinInput.value);
-      const maxPriceValue = Number(priceMaxInput.value);
-      StoreState.minPrice = priceMinInput.value === '' ? null : minPriceValue;
-      StoreState.maxPrice = priceMaxInput.value === '' ? null : maxPriceValue;
+      const rawMin = priceMinInput.value.trim();
+      const rawMax = priceMaxInput.value.trim();
+      const parsedMin = rawMin === '' ? null : Number(rawMin);
+      const parsedMax = rawMax === '' ? null : Number(rawMax);
+      StoreState.minPrice = parsedMin !== null && Number.isFinite(parsedMin) ? Math.max(0, parsedMin) : null;
+      StoreState.maxPrice = parsedMax !== null && Number.isFinite(parsedMax) ? Math.max(0, parsedMax) : null;
+      syncPricePresetButtons();
       renderCatalog();
     };
 
     priceMinInput.addEventListener('input', applyPriceRange);
     priceMaxInput.addEventListener('input', applyPriceRange);
+    priceMinInput.addEventListener('change', applyPriceRange);
+    priceMaxInput.addEventListener('change', applyPriceRange);
   }
 
   // Newsletter Form
@@ -740,10 +1012,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Render catalog with the selected category from the collections route or ?category= query parameter.
+  // Render catalog with the selected category or URL query parameters.
   if (document.getElementById('productsGrid')) {
-    const selectedCategory = window.storefrontSelectedCategory
-      || new URLSearchParams(window.location.search).get('category');
+    const params = new URLSearchParams(window.location.search);
+    const initialSort = params.get('sort');
+    if (initialSort && sortSelect && [...sortSelect.options].some(o => o.value === initialSort)) {
+      StoreState.sortBy = initialSort;
+      sortSelect.value = initialSort;
+    }
+    const initialStyle = params.get('style');
+    if (initialStyle === 'Stitched' || initialStyle === 'Unstitched') {
+      setStyleFilter(initialStyle);
+    }
+    const selectedCategory = window.storefrontSelectedCategory || params.get('category');
     if (selectedCategory) {
       setCategoryFilter(selectedCategory);
     } else {
