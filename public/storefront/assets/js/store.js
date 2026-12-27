@@ -495,6 +495,16 @@ function applyPromoCode(inputId = 'promoInput') {
 /* ==========================================================================
    Storefront Catalog & Quick View (index.html)
    ========================================================================== */
+function matchesSearchQuery(product, normalizedQuery) {
+  if (!normalizedQuery) return true;
+
+  return (product.name || '').toLowerCase().includes(normalizedQuery)
+    || (product.category || '').toLowerCase().includes(normalizedQuery)
+    || (product.categoryName || '').toLowerCase().includes(normalizedQuery)
+    || (Array.isArray(product.collections) && product.collections.some(c => c.toLowerCase().includes(normalizedQuery)))
+    || (product.description || '').toLowerCase().includes(normalizedQuery);
+}
+
 function getFilteredProducts() {
   const effectiveMin = StoreState.minPrice !== null && StoreState.maxPrice !== null
     ? Math.min(StoreState.minPrice, StoreState.maxPrice)
@@ -519,12 +529,7 @@ function getFilteredProducts() {
     const matchStyle = StoreState.styleFilter === 'All'
       || p.category === StoreState.styleFilter;
     const q = StoreState.searchQuery.trim().toLowerCase();
-    const matchSearch = !q
-      || p.name.toLowerCase().includes(q)
-      || p.category.toLowerCase().includes(q)
-      || (p.categoryName || '').toLowerCase().includes(q)
-      || (Array.isArray(p.collections) && p.collections.some(c => c.toLowerCase().includes(q)))
-      || (p.description || '').toLowerCase().includes(q);
+    const matchSearch = matchesSearchQuery(p, q);
     const matchMinPrice = effectiveMin === null || p.price >= effectiveMin;
     const matchMaxPrice = effectiveMax === null || p.price <= effectiveMax;
     const matchSale = !StoreState.onlySale || (Boolean(p.compareAt) && p.compareAt > p.price);
@@ -1001,56 +1006,155 @@ document.addEventListener('DOMContentLoaded', () => {
       setMobileMenu(false);
       closeCartDrawer();
       closeQuickView();
+      document.getElementById('searchBarPanel')?.classList.remove('open');
+      const resultsEl = document.getElementById('headerSearchResults');
+      if (resultsEl) resultsEl.hidden = true;
     }
   });
 
-  // Search Toggle & Debounced Sidebar Search Sync
+  // Search Toggle, Live Dropdown & Debounced Sidebar Search Sync
   const searchBtn = document.getElementById('searchToggleBtn');
+  const searchCloseBtn = document.getElementById('searchCloseBtn');
   const searchPanel = document.getElementById('searchBarPanel');
   const searchInput = document.getElementById('catalogSearchInput');
   const sidebarSearchInput = document.getElementById('catalogSidebarSearch');
+  const headerSearchResults = document.getElementById('headerSearchResults');
+  let fullSearchCatalogPromise = null;
+  let latestHeaderSearchToken = 0;
 
-  const applyCatalogSearch = (value, shouldScroll = false) => {
+  const getFullSearchCatalog = () => {
+    if (fullSearchCatalogPromise) return fullSearchCatalogPromise;
+
+    const catalogueUrl = searchPanel?.dataset.catalogueUrl;
+    if (!catalogueUrl) {
+      fullSearchCatalogPromise = Promise.resolve(CATALOG);
+      return fullSearchCatalogPromise;
+    }
+
+    fullSearchCatalogPromise = fetch(catalogueUrl, {
+      headers: { 'Accept': 'application/json' },
+      credentials: 'same-origin',
+    })
+      .then(response => (response.ok ? response.json() : null))
+      .then(payload => (Array.isArray(payload?.products) ? payload.products : CATALOG))
+      .catch(() => CATALOG);
+
+    return fullSearchCatalogPromise;
+  };
+
+  const renderHeaderSearchResults = async (rawValue) => {
+    if (!headerSearchResults) return;
+    const q = (rawValue || '').trim().toLowerCase();
+    if (!q) {
+      headerSearchResults.hidden = true;
+      headerSearchResults.innerHTML = '';
+      return;
+    }
+
+    const token = ++latestHeaderSearchToken;
+    const sourceCatalog = await getFullSearchCatalog();
+    if (token !== latestHeaderSearchToken) return;
+
+    const matches = sourceCatalog.filter(product => matchesSearchQuery(product, q));
+    const collectionsBaseUrl = searchPanel?.dataset.collectionsUrl || '/collections';
+    const viewAllHref = `${collectionsBaseUrl}?q=${encodeURIComponent(rawValue.trim())}`;
+
+    if (matches.length === 0) {
+      headerSearchResults.innerHTML = `
+        <div class="header-search-empty">
+          No ensembles matched "<strong>${escapeHTML(rawValue.trim())}</strong>". Try velvet, anarkali, cotton, or phiran.
+        </div>
+      `;
+      headerSearchResults.hidden = false;
+      return;
+    }
+
+    headerSearchResults.innerHTML = `
+      <div class="header-search-results-head">
+        <span>Showing ${Math.min(matches.length, 6)} of ${matches.length} matching ${matches.length === 1 ? 'style' : 'styles'}</span>
+        <a href="${escapeHTML(viewAllHref)}" class="header-search-view-all">View all results →</a>
+      </div>
+      <div class="header-search-results-list">
+        ${matches.slice(0, 6).map(prod => `
+          <a href="${escapeHTML(prod.url || `product.html?id=${encodeURIComponent(prod.id)}`)}" class="header-search-result-item">
+            <img src="${escapeHTML(sameOriginMediaUrl(prod.image))}" alt="${escapeHTML(prod.name)}" class="header-search-result-thumb" loading="lazy" decoding="async">
+            <div class="header-search-result-info">
+              <span class="header-search-result-title">${escapeHTML(prod.name)}</span>
+              <span class="header-search-result-meta">${escapeHTML(prod.categoryName || prod.category)}</span>
+              <span class="header-search-result-price">${formatPrice(prod.price)}</span>
+            </div>
+          </a>
+        `).join('')}
+      </div>
+    `;
+    headerSearchResults.hidden = false;
+  };
+
+  const applyCatalogSearch = (value, { updateHeaderDropdown = true, submitNavigation = false } = {}) => {
     StoreState.searchQuery = value;
     renderCatalog();
-    if (shouldScroll) {
-      document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    if (updateHeaderDropdown) {
+      renderHeaderSearchResults(value);
+    }
+
+    if (submitNavigation) {
+      const trimmed = value.trim();
+      const targetSection = document.getElementById('collection') || document.getElementById('collection-products');
+      const gridMatches = getFilteredProducts();
+      if (targetSection && document.getElementById('productsGrid') && (trimmed === '' || gridMatches.length > 0)) {
+        if (headerSearchResults) headerSearchResults.hidden = true;
+        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (trimmed !== '') {
+        const collectionsBaseUrl = searchPanel?.dataset.collectionsUrl || '/collections';
+        window.location.href = `${collectionsBaseUrl}?q=${encodeURIComponent(trimmed)}`;
+      }
     }
   };
   const debouncedCatalogSearch = debounce(applyCatalogSearch, 250);
 
   searchBtn?.addEventListener('click', () => {
-    searchPanel?.classList.toggle('open');
-    if (searchPanel?.classList.contains('open')) searchInput?.focus();
+    const isOpen = searchPanel?.classList.toggle('open');
+    if (isOpen) {
+      searchInput?.focus();
+      getFullSearchCatalog();
+      if (searchInput?.value.trim()) {
+        renderHeaderSearchResults(searchInput.value);
+      }
+    }
+  });
+  searchCloseBtn?.addEventListener('click', () => {
+    searchPanel?.classList.remove('open');
+    if (headerSearchResults) headerSearchResults.hidden = true;
   });
   searchInput?.addEventListener('input', e => {
     const val = e.target.value;
     if (sidebarSearchInput) sidebarSearchInput.value = val;
-    debouncedCatalogSearch(val, true);
+    debouncedCatalogSearch(val, { updateHeaderDropdown: true, submitNavigation: false });
   });
   searchInput?.addEventListener('search', e => {
     debouncedCatalogSearch.cancel();
     const val = e.target.value;
     if (sidebarSearchInput) sidebarSearchInput.value = val;
-    applyCatalogSearch(val, val.trim() !== '');
+    applyCatalogSearch(val, { updateHeaderDropdown: true, submitNavigation: false });
   });
   searchInput?.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       e.preventDefault();
       debouncedCatalogSearch.cancel();
-      applyCatalogSearch(e.target.value, true);
+      applyCatalogSearch(e.target.value, { updateHeaderDropdown: false, submitNavigation: true });
     }
   });
   sidebarSearchInput?.addEventListener('input', e => {
     const val = e.target.value;
     if (searchInput) searchInput.value = val;
-    debouncedCatalogSearch(val, false);
+    debouncedCatalogSearch(val, { updateHeaderDropdown: false, submitNavigation: false });
   });
   sidebarSearchInput?.addEventListener('search', e => {
     debouncedCatalogSearch.cancel();
     const val = e.target.value;
     if (searchInput) searchInput.value = val;
-    applyCatalogSearch(val, false);
+    applyCatalogSearch(val, { updateHeaderDropdown: false, submitNavigation: false });
   });
 
   // Mobile Filter Toggle
@@ -1128,6 +1232,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Render catalog with the selected category or URL query parameters.
   if (document.getElementById('productsGrid')) {
     const params = new URLSearchParams(window.location.search);
+    const initialQuery = params.get('q');
+    if (initialQuery) {
+      StoreState.searchQuery = initialQuery;
+      if (searchInput) searchInput.value = initialQuery;
+      if (sidebarSearchInput) sidebarSearchInput.value = initialQuery;
+    }
     const initialSort = params.get('sort');
     if (initialSort && sortSelect && [...sortSelect.options].some(o => o.value === initialSort)) {
       StoreState.sortBy = initialSort;

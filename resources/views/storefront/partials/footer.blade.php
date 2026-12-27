@@ -1,15 +1,4 @@
-public/storefront/assets/css/styles.css
-public/storefront/assets/js/store.js
-resources/css/admin.css
-resources/js/admin.js
-resources/views/layouts/storefront.blade.php
-resources/views/storefront/checkout.blade.php
-resources/views/storefront/collections.blade.php
-resources/views/storefront/product-preview.blade.php
-routes/web.php
-Please commit your changes or stash them before you merge.
-Aborting
-Updating 006f7b5..c5f130e<footer class="site-footer">
+<footer class="site-footer">
     <div class="container">
         <div class="footer-grid">
             <div class="footer-brand">

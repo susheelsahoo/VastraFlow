@@ -51,13 +51,14 @@
         </div>
     </div>
 
-    <div class="search-bar-panel" id="searchBarPanel">
+    <div class="search-bar-panel" id="searchBarPanel" data-catalogue-url="{{ route('storefront.catalogue') }}" data-collections-url="{{ route('storefront.collections') }}">
         <div class="container search-bar-inner">
             <div class="search-input-wrap">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="search" id="catalogSearchInput" placeholder="Search velvet suits, Pakistani phiran, Anarkali, kaftans, cotton suits...">
+                <input type="search" id="catalogSearchInput" placeholder="Search velvet suits, Pakistani phiran, Anarkali, kaftans, cotton suits..." autocomplete="off">
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('searchBarPanel').classList.remove('open')">Close</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="searchCloseBtn">Close</button>
         </div>
+        <div class="container header-search-results" id="headerSearchResults" hidden></div>
     </div>
 </header>

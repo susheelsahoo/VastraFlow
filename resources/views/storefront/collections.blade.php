@@ -11,7 +11,8 @@
     : 'Explore all categories and curated boutique collections at Gurniwaz Boutique.')
 
 @section('content')
-    @if (! $selectedCategory)
+    @php($searchQueryParam = trim((string) request()->query('q', '')))
+    @if (! $selectedCategory && $searchQueryParam === '')
         <section class="shop-page section-pad">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -67,7 +68,7 @@
         </section>
     @endif
 
-    <section class="{{ $selectedCategory ? 'shop-page ' : '' }}section-pad" id="collection-products" @unless ($selectedCategory) style="padding-top: 10px;" @endunless>
+    <section class="{{ ($selectedCategory || $searchQueryParam !== '') ? 'shop-page ' : '' }}section-pad" id="collection-products" @unless ($selectedCategory || $searchQueryParam !== '') style="padding-top: 10px;" @endunless>
         <div class="container">
             @if ($selectedCategory)
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -83,6 +84,23 @@
                         <span class="eyebrow">Filtered Collection</span>
                         <h1 class="section-heading">{{ $selectedCategory }}</h1>
                         <p>Browse published {{ $selectedCategory }} styles across Gurniwaz Boutique.</p>
+                    </div>
+                    <a href="{{ route('storefront.collections') }}" class="btn btn-outline-light btn-sm">View all collections</a>
+                </div>
+            @elseif ($searchQueryParam !== '')
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="{{ route('storefront.home') }}">Home</a>
+                    <span>/</span>
+                    <a href="{{ route('storefront.collections') }}">All Collections</a>
+                    <span>/</span>
+                    <span style="color: var(--ink-primary);">Search: {{ $searchQueryParam }}</span>
+                </nav>
+
+                <div class="policy-hero-banner">
+                    <div>
+                        <span class="eyebrow">Boutique Search</span>
+                        <h1 class="section-heading">Results for “{{ $searchQueryParam }}”</h1>
+                        <p>Showing matching ensembles across Gurniwaz Boutique.</p>
                     </div>
                     <a href="{{ route('storefront.collections') }}" class="btn btn-outline-light btn-sm">View all collections</a>
                 </div>
