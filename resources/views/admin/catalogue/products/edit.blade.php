@@ -21,7 +21,7 @@
     <div class="product-edit-banner mb-4">
         @php($primaryImage = $product->images->first())
         @if ($primaryImage)
-            <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image">
+            <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image" decoding="async">
         @else
             <div class="product-edit-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
         @endif

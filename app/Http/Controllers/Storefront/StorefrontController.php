@@ -395,7 +395,7 @@ class StorefrontController extends Controller
                     'productsCount' => $category->published_products_count,
                     'image' => $imagePath
                         ? Storage::disk('public')->url($imagePath)
-                        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg'),
+                        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.webp'),
                 ];
             })
             ->values()
@@ -462,7 +462,7 @@ class StorefrontController extends Controller
                 ->map(fn ($image): string => Storage::disk('public')->url($image->path))
                 ->values()
                 ->all();
-            $primaryImage = $gallery[0] ?? asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg');
+            $primaryImage = $gallery[0] ?? asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.webp');
 
             return [
                 'id' => (string) $product->getKey(),

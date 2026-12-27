@@ -8,7 +8,7 @@
     $primaryImage = $product->images->first();
     $primaryImageUrl = $primaryImage
         ? Storage::disk('public')->url($primaryImage->path)
-        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg');
+        : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.webp');
     $videoUrl = $product->videoUrl();
     $mediaSlides = $product->images
         ->map(fn ($image): array => [
@@ -103,11 +103,11 @@
     <section class="pdp-grid">
         <div class="pdp-gallery">
             <div class="pdp-main-img">
-                <img id="previewMainImage" src="{{ $primaryImageUrl }}" alt="{{ $primaryImage?->alt_text ?: $product->name }}">
+                <img id="previewMainImage" src="{{ $primaryImageUrl }}" alt="{{ $primaryImage?->alt_text ?: $product->name }}" decoding="async" fetchpriority="high">
 
                 @if ($videoUrl)
                     <div class="pdp-video-stage" id="previewVideoStage" hidden>
-                        <video id="previewMainVideo" preload="metadata" playsinline poster="{{ $primaryImageUrl }}">
+                        <video id="previewMainVideo" preload="none" playsinline poster="{{ $primaryImageUrl }}">
                             <source src="{{ $videoUrl }}">
                         </video>
                         <button type="button" class="media-play-toggle" id="previewVideoToggle" aria-label="Play product video">
@@ -136,7 +136,7 @@
                             data-slide-index="{{ $loop->index }}"
                             aria-label="{{ $slide['type'] === 'video' ? 'Play product video' : 'View product image '.($loop->index + 1) }}"
                         >
-                            <img src="{{ $slide['type'] === 'video' ? $slide['poster'] : $slide['url'] }}" alt="{{ $slide['alt'] }}">
+                            <img src="{{ $slide['type'] === 'video' ? $slide['poster'] : $slide['url'] }}" alt="{{ $slide['alt'] }}" loading="lazy" decoding="async">
                             @if ($slide['type'] === 'video')
                                 <span class="pdp-thumb-video-badge" aria-hidden="true">▶ Video</span>
                             @endif
@@ -272,7 +272,7 @@
                     <article class="product-card">
                         <div class="product-media">
                             <a href="{{ route('storefront.products.show', ['slug' => $relatedProduct->slug]) }}">
-                                <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy">
+                                <img src="{{ $relatedImage ? Storage::disk('public')->url($relatedImage->path) : asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.webp') }}" alt="{{ $relatedImage?->alt_text ?: $relatedProduct->name }}" loading="lazy" decoding="async">
                             </a>
                         </div>
                         <div class="product-card-body">
@@ -376,6 +376,7 @@
 
     const previewMediaSlides = {{ Illuminate\Support\Js::from($mediaSlides) }};
     let activeSlideIndex = 0;
+    let previewVideoSourcePendingReload = false;
 
     function syncVideoToggleUi(isPlaying) {
         const toggleBtn = document.getElementById('previewVideoToggle');
@@ -400,6 +401,10 @@
         if (slide.type === 'video' && videoStage && mainVideo) {
             if (mainImage) mainImage.hidden = true;
             videoStage.hidden = false;
+            if (previewVideoSourcePendingReload) {
+                mainVideo.load();
+                previewVideoSourcePendingReload = false;
+            }
             syncVideoToggleUi(!mainVideo.paused && !mainVideo.ended);
             if (indicator) indicator.textContent = 'Video';
         } else {
@@ -439,7 +444,7 @@
             const sameOriginSrc = videoSource.src.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, window.location.origin);
             if (sameOriginSrc !== videoSource.src) {
                 videoSource.src = sameOriginSrc;
-                previewMainVideo.load();
+                previewVideoSourcePendingReload = true;
             }
         }
     }

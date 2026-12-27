@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\MediaOptimizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -19,7 +20,7 @@ class ProductVideoUploadController extends Controller
 
     private const CHUNKS_DIRECTORY = 'products/videos/chunks';
 
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, MediaOptimizer $mediaOptimizer): JsonResponse
     {
         Gate::authorize('create', Product::class);
 
@@ -143,10 +144,12 @@ class ProductVideoUploadController extends Controller
                 return response()->json(['message' => 'Unsupported video format. Please upload MP4, WebM, or MOV.'], 422);
             }
 
+            $optimizedTmpPath = $mediaOptimizer->optimizeStoredVideo($tmpRelativePath, 'public');
+
             return response()->json([
                 'complete' => true,
-                'path' => $tmpRelativePath,
-                'url' => $disk->url($tmpRelativePath),
+                'path' => $optimizedTmpPath,
+                'url' => $disk->url($optimizedTmpPath),
                 'mime_type' => $detectedMime,
             ]);
         } finally {

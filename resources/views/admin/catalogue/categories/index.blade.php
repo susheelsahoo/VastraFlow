@@ -92,7 +92,7 @@
                 <article class="category-admin-card">
                     <div class="category-admin-image-wrap">
                         @if ($category->image_path)
-                            <img src="{{ Storage::disk('public')->url($category->image_path) }}" alt="{{ $category->name }} category image" class="category-admin-image">
+                            <img src="{{ Storage::disk('public')->url($category->image_path) }}" alt="{{ $category->name }} category image" class="category-admin-image" loading="lazy" decoding="async">
                         @else
                             <div class="category-admin-image-placeholder" aria-hidden="true">{{ mb_strtoupper(mb_substr($category->name, 0, 1)) }}</div>
                             <span class="category-image-missing">No image</span>

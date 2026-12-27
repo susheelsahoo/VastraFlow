@@ -3,8 +3,15 @@
 namespace Tests\Feature\Storefront;
 
 use App\Enums\PaymentStatus;
+use App\Enums\ProductClassification;
+use App\Enums\ProductStatus;
+use App\Models\Category;
+use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -60,6 +67,112 @@ class RazorpayPaymentTest extends TestCase
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
         $this->assertSame('payment_failed', $payment->order->fresh()->status);
         $this->assertNotNull($payment->fresh()->failed_at);
+    }
+
+    public function test_checkout_idempotency_key_prevents_duplicate_orders_and_double_payments(): void
+    {
+        config([
+            'services.razorpay.key_id' => 'rzp_test_store',
+            'services.razorpay.key_secret' => 'test_secret',
+        ]);
+
+        $store = Store::factory()->create(['is_active' => true]);
+        $category = Category::factory()->create(['is_active' => true]);
+        $product = Product::query()->create([
+            'category_id' => $category->getKey(),
+            'name' => 'Idempotent Suit',
+            'slug' => 'idempotent-suit',
+            'classification' => ProductClassification::Stitched->value,
+            'status' => ProductStatus::Published->value,
+            'price' => 1999.00,
+            'published_at' => now(),
+        ]);
+        $variant = ProductVariant::query()->create([
+            'product_id' => $product->getKey(),
+            'sku' => 'IDEM-001',
+            'barcode' => '999000000001',
+            'size' => 'M',
+            'colour' => 'Maroon',
+            'is_active' => true,
+        ]);
+        Inventory::query()->create([
+            'store_id' => $store->getKey(),
+            'product_variant_id' => $variant->getKey(),
+            'quantity_on_hand' => 5,
+            'quantity_reserved' => 0,
+        ]);
+
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response([
+                'id' => 'order_idem_111',
+                'amount' => 199900,
+                'currency' => 'INR',
+            ]),
+            'api.razorpay.com/v1/payments/pay_idem_111' => Http::response([
+                'id' => 'pay_idem_111',
+                'order_id' => 'order_idem_111',
+                'amount' => 199900,
+                'currency' => 'INR',
+                'status' => 'captured',
+            ]),
+        ]);
+
+        $payload = [
+            'email' => 'idem@example.test',
+            'first_name' => 'Simran',
+            'last_name' => 'Gill',
+            'address' => '100 Main St',
+            'city' => 'Chandigarh',
+            'postal_code' => '160009',
+            'delivery_method' => 'prepaid',
+            'idempotency_key' => '11111111-2222-4333-8444-555555555555',
+            'cart' => json_encode([[
+                'id' => $product->getKey(),
+                'qty' => 1,
+                'variant' => 'Maroon · M',
+                'variant_id' => $variant->getKey(),
+            ]]),
+        ];
+
+        $first = $this->postJson(route('storefront.checkout.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('razorpay_checkout.order_id', 'order_idem_111');
+
+        $second = $this->postJson(route('storefront.checkout.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('razorpay_checkout.order_id', 'order_idem_111');
+
+        $this->assertSame($first->json('razorpay_checkout.payment_id'), $second->json('razorpay_checkout.payment_id'));
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertSentCount(1);
+
+        $signature = hash_hmac('sha256', 'order_idem_111|pay_idem_111', 'test_secret');
+        $this->postJson(route('storefront.checkout.razorpay.verify'), [
+            'payment_id' => $first->json('razorpay_checkout.payment_id'),
+            'razorpay_order_id' => 'order_idem_111',
+            'razorpay_payment_id' => 'pay_idem_111',
+            'razorpay_signature' => $signature,
+        ])->assertOk()->assertJsonPath('verified', true);
+
+        $third = $this->postJson(route('storefront.checkout.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('already_paid', true);
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertSentCount(2);
+
+        $codPayload = [
+            ...$payload,
+            'delivery_method' => 'cod',
+            'idempotency_key' => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        ];
+        $this->post(route('storefront.checkout.store'), $codPayload)->assertRedirect(route('storefront.checkout'));
+        $this->post(route('storefront.checkout.store'), $codPayload)->assertRedirect(route('storefront.checkout'));
+
+        $this->assertDatabaseCount('orders', 2);
+        $this->assertDatabaseCount('payments', 2);
     }
 
     public function test_invalid_payment_signature_does_not_mark_payment_paid(): void

@@ -69,7 +69,7 @@ const renderCart = () => {
     container.hidden = cart.length === 0;
     container.innerHTML = cart.map((item, index) => `
         <article class="pos-cart-item">
-            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}">
+            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy" decoding="async">
             <div>
                 <h3>${escapeHTML(item.name)}</h3>
                 <p>${escapeHTML(item.variant)}</p>
@@ -232,7 +232,17 @@ document.querySelector('[data-pos-sale-form]')?.addEventListener('submit', (even
     document.querySelector('[data-complete-sale]').disabled = true;
 });
 
-document.querySelector('[data-product-search]')?.addEventListener('input', filterProducts);
+let productSearchTimer = null;
+const debouncedFilterProducts = () => {
+    window.clearTimeout(productSearchTimer);
+    productSearchTimer = window.setTimeout(filterProducts, 150);
+};
+
+document.querySelector('[data-product-search]')?.addEventListener('input', debouncedFilterProducts);
+document.querySelector('[data-product-search]')?.addEventListener('search', () => {
+    window.clearTimeout(productSearchTimer);
+    filterProducts();
+});
 document.querySelector('[data-discount-type]')?.addEventListener('change', renderCart);
 document.querySelector('[data-discount-value]')?.addEventListener('input', renderCart);
 document.addEventListener('keydown', (event) => {

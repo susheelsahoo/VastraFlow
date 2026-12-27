@@ -36,7 +36,7 @@
     @stack('overlays')
 
     @stack('catalogue-data')
-    <script src="{{ asset('storefront/assets/js/store.js') }}?v=22"></script>
+    <script src="{{ asset('storefront/assets/js/store.js') }}?v=23"></script>
     @stack('scripts')
 </body>
 

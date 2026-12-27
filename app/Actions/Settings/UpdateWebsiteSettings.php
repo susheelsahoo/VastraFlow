@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\WebsiteSetting;
+use App\Services\MediaOptimizer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -17,6 +18,8 @@ use Throwable;
 
 class UpdateWebsiteSettings
 {
+    public function __construct(private readonly MediaOptimizer $mediaOptimizer) {}
+
     /** @param array<string, mixed> $attributes */
     public function handle(
         WebsiteSetting $websiteSetting,
@@ -26,7 +29,15 @@ class UpdateWebsiteSettings
     ): WebsiteSetting {
         $storedLogoPath = null;
         if ($request->hasFile('logo')) {
-            $storedLogoPath = $request->file('logo')?->store('website', 'public');
+            $logoFile = $request->file('logo');
+            $storedLogoPath = $logoFile
+                ? $this->mediaOptimizer->storeOptimizedImage(
+                    $logoFile,
+                    'website',
+                    'public',
+                    (int) config('media.image.logo_max_dimension', 800),
+                )
+                : null;
             if (! is_string($storedLogoPath)) {
                 throw new RuntimeException('The website logo could not be stored.');
             }

@@ -45,10 +45,10 @@
         @endphp
         <div class="hero-visual">
           <div class="hero-image-frame">
-            <img src="{{ asset('ecommerce/assets/images/corduroy-dress-camel.jpeg') }}" alt="Camel Embroidered Corduroy Midi Dress">
+            <img src="{{ asset('ecommerce/assets/images/corduroy-dress-camel.webp') }}" alt="Camel Embroidered Corduroy Midi Dress" decoding="async" fetchpriority="high">
           </div>
           <a href="{{ $heroFeatured['url'] ?? route('storefront.collections') }}" class="hero-floating-card">
-            <img class="hero-floating-thumb" src="{{ $heroFeatured['image'] ?? asset('ecommerce/assets/images/punjabi-suit-royal-purple.jpeg') }}" alt="{{ $heroFeatured['name'] ?? 'Featured Gurniwaz Ensemble' }}">
+            <img class="hero-floating-thumb" src="{{ $heroFeatured['image'] ?? asset('ecommerce/assets/images/punjabi-suit-royal-purple.webp') }}" alt="{{ $heroFeatured['name'] ?? 'Featured Gurniwaz Ensemble' }}" loading="lazy" decoding="async">
             <div>
               <div class="hero-floating-tag">Latest Article</div>
               <div class="hero-floating-title">{{ $heroFeatured['name'] ?? 'Gurniwaz Boutique Edit' }}</div>
@@ -126,7 +126,7 @@
           <div class="categories-grid" data-category-track>
             @forelse ($categories as $category)
               <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}" class="category-card" aria-roledescription="slide">
-                <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
+                <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy" decoding="async">
                 <div class="category-card-body">
                   <div>
                     <div class="category-card-count">
@@ -183,7 +183,7 @@
     <section class="story-section" id="story">
       <div class="container story-grid">
         <div class="story-image-wrap">
-          <img src="{{ asset('ecommerce/assets/images/embroidered-suit-ivory-maroon.jpeg') }}" alt="Ivory and Maroon Embroidered Suit crafted at Gurniwaz">
+          <img src="{{ asset('ecommerce/assets/images/embroidered-suit-ivory-maroon.webp') }}" alt="Ivory and Maroon Embroidered Suit crafted at Gurniwaz" loading="lazy" decoding="async">
         </div>
         <div class="story-content">
           <span class="eyebrow" style="color: var(--accent-gold);">House of Gurniwaz</span>
@@ -224,7 +224,7 @@
             <div class="lookbook-items">
               @foreach ($trousseauItems as $item)
                 <a href="{{ $item['url'] }}" class="lookbook-item">
-                  <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy">
+                  <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy" decoding="async">
                   <div class="lookbook-item-info">
                     <h4>{{ $item['name'] }}</h4>
                     <span>{{ $item['swatches'][0]['name'] ?? ($item['categoryName'] ?? 'Boutique Edit') }} • {{ $item['sizes'][0] ?? 'Standard' }}</span>
@@ -240,7 +240,7 @@
           </div>
 
           <div class="lookbook-visual">
-            <img src="{{ $catalogue[3]['image'] ?? asset('ecommerce/assets/images/winter-flared-dress-mocha.jpeg') }}" alt="{{ $catalogue[3]['name'] ?? 'Gurniwaz Festive Trousseau Edit' }}">
+            <img src="{{ $catalogue[3]['image'] ?? asset('ecommerce/assets/images/winter-flared-dress-mocha.webp') }}" alt="{{ $catalogue[3]['name'] ?? 'Gurniwaz Festive Trousseau Edit' }}" loading="lazy" decoding="async">
           </div>
         </div>
       </div>

@@ -129,6 +129,7 @@
         <form id="checkoutForm" method="POST" action="{{ route('storefront.checkout.store') }}">
           @csrf
           <input type="hidden" name="cart" id="cartPayload">
+          <input type="hidden" name="idempotency_key" id="checkoutIdempotencyKey" value="{{ old('idempotency_key', $checkoutIdempotencyKey ?? '') }}">
           <div class="form-grid">
             <div class="form-field full">
               <label for="email">Contact Email / WhatsApp Updates</label>
@@ -236,7 +237,7 @@
       } else {
         container.innerHTML = StoreState.cart.map(item => `
           <div class="cart-item" style="border-color: var(--border-light);">
-            <img src="${item.image}" alt="${item.name}" style="width:64px; height:68px;">
+            <img src="${item.image}" alt="${item.name}" loading="lazy" decoding="async" style="width:64px; height:68px;">
             <div class="cart-item-details">
               <div class="cart-item-top">
                 <span class="cart-item-title">${item.name}</span>
@@ -260,6 +261,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       if (orderConfirmed && typeof StoreState !== 'undefined') {
+        try { sessionStorage.removeItem('gurniwaz_checkout_idem'); } catch (_) {}
         StoreState.cart = [];
         if (typeof saveState === 'function') saveState();
         if (typeof updateBadges === 'function') updateBadges();
@@ -280,7 +282,47 @@
       const paymentStatus = document.getElementById('checkoutPaymentStatus');
       const errorBox = document.getElementById('checkoutPaymentError');
       const paymentNote = document.getElementById('checkoutPaymentNote');
+      const idempotencyInput = document.getElementById('checkoutIdempotencyKey');
       const razorpayEnabled = {{ Illuminate\Support\Js::from((bool) $razorpayEnabled) }};
+      const IDEM_STORAGE_KEY = 'gurniwaz_checkout_idem';
+      let isSubmitting = false;
+
+      const generateKey = () => (window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : `gw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`);
+
+      const currentCartSignature = () => JSON.stringify(
+        (StoreState.cart || []).map(item => `${item.id}:${item.variantId || item.variant || ''}:${item.qty}`)
+      );
+
+      const syncCheckoutIdempotencyKey = (forceRotate = false) => {
+        if (!idempotencyInput) return '';
+        const sig = currentCartSignature();
+        let stored = null;
+        try {
+          stored = JSON.parse(sessionStorage.getItem(IDEM_STORAGE_KEY) || 'null');
+        } catch (_) {}
+
+        if (!forceRotate && stored?.key && stored?.sig === sig) {
+          idempotencyInput.value = stored.key;
+          return stored.key;
+        }
+
+        const freshKey = (!forceRotate && !stored?.sig && idempotencyInput.value)
+          ? idempotencyInput.value
+          : generateKey();
+        idempotencyInput.value = freshKey;
+        try {
+          sessionStorage.setItem(IDEM_STORAGE_KEY, JSON.stringify({ sig, key: freshKey }));
+        } catch (_) {}
+        return freshKey;
+      };
+
+      const clearStoredCheckoutIdempotencyKey = () => {
+        try { sessionStorage.removeItem(IDEM_STORAGE_KEY); } catch (_) {}
+      };
+
+      syncCheckoutIdempotencyKey(false);
 
       const showPaymentError = (message) => {
         if (errorBox) {
@@ -311,12 +353,17 @@
           if (paymentNote) {
             paymentNote.textContent = isCod
               ? 'Pay via cash or UPI when your order arrives at your doorstep.'
-              : 'Prepaid orders are paid securely through Razorpay (UPI, Cards, Wallets & NetBanking).';
+              : 'Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.';
           }
         });
       });
 
       checkoutForm?.addEventListener('submit', async (event) => {
+        if (isSubmitting) {
+          event.preventDefault();
+          return;
+        }
+
         clearPaymentError();
         document.getElementById('cartPayload').value = JSON.stringify(StoreState.cart.map(item => ({
           id: item.id,
@@ -324,6 +371,7 @@
           variant: item.variant,
           variant_id: item.variantId
         })));
+        syncCheckoutIdempotencyKey(false);
 
         if (StoreState.cart.length === 0) {
           event.preventDefault();
@@ -333,6 +381,11 @@
 
         const deliveryMethod = checkoutForm.querySelector('input[name="delivery_method"]:checked')?.value;
         if (deliveryMethod !== 'prepaid') {
+          isSubmitting = true;
+          if (checkoutSubmitButton) {
+            checkoutSubmitButton.disabled = true;
+            checkoutSubmitButton.textContent = 'Placing order...';
+          }
           return;
         }
 
@@ -342,6 +395,7 @@
           return;
         }
 
+        isSubmitting = true;
         checkoutSubmitButton.disabled = true;
         const originalLabel = checkoutSubmitButton.textContent;
         checkoutSubmitButton.textContent = 'Connecting to Razorpay...';
@@ -357,7 +411,18 @@
             credentials: 'same-origin',
           });
           const data = await response.json().catch(() => ({}));
+          if (data.already_paid && data.redirect_url) {
+            clearStoredCheckoutIdempotencyKey();
+            StoreState.cart = [];
+            if (typeof saveState === 'function') saveState();
+            if (typeof updateBadges === 'function') updateBadges();
+            window.location.href = data.redirect_url;
+            return;
+          }
           if (!response.ok || !data.razorpay_checkout) {
+            if ((response.status >= 400 && response.status < 500 && data.errors?.payment) || response.status >= 500) {
+              syncCheckoutIdempotencyKey(true);
+            }
             const firstError = Object.values(data.errors ?? {}).flat()[0];
             throw new Error(firstError ?? data.message ?? 'Could not start Razorpay Checkout. Please try again.');
           }
@@ -399,8 +464,13 @@
                   const firstError = Object.values(verificationData.errors ?? {}).flat()[0];
                   throw new Error(firstError ?? verificationData.message ?? 'Razorpay could not confirm the payment yet. Please retry shortly.');
                 }
+                clearStoredCheckoutIdempotencyKey();
+                StoreState.cart = [];
+                if (typeof saveState === 'function') saveState();
+                if (typeof updateBadges === 'function') updateBadges();
                 window.location.href = verificationData.redirect_url || window.location.href;
               } catch (error) {
+                isSubmitting = false;
                 checkoutSubmitButton.disabled = false;
                 checkoutSubmitButton.textContent = originalLabel;
                 showPaymentError(error.message || 'Unable to confirm payment.');
@@ -409,9 +479,10 @@
             modal: {
               ondismiss: () => {
                 if (!handled) {
+                  isSubmitting = false;
                   checkoutSubmitButton.disabled = false;
                   checkoutSubmitButton.textContent = originalLabel;
-                  showPaymentError('Payment was not completed. You can try again anytime.');
+                  showPaymentError('Payment was not completed. Click Pay Now to continue safely.');
                 }
               },
             },
@@ -438,6 +509,8 @@
                 });
               } catch (_) {}
             }
+            syncCheckoutIdempotencyKey(true);
+            isSubmitting = false;
             checkoutSubmitButton.disabled = false;
             checkoutSubmitButton.textContent = originalLabel;
             showPaymentError(errMeta?.description || 'Payment failed. Please retry or choose Cash on Delivery.');
@@ -445,6 +518,7 @@
 
           checkout.open();
         } catch (error) {
+          isSubmitting = false;
           checkoutSubmitButton.disabled = false;
           checkoutSubmitButton.textContent = originalLabel;
           showPaymentError(error.message || 'Could not start Razorpay Checkout. Please try again.');

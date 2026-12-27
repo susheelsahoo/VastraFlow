@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\MediaOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -19,7 +20,10 @@ use Throwable;
 
 class SaveProduct
 {
-    public function __construct(private readonly SetVariantQuantity $setVariantQuantity) {}
+    public function __construct(
+        private readonly SetVariantQuantity $setVariantQuantity,
+        private readonly MediaOptimizer $mediaOptimizer,
+    ) {}
 
     /** @param array<string, mixed> $attributes */
     public function handle(
@@ -100,7 +104,12 @@ class SaveProduct
                 /** @var list<UploadedFile> $uploadedImages */
                 $uploadedImages = $request->file('images', []);
                 foreach ($uploadedImages as $index => $uploadedImage) {
-                    $path = $uploadedImage->store('products', 'public');
+                    $path = $this->mediaOptimizer->storeOptimizedImage(
+                        $uploadedImage,
+                        'products',
+                        'public',
+                        (int) config('media.image.max_dimension', 1600),
+                    );
                     $storedPaths[] = $path;
                     $product->images()->create([
                         'path' => $path,

@@ -15,9 +15,11 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\RazorpayGateway;
 use App\Services\RazorpayGatewayException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +48,7 @@ class CheckoutController extends Controller
             'addresses' => $addresses,
             'defaultShippingAddress' => $defaultShippingAddress,
             'razorpayEnabled' => $razorpayGateway->isConfigured(),
+            'checkoutIdempotencyKey' => (string) Str::uuid(),
         ]);
     }
 
@@ -55,6 +58,7 @@ class CheckoutController extends Controller
         RazorpayGateway $razorpayGateway,
     ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
+        $idempotencyKey = $validated['idempotency_key'] ?? (string) Str::uuid();
 
         if ($validated['delivery_method'] === 'prepaid' && ! $razorpayGateway->isConfigured()) {
             if ($request->expectsJson()) {
@@ -108,114 +112,64 @@ class CheckoutController extends Controller
             return $item;
         });
 
-        $authenticatedCustomer = $request->user('customer');
+        ['order' => $order, 'payment' => $payment] = $this->resolveOrCreateIdempotentOrder(
+            $validated,
+            $cart,
+            $products,
+            $resolveCheckoutCustomer,
+            $request,
+            $idempotencyKey,
+        );
 
-        $order = DB::transaction(function () use ($validated, $cart, $products, $authenticatedCustomer, $resolveCheckoutCustomer, $request): Order {
-            $requestedQuantities = $cart->groupBy('variant_id')
-                ->map(fn ($items): int => (int) $items->sum('qty'));
-            $inventoriesByStore = Inventory::query()
-                ->whereIn('product_variant_id', $requestedQuantities->keys())
-                ->whereHas('store', fn ($query) => $query->where('is_active', true))
-                ->orderBy('store_id')
-                ->lockForUpdate()
-                ->get()
-                ->groupBy('store_id');
-            $hasFulfillableStore = $inventoriesByStore->contains(function ($storeInventories) use ($requestedQuantities): bool {
-                return $requestedQuantities->every(function (int $quantity, $variantId) use ($storeInventories): bool {
-                    $inventory = $storeInventories->first(
-                        fn (Inventory $candidate): bool => (int) $candidate->product_variant_id === (int) $variantId,
-                    );
+        if ($payment->status === PaymentStatus::Paid
+            || $order->payments()->where('status', PaymentStatus::Paid->value)->exists()) {
+            $this->flashOrderConfirmation($request, $order, $payment);
 
-                    return $inventory !== null && $inventory->availableQuantity() >= $quantity;
-                });
-            });
-
-            if (! $hasFulfillableStore) {
-                throw ValidationException::withMessages([
-                    'cart' => 'Your bag has more stock than one boutique can fulfil. Reduce the quantity or update your bag and try again.',
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'already_paid' => true,
+                    'redirect_url' => route('storefront.checkout'),
                 ]);
             }
 
-            $customer = $resolveCheckoutCustomer->handle(
-                $authenticatedCustomer instanceof Customer ? $authenticatedCustomer : null,
-                $validated,
-                $request,
-            );
-
-            $items = $cart->map(function (array $item) use ($products): array {
-                $product = $products->get((int) $item['id']);
-                $quantity = (int) $item['qty'];
-                $price = (float) $product->price;
-
-                return [
-                    'product_id' => $product->getKey(),
-                    'product_variant_id' => $item['variant_id'],
-                    'product_name' => $product->name,
-                    'variant' => $item['variant'] ?? null,
-                    'quantity' => $quantity,
-                    'unit_price' => $price,
-                    'line_total' => round($price * $quantity, 2),
-                ];
-            });
-            $subtotal = round($items->sum('line_total'), 2);
-
-            $order = Order::query()->create([
-                'order_number' => 'GNW-'.strtoupper(Str::random(12)),
-                'customer_id' => $customer->getKey(),
-                'customer_email' => strtolower($validated['email']),
-                'first_name' => $validated['first_name'],
-                'last_name' => $validated['last_name'],
-                'address' => $validated['address'],
-                'city' => $validated['city'],
-                'postal_code' => $validated['postal_code'],
-                'delivery_method' => $validated['delivery_method'],
-                'status' => 'pending',
-                'subtotal' => $subtotal,
-                'total' => $subtotal,
-            ]);
-            $order->items()->createMany($items->all());
-
-            if ($validated['delivery_method'] === 'prepaid') {
-                $order->payments()->create([
-                    'payment_method' => 'razorpay',
-                    'provider' => 'razorpay',
-                    'status' => PaymentStatus::Pending,
-                    'amount' => $subtotal,
-                    'currency' => 'INR',
-                ]);
-            }
-
-            return $order;
-        });
+            return redirect()->route('storefront.checkout');
+        }
 
         if ($validated['delivery_method'] === 'prepaid') {
-            /** @var Payment $payment */
-            $payment = $order->payments()->latest('id')->firstOrFail();
-            try {
-                $razorpayOrder = $razorpayGateway->createOrder($order);
-            } catch (RazorpayGatewayException $exception) {
-                $payment->update([
-                    'status' => PaymentStatus::Failed,
-                    'failed_at' => now(),
-                ]);
+            $razorpayOrderId = $payment->provider_reference;
+            $amountPaise = (int) round((float) $order->total * 100);
+            $currency = $payment->currency ?: 'INR';
 
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'errors' => ['payment' => [$exception->getMessage()]],
-                    ], 502);
+            if (! $razorpayOrderId) {
+                try {
+                    $razorpayOrder = $razorpayGateway->createOrder($order);
+                } catch (RazorpayGatewayException $exception) {
+                    $payment->update([
+                        'status' => PaymentStatus::Failed,
+                        'failed_at' => now(),
+                    ]);
+
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'errors' => ['payment' => [$exception->getMessage()]],
+                        ], 502);
+                    }
+
+                    return back()->withInput()->withErrors(['payment' => $exception->getMessage()]);
                 }
 
-                return back()->withInput()->withErrors(['payment' => $exception->getMessage()]);
+                $razorpayOrderId = $razorpayOrder['id'];
+                $amountPaise = $razorpayOrder['amount'];
+                $currency = $razorpayOrder['currency'] ?: 'INR';
+                $payment->update(['provider_reference' => $razorpayOrderId]);
             }
-
-            $payment->update(['provider_reference' => $razorpayOrder['id']]);
 
             $checkout = [
                 'key' => config('services.razorpay.key_id'),
-                'order_id' => $razorpayOrder['id'],
+                'order_id' => $razorpayOrderId,
                 'payment_id' => $payment->getKey(),
-                'amount' => $razorpayOrder['amount'],
-                'currency' => $razorpayOrder['currency'],
+                'amount' => $amountPaise,
+                'currency' => $currency,
                 'name' => trim($order->first_name.' '.$order->last_name),
                 'email' => $order->customer_email,
                 'order_number' => $order->order_number,
@@ -232,12 +186,166 @@ class CheckoutController extends Controller
             ]);
         }
 
-        return redirect()->route('storefront.checkout')->with([
-            'order_number' => $order->order_number,
-            'order_total' => $order->total,
-            'order_email' => $order->customer_email,
-            'order_delivery' => $order->delivery_method,
-            'order_name' => trim($order->first_name.' '.$order->last_name),
-        ]);
+        $this->flashOrderConfirmation($request, $order, $payment);
+
+        return redirect()->route('storefront.checkout');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  Collection<int, array<string, mixed>>  $cart
+     * @param  Collection<int, Product>  $products
+     * @return array{order: Order, payment: Payment}
+     */
+    private function resolveOrCreateIdempotentOrder(
+        array $validated,
+        Collection $cart,
+        Collection $products,
+        ResolveCheckoutCustomer $resolveCheckoutCustomer,
+        Request $request,
+        string $idempotencyKey,
+    ): array {
+        $authenticatedCustomer = $request->user('customer');
+
+        try {
+            return DB::transaction(function () use (
+                $validated,
+                $cart,
+                $products,
+                $authenticatedCustomer,
+                $resolveCheckoutCustomer,
+                $request,
+                $idempotencyKey,
+            ): array {
+                $existingPayment = Payment::query()
+                    ->with('order')
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingPayment && $existingPayment->order) {
+                    if ($existingPayment->status === PaymentStatus::Failed) {
+                        throw ValidationException::withMessages([
+                            'payment' => 'That payment attempt did not succeed. Please retry with a fresh payment attempt.',
+                        ]);
+                    }
+
+                    return [
+                        'order' => $existingPayment->order,
+                        'payment' => $existingPayment,
+                    ];
+                }
+
+                $requestedQuantities = $cart->groupBy('variant_id')
+                    ->map(fn ($items): int => (int) $items->sum('qty'));
+                $inventoriesByStore = Inventory::query()
+                    ->whereIn('product_variant_id', $requestedQuantities->keys())
+                    ->whereHas('store', fn ($query) => $query->where('is_active', true))
+                    ->orderBy('store_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->groupBy('store_id');
+                $hasFulfillableStore = $inventoriesByStore->contains(function ($storeInventories) use ($requestedQuantities): bool {
+                    return $requestedQuantities->every(function (int $quantity, $variantId) use ($storeInventories): bool {
+                        $inventory = $storeInventories->first(
+                            fn (Inventory $candidate): bool => (int) $candidate->product_variant_id === (int) $variantId,
+                        );
+
+                        return $inventory !== null && $inventory->availableQuantity() >= $quantity;
+                    });
+                });
+
+                if (! $hasFulfillableStore) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'Your bag has more stock than one boutique can fulfil. Reduce the quantity or update your bag and try again.',
+                    ]);
+                }
+
+                $customer = $resolveCheckoutCustomer->handle(
+                    $authenticatedCustomer instanceof Customer ? $authenticatedCustomer : null,
+                    $validated,
+                    $request,
+                );
+
+                $items = $cart->map(function (array $item) use ($products): array {
+                    $product = $products->get((int) $item['id']);
+                    $quantity = (int) $item['qty'];
+                    $price = (float) $product->price;
+
+                    return [
+                        'product_id' => $product->getKey(),
+                        'product_variant_id' => $item['variant_id'],
+                        'product_name' => $product->name,
+                        'variant' => $item['variant'] ?? null,
+                        'quantity' => $quantity,
+                        'unit_price' => $price,
+                        'line_total' => round($price * $quantity, 2),
+                    ];
+                });
+                $subtotal = round($items->sum('line_total'), 2);
+
+                $order = Order::query()->create([
+                    'order_number' => 'GNW-'.strtoupper(Str::random(12)),
+                    'customer_id' => $customer->getKey(),
+                    'customer_email' => strtolower($validated['email']),
+                    'first_name' => $validated['first_name'],
+                    'last_name' => $validated['last_name'],
+                    'address' => $validated['address'],
+                    'city' => $validated['city'],
+                    'postal_code' => $validated['postal_code'],
+                    'delivery_method' => $validated['delivery_method'],
+                    'status' => 'pending',
+                    'subtotal' => $subtotal,
+                    'total' => $subtotal,
+                ]);
+                $order->items()->createMany($items->all());
+
+                $payment = $order->payments()->create([
+                    'payment_method' => $validated['delivery_method'] === 'prepaid' ? 'razorpay' : 'cod',
+                    'provider' => $validated['delivery_method'] === 'prepaid' ? 'razorpay' : 'cod',
+                    'idempotency_key' => $idempotencyKey,
+                    'status' => PaymentStatus::Pending,
+                    'amount' => $subtotal,
+                    'currency' => 'INR',
+                ]);
+
+                return [
+                    'order' => $order,
+                    'payment' => $payment,
+                ];
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            $existingPayment = Payment::query()
+                ->with('order')
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingPayment && $existingPayment->order) {
+                return [
+                    'order' => $existingPayment->order,
+                    'payment' => $existingPayment,
+                ];
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function flashOrderConfirmation(Request $request, Order $order, Payment $payment): void
+    {
+        $isPaidOnline = $payment->status === PaymentStatus::Paid && $payment->provider === 'razorpay';
+
+        $request->session()->flash('order_number', $order->order_number);
+        $request->session()->flash('order_total', $order->total);
+        $request->session()->flash('order_email', $order->customer_email);
+        $request->session()->flash('order_delivery', $isPaidOnline ? 'razorpay' : $order->delivery_method);
+        $request->session()->flash('order_name', trim($order->first_name.' '.$order->last_name));
+
+        if ($isPaidOnline) {
+            $request->session()->flash('payment_status', 'paid');
+            if ($payment->provider_reference) {
+                $request->session()->flash('payment_reference', $payment->provider_reference);
+            }
+        }
     }
 }

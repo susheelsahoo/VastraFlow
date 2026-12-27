@@ -12,6 +12,24 @@ function escapeHTML(value) {
   })[character]);
 }
 
+function debounce(fn, wait = 250) {
+  let timerId = null;
+  const debounced = (...args) => {
+    window.clearTimeout(timerId);
+    timerId = window.setTimeout(() => {
+      timerId = null;
+      fn(...args);
+    }, wait);
+  };
+  debounced.cancel = () => {
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
+  };
+  return debounced;
+}
+
 const CATALOG = window.storefrontCatalog || [
   {
     id: 'asmaira-velvet-suit',
@@ -23,7 +41,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 4.9,
     reviews: 194,
-    image: '/ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg',
+    image: '/ecommerce/assets/images/velvet-cutwork-plazo-wine.webp',
     swatches: [
       { name: 'Royal Maroon', hex: '#7A1F2B' },
       { name: 'Deep Emerald', hex: '#1F4D3E' },
@@ -45,7 +63,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'new',
     rating: 4.9,
     reviews: 128,
-    image: '/ecommerce/assets/images/punjabi-suit-royal-purple.jpeg',
+    image: '/ecommerce/assets/images/punjabi-suit-royal-purple.webp',
     swatches: [
       { name: 'Emerald Zari', hex: '#1F4D3E' },
       { name: 'Wine Velvet', hex: '#6B1824' }
@@ -66,7 +84,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 5.0,
     reviews: 162,
-    image: '/ecommerce/assets/images/embroidered-suit-ivory-maroon.jpeg',
+    image: '/ecommerce/assets/images/embroidered-suit-ivory-maroon.webp',
     swatches: [
       { name: 'Peacock Slate', hex: '#2B4C65' },
       { name: 'Sindoor Maroon', hex: '#7A1F2B' },
@@ -88,7 +106,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 4.8,
     reviews: 89,
-    image: '/ecommerce/assets/images/corduroy-belted-dress-rust.jpeg',
+    image: '/ecommerce/assets/images/corduroy-belted-dress-rust.webp',
     swatches: [
       { name: 'Rust Terracotta', hex: '#9E522B' },
       { name: 'Charcoal Black', hex: '#262322' },
@@ -110,7 +128,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 4.9,
     reviews: 141,
-    image: '/ecommerce/assets/images/winter-suit-grey-47037.jpeg',
+    image: '/ecommerce/assets/images/winter-suit-grey-47037.webp',
     swatches: [
       { name: 'Mulberry Plum', hex: '#634257' },
       { name: 'Warm Sand', hex: '#C9B396' }
@@ -131,7 +149,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'new',
     rating: 4.9,
     reviews: 218,
-    image: '/ecommerce/assets/images/punjabi-suit-yellow-teal.jpeg',
+    image: '/ecommerce/assets/images/punjabi-suit-yellow-teal.webp',
     swatches: [
       { name: 'Sage Mist', hex: '#6E8574' },
       { name: 'Ivory Cream', hex: '#EAE2D4' },
@@ -153,7 +171,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'default',
     rating: 4.8,
     reviews: 74,
-    image: '/ecommerce/assets/images/winter-flared-dress-mocha.jpeg',
+    image: '/ecommerce/assets/images/winter-flared-dress-mocha.webp',
     swatches: [
       { name: 'Aubergine Plum', hex: '#4E2A4F' },
       { name: 'Crimson Wine', hex: '#7A1F2B' }
@@ -174,7 +192,7 @@ const CATALOG = window.storefrontCatalog || [
     badgeType: 'sale',
     rating: 5.0,
     reviews: 103,
-    image: '/ecommerce/assets/images/velvet-lehenga-choli-maroon.jpeg',
+    image: '/ecommerce/assets/images/velvet-lehenga-choli-maroon.webp',
     swatches: [
       { name: 'Sindoor Rust', hex: '#B85D43' },
       { name: 'Rani Pink', hex: '#9E2A5B' }
@@ -422,7 +440,7 @@ function renderCartDrawer() {
   footer.style.display = 'block';
   body.innerHTML = StoreState.cart.map((item, idx) => `
     <div class="cart-item">
-      <img src="${item.image}" alt="${item.name}">
+      <img src="${item.image}" alt="${item.name}" loading="lazy" decoding="async">
       <div class="cart-item-details">
         <div>
           <div class="cart-item-top">
@@ -602,7 +620,7 @@ function renderCatalog() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
           <a href="${escapeHTML(productUrl)}">
-            <img src="${escapeHTML(prod.image)}" alt="${escapeHTML(prod.name)}" loading="lazy">
+            <img src="${escapeHTML(prod.image)}" alt="${escapeHTML(prod.name)}" loading="lazy" decoding="async">
           </a>
         </div>
         <div class="product-card-body">
@@ -762,6 +780,7 @@ function renderQuickViewSlide(index) {
     const resolvedUrl = sameOriginMediaUrl(slide.url);
     const resolvedPoster = sameOriginMediaUrl(slide.poster || '');
     if (videoEl.getAttribute('src') !== resolvedUrl) {
+      videoEl.preload = 'metadata';
       videoEl.src = resolvedUrl;
       videoEl.poster = resolvedPoster;
       videoEl.load();
@@ -985,25 +1004,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Search Toggle & Sidebar Search Sync
+  // Search Toggle & Debounced Sidebar Search Sync
   const searchBtn = document.getElementById('searchToggleBtn');
   const searchPanel = document.getElementById('searchBarPanel');
   const searchInput = document.getElementById('catalogSearchInput');
   const sidebarSearchInput = document.getElementById('catalogSidebarSearch');
+
+  const applyCatalogSearch = (value, shouldScroll = false) => {
+    StoreState.searchQuery = value;
+    renderCatalog();
+    if (shouldScroll) {
+      document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+  const debouncedCatalogSearch = debounce(applyCatalogSearch, 250);
+
   searchBtn?.addEventListener('click', () => {
     searchPanel?.classList.toggle('open');
     if (searchPanel?.classList.contains('open')) searchInput?.focus();
   });
   searchInput?.addEventListener('input', e => {
-    StoreState.searchQuery = e.target.value;
-    if (sidebarSearchInput) sidebarSearchInput.value = e.target.value;
-    renderCatalog();
-    document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const val = e.target.value;
+    if (sidebarSearchInput) sidebarSearchInput.value = val;
+    debouncedCatalogSearch(val, true);
+  });
+  searchInput?.addEventListener('search', e => {
+    debouncedCatalogSearch.cancel();
+    const val = e.target.value;
+    if (sidebarSearchInput) sidebarSearchInput.value = val;
+    applyCatalogSearch(val, val.trim() !== '');
+  });
+  searchInput?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      debouncedCatalogSearch.cancel();
+      applyCatalogSearch(e.target.value, true);
+    }
   });
   sidebarSearchInput?.addEventListener('input', e => {
-    StoreState.searchQuery = e.target.value;
-    if (searchInput) searchInput.value = e.target.value;
-    renderCatalog();
+    const val = e.target.value;
+    if (searchInput) searchInput.value = val;
+    debouncedCatalogSearch(val, false);
+  });
+  sidebarSearchInput?.addEventListener('search', e => {
+    debouncedCatalogSearch.cancel();
+    const val = e.target.value;
+    if (searchInput) searchInput.value = val;
+    applyCatalogSearch(val, false);
   });
 
   // Mobile Filter Toggle
@@ -1054,10 +1101,17 @@ document.addEventListener('DOMContentLoaded', () => {
       renderCatalog();
     };
 
-    priceMinInput.addEventListener('input', applyPriceRange);
-    priceMaxInput.addEventListener('input', applyPriceRange);
-    priceMinInput.addEventListener('change', applyPriceRange);
-    priceMaxInput.addEventListener('change', applyPriceRange);
+    const debouncedPriceRange = debounce(applyPriceRange, 200);
+    priceMinInput.addEventListener('input', debouncedPriceRange);
+    priceMaxInput.addEventListener('input', debouncedPriceRange);
+    priceMinInput.addEventListener('change', () => {
+      debouncedPriceRange.cancel();
+      applyPriceRange();
+    });
+    priceMaxInput.addEventListener('change', () => {
+      debouncedPriceRange.cancel();
+      applyPriceRange();
+    });
   }
 
   // Newsletter Form

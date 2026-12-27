@@ -4,9 +4,9 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
         <div class="modal-media">
-            <img id="qvImage" src="" alt="">
+            <img id="qvImage" src="" alt="" loading="lazy" decoding="async">
             <div class="qv-video-stage" id="qvVideoStage" hidden>
-                <video id="qvVideo" preload="metadata" playsinline></video>
+                <video id="qvVideo" preload="none" playsinline></video>
                 <button type="button" class="media-play-toggle" id="qvVideoToggle" aria-label="Play product video">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
                 </button>

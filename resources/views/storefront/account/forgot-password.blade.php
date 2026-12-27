@@ -20,6 +20,9 @@
                 @if (session('status'))
                     <div class="account-status" role="status">{{ session('status') }}</div>
                 @endif
+                @if (session('mail_error'))
+                    <div class="account-error" role="alert">{{ session('mail_error') }}</div>
+                @endif
 
                 <form method="POST" action="{{ route('customer.password.email') }}">
                     @csrf

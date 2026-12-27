@@ -21,9 +21,74 @@ if (desktopSidebarToggle) {
     });
 }
 
+async function convertImageFileToWebp(file, maxDimension = 1600, quality = 0.82) {
+    if (!file || !file.type?.startsWith('image/') || file.type === 'image/webp' || file.type === 'image/svg+xml') {
+        return file;
+    }
+
+    try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const targetWidth = Math.max(1, Math.round(bitmap.width * scale));
+        const targetHeight = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            bitmap.close?.();
+            return file;
+        }
+
+        ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
+        bitmap.close?.();
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+        if (!blob || blob.size === 0 || blob.size >= file.size) {
+            return file;
+        }
+
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+        return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() });
+    } catch (_) {
+        return file;
+    }
+}
+
+function attachClientWebpOptimizer(input, maxDimension = 1600, onOptimized = null) {
+    if (!input) return;
+
+    input.addEventListener('change', async () => {
+        const files = Array.from(input.files || []);
+        if (!files.length || typeof DataTransfer === 'undefined') {
+            onOptimized?.(files);
+            return;
+        }
+
+        const form = input.closest('form');
+        const submitButton = form?.querySelector('button[type="submit"]');
+        const wasDisabled = Boolean(submitButton?.disabled);
+        if (submitButton) submitButton.disabled = true;
+
+        try {
+            const optimized = await Promise.all(files.map((file) => convertImageFileToWebp(file, maxDimension)));
+            const transfer = new DataTransfer();
+            optimized.forEach((file) => transfer.items.add(file));
+            input.files = transfer.files;
+            onOptimized?.(optimized);
+        } finally {
+            if (submitButton) submitButton.disabled = wasDisabled;
+        }
+    });
+}
+
+attachClientWebpOptimizer(document.getElementById('images'), 1600);
+attachClientWebpOptimizer(document.getElementById('logo'), 800);
+
 document.querySelectorAll('[data-category-image-input]').forEach((input) => {
-    input.addEventListener('change', () => {
-        const file = input.files?.[0];
+    attachClientWebpOptimizer(input, 1600, (files) => {
+        const file = files?.[0];
         const preview = input.closest('form')?.querySelector('[data-category-image-preview]');
         if (!file || !preview) {
             return;

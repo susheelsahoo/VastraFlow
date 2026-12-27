@@ -15,7 +15,7 @@
     <section class="pdp-grid">
       <div class="pdp-gallery">
         <div class="pdp-main-img">
-          <img id="pdpImage" src="{{ asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.jpeg') }}" alt="Gurniwaz couture photo">
+          <img id="pdpImage" src="{{ asset('ecommerce/assets/images/velvet-cutwork-plazo-wine.webp') }}" alt="Gurniwaz couture photo" decoding="async" fetchpriority="high">
         </div>
       </div>
 
@@ -159,7 +159,7 @@
         <article class="product-card">
           <div class="product-media">
             <a href="product.html?id=${prod.id}">
-              <img src="${prod.image}" alt="${prod.name}">
+              <img src="${prod.image}" alt="${prod.name}" loading="lazy" decoding="async">
             </a>
             <div class="product-hover-actions">
               <button class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>

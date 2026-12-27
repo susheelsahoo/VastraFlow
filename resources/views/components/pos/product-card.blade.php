@@ -24,7 +24,7 @@
     data-variant="{{ $variant }}"
 >
     <div class="pos-product-media">
-        <img src="{{ $image }}" alt="{{ $name }}">
+        <img src="{{ $image }}" alt="{{ $name }}" loading="lazy" decoding="async">
         <span @class(['pos-stock-badge', 'is-low' => $stock > 0 && $stock <= 4, 'is-out' => $stock <= 0])>{{ $stock > 0 ? $stock.' in stock' : 'Out of stock' }}</span>
     </div>
     <div class="pos-product-body">

@@ -225,7 +225,7 @@
                     <div class="d-grid gap-3">
                         @foreach ($product->images as $image)
                             <div class="product-existing-image">
-                                <img src="{{ Storage::disk('public')->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}" class="catalogue-image-preview">
+                                <img src="{{ Storage::disk('public')->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}" class="catalogue-image-preview" loading="lazy" decoding="async">
                                 <div class="product-existing-image-controls">
                                 <label for="image_sort_order_{{ $image->id }}" class="form-label small fw-semibold">Display order</label>
                                 <input type="number" id="image_sort_order_{{ $image->id }}" name="image_sort_order[{{ $image->id }}]" value="{{ old('image_sort_order.'.$image->id, $image->sort_order) }}" class="form-control form-control-sm" min="0">

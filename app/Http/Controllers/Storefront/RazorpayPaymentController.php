@@ -29,7 +29,18 @@ class RazorpayPaymentController extends Controller
             ->where('provider_reference', $attributes['razorpay_order_id'])
             ->firstOrFail();
 
-        if ($payment->status === PaymentStatus::Paid) {
+        if ($payment->status === PaymentStatus::Paid
+            || ($payment->order && $payment->order->payments()->where('status', PaymentStatus::Paid->value)->exists())) {
+            $order = $payment->order;
+            if ($order) {
+                $request->session()->flash('order_number', $order->order_number);
+                $request->session()->flash('order_total', $order->total);
+                $request->session()->flash('order_email', $order->customer_email);
+                $request->session()->flash('order_delivery', 'razorpay');
+                $request->session()->flash('order_name', trim($order->first_name.' '.$order->last_name));
+                $request->session()->flash('payment_status', 'paid');
+            }
+
             return response()->json([
                 'verified' => true,
                 'redirect_url' => route('storefront.checkout'),

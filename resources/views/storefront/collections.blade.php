@@ -46,7 +46,7 @@
                 <div class="categories-grid categories-grid--wrap">
                     @forelse ($categories as $category)
                         <a href="{{ route('storefront.collections.category', ['category' => $category['slug']]) }}" class="category-card">
-                            <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy">
+                            <img src="{{ $category['image'] }}" alt="{{ $category['name'] }} collection" loading="lazy" decoding="async">
                             <div class="category-card-body">
                                 <div>
                                     <div class="category-card-count">

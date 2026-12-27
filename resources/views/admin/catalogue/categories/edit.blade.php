@@ -48,7 +48,7 @@
                             <td>
                                 <div class="catalogue-product-cell">
                                     @if ($primaryImage)
-                                        <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image">
+                                        <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" class="catalogue-product-image" loading="lazy" decoding="async">
                                     @else
                                         <span class="catalogue-product-image catalogue-product-image-placeholder" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
                                     @endif

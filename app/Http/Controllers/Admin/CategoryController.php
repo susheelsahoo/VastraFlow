@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Services\MediaOptimizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -66,10 +67,13 @@ class CategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCategoryRequest $request): RedirectResponse
+    public function store(StoreCategoryRequest $request, MediaOptimizer $mediaOptimizer): RedirectResponse
     {
         $attributes = $request->validated();
-        $imagePath = $request->file('image')?->store('categories', 'public');
+        $imageFile = $request->file('image');
+        $imagePath = $imageFile
+            ? $mediaOptimizer->storeOptimizedImage($imageFile, 'categories', 'public', (int) config('media.image.max_dimension', 1600))
+            : null;
 
         if ($request->hasFile('image') && ! is_string($imagePath)) {
             throw new RuntimeException('The category image could not be stored.');
@@ -114,10 +118,13 @@ class CategoryController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateCategoryRequest $request, Category $category): RedirectResponse
+    public function update(UpdateCategoryRequest $request, Category $category, MediaOptimizer $mediaOptimizer): RedirectResponse
     {
         $attributes = $request->validated();
-        $imagePath = $request->file('image')?->store('categories', 'public');
+        $imageFile = $request->file('image');
+        $imagePath = $imageFile
+            ? $mediaOptimizer->storeOptimizedImage($imageFile, 'categories', 'public', (int) config('media.image.max_dimension', 1600))
+            : null;
 
         if ($request->hasFile('image') && ! is_string($imagePath)) {
             throw new RuntimeException('The category image could not be stored.');
