@@ -71,6 +71,9 @@
                         </tbody>
                         <tfoot>
                             <tr><th colspan="3" class="text-end">Subtotal</th><td class="text-end">₹{{ number_format((float) $order->subtotal, 2) }}</td></tr>
+                            @if ((float) $order->discount_amount > 0)
+                                <tr><th colspan="3" class="text-end">Promo discount</th><td class="text-end text-success">−₹{{ number_format((float) $order->discount_amount, 2) }}</td></tr>
+                            @endif
                             <tr><th colspan="3" class="text-end">Order total</th><td class="text-end">₹{{ number_format((float) $order->total, 2) }}</td></tr>
                         </tfoot>
                     </table>

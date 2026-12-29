@@ -130,6 +130,7 @@
           @csrf
           <input type="hidden" name="cart" id="cartPayload">
           <input type="hidden" name="idempotency_key" id="checkoutIdempotencyKey" value="{{ old('idempotency_key', $checkoutIdempotencyKey ?? '') }}">
+          <input type="hidden" name="promo_code" id="checkoutPromoCode" value="{{ old('promo_code') }}">
           <div class="form-grid">
             <div class="form-field full">
               <label for="email">Contact Email / WhatsApp Updates</label>
@@ -200,6 +201,7 @@
             Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.
           </p>
           @error('payment')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+          @error('promo_code')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
           @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
         </form>
       </section>
@@ -210,6 +212,7 @@
         <div id="checkoutItems" style="display:flex; flex-direction:column; gap: 14px; margin-bottom: 20px;"></div>
 
         <div class="summary-line"><span>Subtotal</span><span id="coSubtotal">₹0</span></div>
+        <div class="summary-line" id="checkoutDiscountRow" style="display:none; color: var(--accent-sage);"><span id="checkoutDiscountLabel">Promo</span><span id="coDiscount">−₹0</span></div>
         <div class="summary-line"><span>Prepaid Shipping</span><span id="coShipping">Free</span></div>
         <div class="summary-line"><span>GST</span><span id="coTax">Included in prices</span></div>
         <div class="summary-line total" style="border-top: 1px solid var(--border-medium); padding-top: 12px;">
@@ -250,9 +253,16 @@
       }
 
       const subtotal = StoreState.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
+      const discount = Math.min(subtotal, Number(StoreState.promoDiscount || 0));
       const shipping = 0;
-      const total = subtotal;
+      const total = Math.max(0, subtotal - discount);
       document.getElementById('coSubtotal').textContent = formatPrice(subtotal);
+      const discountRow = document.getElementById('checkoutDiscountRow');
+      if (discountRow) {
+        discountRow.style.display = discount > 0 ? 'flex' : 'none';
+        document.getElementById('checkoutDiscountLabel').textContent = `Promo (${StoreState.promo})`;
+        document.getElementById('coDiscount').textContent = `−${formatPrice(discount)}`;
+      }
       document.getElementById('coShipping').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
       document.getElementById('expressCostLabel').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
       document.getElementById('coTax').textContent = 'Included in prices';
@@ -277,6 +287,11 @@
         document.getElementById('city').value = selected.dataset.city || '';
         document.getElementById('postal').value = selected.dataset.postal || '';
       });
+      document.getElementById('email')?.addEventListener('change', () => {
+        if (StoreState.promo && typeof refreshAppliedPromo === 'function') {
+          refreshAppliedPromo(true);
+        }
+      });
       const checkoutForm = document.getElementById('checkoutForm');
       const checkoutSubmitButton = document.getElementById('checkoutSubmitButton');
       const paymentStatus = document.getElementById('checkoutPaymentStatus');
@@ -292,7 +307,7 @@
         : `gw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`);
 
       const currentCartSignature = () => JSON.stringify(
-        (StoreState.cart || []).map(item => `${item.id}:${item.variantId || item.variant || ''}:${item.qty}`)
+        [StoreState.promo || '', ...(StoreState.cart || []).map(item => `${item.id}:${item.variantId || item.variant || ''}:${item.qty}`)]
       );
 
       const syncCheckoutIdempotencyKey = (forceRotate = false) => {
@@ -371,6 +386,7 @@
           variant: item.variant,
           variant_id: item.variantId
         })));
+        document.getElementById('checkoutPromoCode').value = StoreState.promo || '';
         syncCheckoutIdempotencyKey(false);
 
         if (StoreState.cart.length === 0) {

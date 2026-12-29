@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'order_number', 'store_id', 'customer_id', 'customer_email', 'first_name', 'last_name', 'address', 'city',
-    'postal_code', 'delivery_method', 'status', 'subtotal', 'total', 'completed_at',
+    'order_number', 'store_id', 'customer_id', 'coupon_id', 'customer_email', 'first_name', 'last_name', 'address', 'city',
+    'postal_code', 'delivery_method', 'status', 'subtotal', 'discount_amount', 'total', 'completed_at',
 ])]
 class Order extends Model
 {
@@ -24,6 +24,12 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** @return BelongsTo<Coupon, $this> */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     /** @return HasMany<OrderItem, $this> */
@@ -60,6 +66,7 @@ class Order extends Model
     {
         return [
             'subtotal' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'total' => 'decimal:2',
             'completed_at' => 'datetime',
         ];

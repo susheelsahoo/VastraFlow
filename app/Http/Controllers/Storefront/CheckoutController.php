@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
+use App\Http\Requests\ValidateStorefrontCouponRequest;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Order;
@@ -15,6 +16,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\RazorpayGateway;
 use App\Services\RazorpayGatewayException;
+use App\Services\StorefrontCouponService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +29,22 @@ use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
+    public function validateCoupon(
+        ValidateStorefrontCouponRequest $request,
+        StorefrontCouponService $couponService,
+    ): JsonResponse {
+        $attributes = $request->validated();
+        $subtotal = $couponService->subtotalForCart($attributes['cart']);
+        $quote = $couponService->quote($attributes['code'], $subtotal, $attributes['email'] ?? null);
+
+        return response()->json([
+            'code' => $quote['coupon']->code,
+            'discount_amount' => $quote['discount_amount'],
+            'subtotal' => $subtotal,
+            'total' => round($subtotal - $quote['discount_amount'], 2),
+        ]);
+    }
+
     public function create(Request $request, RazorpayGateway $razorpayGateway): View
     {
         $customer = $request->user('customer');
@@ -56,6 +74,7 @@ class CheckoutController extends Controller
         StoreOrderRequest $request,
         ResolveCheckoutCustomer $resolveCheckoutCustomer,
         RazorpayGateway $razorpayGateway,
+        StorefrontCouponService $couponService,
     ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
         $idempotencyKey = $validated['idempotency_key'] ?? (string) Str::uuid();
@@ -119,6 +138,7 @@ class CheckoutController extends Controller
             $resolveCheckoutCustomer,
             $request,
             $idempotencyKey,
+            $couponService,
         );
 
         if ($payment->status === PaymentStatus::Paid
@@ -204,6 +224,7 @@ class CheckoutController extends Controller
         ResolveCheckoutCustomer $resolveCheckoutCustomer,
         Request $request,
         string $idempotencyKey,
+        StorefrontCouponService $couponService,
     ): array {
         $authenticatedCustomer = $request->user('customer');
 
@@ -216,6 +237,7 @@ class CheckoutController extends Controller
                 $resolveCheckoutCustomer,
                 $request,
                 $idempotencyKey,
+                $couponService,
             ): array {
                 $existingPayment = Payment::query()
                     ->with('order')
@@ -283,10 +305,16 @@ class CheckoutController extends Controller
                     ];
                 });
                 $subtotal = round($items->sum('line_total'), 2);
+                $couponQuote = filled($validated['promo_code'] ?? null)
+                    ? $couponService->quote($validated['promo_code'], $subtotal, $validated['email'], lock: true)
+                    : null;
+                $discountAmount = $couponQuote['discount_amount'] ?? 0.0;
+                $total = round($subtotal - $discountAmount, 2);
 
                 $order = Order::query()->create([
                     'order_number' => 'GNW-'.strtoupper(Str::random(12)),
                     'customer_id' => $customer->getKey(),
+                    'coupon_id' => $couponQuote !== null ? $couponQuote['coupon']->getKey() : null,
                     'customer_email' => strtolower($validated['email']),
                     'first_name' => $validated['first_name'],
                     'last_name' => $validated['last_name'],
@@ -296,16 +324,21 @@ class CheckoutController extends Controller
                     'delivery_method' => $validated['delivery_method'],
                     'status' => 'pending',
                     'subtotal' => $subtotal,
-                    'total' => $subtotal,
+                    'discount_amount' => $discountAmount,
+                    'total' => $total,
                 ]);
                 $order->items()->createMany($items->all());
+
+                if ($couponQuote !== null) {
+                    $couponQuote['coupon']->increment('usage_count');
+                }
 
                 $payment = $order->payments()->create([
                     'payment_method' => $validated['delivery_method'] === 'prepaid' ? 'razorpay' : 'cod',
                     'provider' => $validated['delivery_method'] === 'prepaid' ? 'razorpay' : 'cod',
                     'idempotency_key' => $idempotencyKey,
                     'status' => PaymentStatus::Pending,
-                    'amount' => $subtotal,
+                    'amount' => $total,
                     'currency' => 'INR',
                 ]);
 

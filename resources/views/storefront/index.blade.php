@@ -211,7 +211,7 @@
       <div class="container">
         <div class="lookbook-box">
           <div>
-            <span class="eyebrow">Bridal &amp; Festive Edit • Code GURNIWAZ10</span>
+            <span class="eyebrow">Bridal &amp; Festive Edit</span>
             <h2 class="section-heading" style="margin-top: 10px;">The Festive Trousseau Set</h2>
             <p style="color: var(--ink-secondary); margin-top: 10px;">
               Curate your wedding season wardrobe with our signature Asmaira Velvet Suit, Noorani Phiran with Potli, and Hoor Bridal Organza ensemble.
@@ -291,8 +291,8 @@
       <div class="container">
         <div class="newsletter-card">
           <span class="eyebrow">Join the Gurniwaz Circle</span>
-          <h2 class="section-heading" style="margin-top: 8px;">Get Early Festive Drops &amp; 10% Off</h2>
-          <p>Subscribe for new velvet &amp; unstitched suit launches, trunk show invites, and instant privilege code <strong>GURNIWAZ10</strong>.</p>
+          <h2 class="section-heading" style="margin-top: 8px;">Get Early Festive Drops</h2>
+          <p>Subscribe for updates on new velvet and unstitched suit launches, trunk show invites, and boutique news.</p>
           <form class="newsletter-form" id="newsletterForm">
             <label for="newsletterEmail" class="sr-only">Email address</label>
             <input type="email" id="newsletterEmail" required placeholder="Enter your email address">

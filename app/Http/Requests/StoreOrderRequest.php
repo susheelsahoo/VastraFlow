@@ -21,6 +21,7 @@ class StoreOrderRequest extends FormRequest
             'city' => ['required', 'string', 'max:120'],
             'postal_code' => ['required', 'string', 'max:20'],
             'delivery_method' => ['required', 'in:prepaid,cod'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'idempotency_key' => ['nullable', 'string', 'min:16', 'max:160', 'regex:/^[a-zA-Z0-9_-]+$/'],
             'save_address' => ['sometimes', 'boolean'],
             'cart' => ['required', 'array', 'min:1', 'max:30'],
@@ -35,11 +36,15 @@ class StoreOrderRequest extends FormRequest
     {
         $cart = json_decode((string) $this->input('cart'), true);
         $idempotencyKey = $this->input('idempotency_key');
+        $promoCode = $this->input('promo_code');
 
         $this->merge([
             'cart' => is_array($cart) ? $cart : null,
             'idempotency_key' => is_string($idempotencyKey) && trim($idempotencyKey) !== ''
                 ? trim($idempotencyKey)
+                : null,
+            'promo_code' => is_string($promoCode) && trim($promoCode) !== ''
+                ? strtoupper(trim($promoCode))
                 : null,
         ]);
     }

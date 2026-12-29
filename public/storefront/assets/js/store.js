@@ -216,6 +216,7 @@ const StoreState = {
   wishlist: JSON.parse(localStorage.getItem('gurniwaz_wishlist') || '[]'),
   currency: 'INR',
   promo: localStorage.getItem('gurniwaz_promo') || '',
+  promoDiscount: Number(localStorage.getItem('gurniwaz_promo_discount') || 0),
   activeCategory: 'All',
   styleFilter: 'All',
   onlySale: false,
@@ -226,10 +227,14 @@ const StoreState = {
   maxPrice: null
 };
 
+let promoValidationSignature = '';
+let promoValidationRequest = 0;
+
 function saveState() {
   localStorage.setItem('gurniwaz_cart', JSON.stringify(StoreState.cart));
   localStorage.setItem('gurniwaz_wishlist', JSON.stringify(StoreState.wishlist));
   localStorage.setItem('gurniwaz_promo', StoreState.promo);
+  localStorage.setItem('gurniwaz_promo_discount', String(StoreState.promoDiscount));
 }
 
 function formatPrice(inrAmount) {
@@ -376,8 +381,7 @@ function toggleWishlist(productId) {
 
 function getCartTotals() {
   const subtotal = StoreState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const code = StoreState.promo.toUpperCase();
-  const discount = (code === 'GURNIWAZ10' || code === 'WELCOME10') ? Math.round(subtotal * 0.1) : 0;
+  const discount = Math.min(subtotal, Number(StoreState.promoDiscount || 0));
   const afterDiscount = Math.max(0, subtotal - discount);
   const shipping = afterDiscount === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : 149;
   return { subtotal, discount, shipping, total: afterDiscount + shipping };
@@ -471,25 +475,101 @@ function renderCartDrawer() {
   }
   document.getElementById('drawerShipping').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
   document.getElementById('drawerTotal').textContent = formatPrice(total);
+  const discountLabel = document.getElementById('drawerDiscountLabel');
+  if (discountLabel) discountLabel.textContent = `Promo (${StoreState.promo})`;
+
+  if (StoreState.promo) {
+    refreshAppliedPromo();
+  }
 }
 
-function applyPromoCode(inputId = 'promoInput') {
+async function applyPromoCode(inputId = 'drawerPromoInput') {
   const input = document.getElementById(inputId);
   if (!input) return;
   const code = input.value.trim().toUpperCase();
-  if (code === 'GURNIWAZ10' || code === 'WELCOME10') {
-    StoreState.promo = code;
+  if (!code) {
+    StoreState.promo = '';
+    StoreState.promoDiscount = 0;
+    promoValidationSignature = '';
     saveState();
+    document.getElementById('drawerPromoStatus').textContent = '';
     renderCartDrawer();
     if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
-    showToast(`Promo code ${code} applied (10% off)`);
-  } else if (!code) {
-    StoreState.promo = '';
-    saveState();
-    renderCartDrawer();
-  } else {
-    showToast('Try code GURNIWAZ10 for 10% off');
+    return;
   }
+
+  StoreState.promo = code;
+  StoreState.promoDiscount = 0;
+  input.value = code;
+  saveState();
+  await refreshAppliedPromo(true);
+}
+
+async function refreshAppliedPromo(force = false) {
+  if (!StoreState.promo || StoreState.cart.length === 0) return;
+
+  const input = document.getElementById('drawerPromoInput');
+  const status = document.getElementById('drawerPromoStatus');
+  const signature = JSON.stringify([
+    StoreState.promo,
+    document.getElementById('email')?.value.trim().toLowerCase() || '',
+    StoreState.cart.map(item => [item.id, item.variantId || item.variant || '', item.qty]),
+  ]);
+  if (!force && signature === promoValidationSignature) return;
+
+  promoValidationSignature = signature;
+  const requestId = ++promoValidationRequest;
+  StoreState.promoDiscount = 0;
+  saveState();
+  if (status) status.textContent = 'Checking promo code…';
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+
+  try {
+    const response = await fetch(input?.dataset.validateUrl || '/checkout/coupon/validate', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        code: StoreState.promo,
+        email: document.getElementById('email')?.value.trim() || null,
+        cart: StoreState.cart.map(item => ({ id: item.id, qty: item.qty })),
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const firstError = Object.values(data.errors || {}).flat()[0];
+      throw new Error(firstError || 'This promo code could not be applied.');
+    }
+    if (requestId !== promoValidationRequest || signature !== JSON.stringify([
+      StoreState.promo,
+      document.getElementById('email')?.value.trim().toLowerCase() || '',
+      StoreState.cart.map(item => [item.id, item.variantId || item.variant || '', item.qty]),
+    ])) return;
+
+    StoreState.promo = data.code;
+    StoreState.promoDiscount = Number(data.discount_amount || 0);
+    saveState();
+    if (input && input.value.trim() === '') input.value = StoreState.promo;
+    if (status) status.textContent = StoreState.promoDiscount > 0
+      ? `Promo code ${StoreState.promo} applied.`
+      : `Promo code ${StoreState.promo} is valid, but no discount applies to this order.`;
+  } catch (error) {
+    if (requestId !== promoValidationRequest) return;
+    StoreState.promo = '';
+    StoreState.promoDiscount = 0;
+    promoValidationSignature = '';
+    saveState();
+    if (input) input.value = '';
+    if (status) status.textContent = error.message;
+  }
+
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
 }
 
 /* ==========================================================================
@@ -1224,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emailInput = document.getElementById('newsletterEmail');
     const feedback = document.getElementById('newsletterFeedback');
     if (emailInput && feedback) {
-      feedback.textContent = `Welcome to Gurniwaz — your 10% privilege code GURNIWAZ10 has been sent to ${emailInput.value}.`;
+      feedback.textContent = `Thank you for joining the Gurniwaz Circle, ${emailInput.value}.`;
       emailInput.value = '';
     }
   });

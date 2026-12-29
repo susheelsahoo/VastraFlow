@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <base href="{{ asset('storefront') }}/">
     <title>@yield('title', $websiteMetaTitle ?: $websiteBrandName)</title>
     <meta name="application-name" content="{{ $websiteBrandName }}">
@@ -36,7 +37,7 @@
     @stack('overlays')
 
     @stack('catalogue-data')
-    <script src="{{ asset('storefront/assets/js/store.js') }}?v=24"></script>
+    <script src="{{ asset('storefront/assets/js/store.js') }}?v=25"></script>
     @stack('scripts')
 </body>
 

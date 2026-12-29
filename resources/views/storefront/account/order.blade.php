@@ -75,6 +75,12 @@
                     <span>Subtotal</span>
                     <span>₹{{ number_format((float) $order->subtotal, 2) }}</span>
                 </div>
+                @if ((float) $order->discount_amount > 0)
+                    <div class="summary-line">
+                        <span>Promo discount</span>
+                        <span>−₹{{ number_format((float) $order->discount_amount, 2) }}</span>
+                    </div>
+                @endif
                 <div class="summary-line total" style="border-top: 1px solid var(--border-medium); padding-top: 12px;">
                     <span>Total Paid</span>
                     <span>₹{{ number_format((float) $order->total, 2) }}</span>

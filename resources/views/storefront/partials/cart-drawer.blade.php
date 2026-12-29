@@ -18,15 +18,16 @@
 
     <div class="drawer-footer" id="cartDrawerFooter">
         <div class="promo-row">
-            <input type="text" id="drawerPromoInput" placeholder="Promo code (try GURNIWAZ10)">
-            <button class="btn btn-secondary btn-sm" onclick="applyPromoCode('drawerPromoInput')">Apply</button>
+            <input type="text" id="drawerPromoInput" data-validate-url="{{ route('storefront.checkout.coupon.validate') }}" placeholder="Enter promo code" aria-label="Promo code">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="applyPromoCode('drawerPromoInput')">Apply</button>
         </div>
+        <p id="drawerPromoStatus" role="status" aria-live="polite" style="margin: -8px 0 12px; font-size: 0.8rem;"></p>
         <div class="summary-line">
             <span>Subtotal</span>
             <span id="drawerSubtotal">₹0</span>
         </div>
         <div class="summary-line" id="drawerDiscountRow" style="display:none; color: var(--accent-sage);">
-            <span>Promo (10% Off)</span>
+            <span id="drawerDiscountLabel">Promo</span>
             <span id="drawerDiscount">-₹0</span>
         </div>
         <div class="summary-line">

@@ -62,6 +62,9 @@ Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewControll
     ->name('storefront.products.reviews.store');
 Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
 Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
+Route::post('/checkout/coupon/validate', [CheckoutController::class, 'validateCoupon'])
+    ->middleware('throttle:20,1')
+    ->name('storefront.checkout.coupon.validate');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.checkout.store');
 Route::post('/checkout/razorpay/verify', [RazorpayPaymentController::class, 'verify'])
     ->middleware('throttle:15,1')
