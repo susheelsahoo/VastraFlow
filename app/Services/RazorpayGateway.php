@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class RazorpayGateway
 {
@@ -32,6 +33,16 @@ class RazorpayGateway
                 ])
                 ->throw();
         } catch (ConnectionException|RequestException $exception) {
+            $context = ['order_number' => $order->order_number];
+            if ($exception instanceof RequestException) {
+                $context['provider_status'] = $exception->response->status();
+                $context['provider_error_code'] = $exception->response->json('error.code');
+                $context['provider_error_description'] = $exception->response->json('error.description');
+            } else {
+                $context['connection_error'] = $exception->getMessage();
+            }
+
+            Log::warning('Razorpay order creation failed.', $context);
             throw new RazorpayGatewayException('Razorpay could not start the payment. Please try again.', previous: $exception);
         }
 
