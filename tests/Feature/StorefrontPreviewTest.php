@@ -22,8 +22,9 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.index');
         $response->assertSee('GURNIWAZ');
-        $response->assertSee('First Order Offer');
-        $response->assertSee('GURNIWAZ10');
+        $response->assertSee('Shopping Bag');
+        $response->assertSee('Apply an active store promo code at checkout');
+        $response->assertDontSee('GURNIWAZ10');
         $response->assertSee('Client Care');
     }
 
@@ -34,7 +35,7 @@ class StorefrontPreviewTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('storefront.product');
         $response->assertSee('Ensemble Details');
-        $response->assertSee('First Order Offer');
+        $response->assertSee('Shopping Bag');
         $response->assertSee('Client Care');
     }
 

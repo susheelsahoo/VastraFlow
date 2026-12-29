@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Services\MediaOptimizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -48,7 +49,7 @@ class ProductVideoUploadController extends Controller
         }
 
         $chunkDirRelative = self::CHUNKS_DIRECTORY.'/'.$uploadId;
-        /** @var \Illuminate\Http\UploadedFile $chunkFile */
+        /** @var UploadedFile $chunkFile */
         $chunkFile = $request->file('chunk');
         $disk->putFileAs($chunkDirRelative, $chunkFile, $chunkIndex.'.part');
 

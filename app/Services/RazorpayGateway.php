@@ -8,6 +8,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class RazorpayGateway
 {
@@ -33,21 +34,23 @@ class RazorpayGateway
                 ])
                 ->throw();
         } catch (ConnectionException|RequestException $exception) {
-            $context = ['order_number' => $order->order_number];
-            if ($exception instanceof RequestException) {
-                $context['provider_status'] = $exception->response->status();
-                $context['provider_error_code'] = $exception->response->json('error.code');
-                $context['provider_error_description'] = $exception->response->json('error.description');
-            } else {
-                $context['connection_error'] = $exception->getMessage();
-            }
-
-            Log::warning('Razorpay order creation failed.', $context);
+            $this->logFailure('create_order', $exception, [
+                'order_number' => $order->order_number,
+                'amount_paise' => (int) round((float) $order->total * 100),
+                'currency' => 'INR',
+            ]);
             throw new RazorpayGatewayException('Razorpay could not start the payment. Please try again.', previous: $exception);
         }
 
         $data = $response->json();
         if (! is_array($data) || ! is_string($data['id'] ?? null)) {
+            Log::error('Razorpay returned an invalid order response.', [
+                'operation' => 'create_order',
+                'order_number' => $order->order_number,
+                'provider_status' => $response->status(),
+                'provider_request_id' => $response->header('X-Razorpay-Request-Id'),
+                'key_mode' => $this->keyMode(),
+            ]);
             throw new RazorpayGatewayException('Razorpay returned an invalid order response.');
         }
 
@@ -67,6 +70,7 @@ class RazorpayGateway
                 ->throw()
                 ->json();
         } catch (ConnectionException|RequestException $exception) {
+            $this->logFailure('fetch_payment', $exception);
             throw new RazorpayGatewayException('Razorpay payment status could not be checked. Please retry shortly.', previous: $exception);
         }
 
@@ -115,5 +119,47 @@ class RazorpayGateway
         }
 
         return $request;
+    }
+
+    /** @param array<string, scalar|null> $context */
+    private function logFailure(
+        string $operation,
+        ConnectionException|RequestException $exception,
+        array $context = [],
+    ): void {
+        $context = [
+            'operation' => $operation,
+            'key_mode' => $this->keyMode(),
+            'key_id_configured' => filled(config('services.razorpay.key_id')),
+            'key_secret_configured' => filled(config('services.razorpay.key_secret')),
+            ...$context,
+        ];
+
+        if ($exception instanceof RequestException) {
+            $context['provider_status'] = $exception->response->status();
+            $context['provider_request_id'] = $exception->response->header('X-Razorpay-Request-Id');
+            foreach (['code', 'description', 'source', 'step', 'reason'] as $field) {
+                $value = $exception->response->json('error.'.$field);
+                if (is_string($value)) {
+                    $context['provider_error_'.$field] = Str::limit($value, 300);
+                }
+            }
+        } else {
+            $context['exception_class'] = $exception::class;
+            $context['connection_error'] = Str::limit($exception->getMessage(), 300);
+        }
+
+        Log::error('Razorpay API request failed.', $context);
+    }
+
+    private function keyMode(): string
+    {
+        $keyId = (string) config('services.razorpay.key_id');
+
+        return match (true) {
+            str_starts_with($keyId, 'rzp_test_') => 'test',
+            str_starts_with($keyId, 'rzp_live_') => 'live',
+            default => 'unknown',
+        };
     }
 }

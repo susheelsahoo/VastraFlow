@@ -12,8 +12,11 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
+use App\Services\RazorpayGateway;
+use App\Services\RazorpayGatewayException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class RazorpayPaymentTest extends TestCase
@@ -192,6 +195,50 @@ class RazorpayPaymentTest extends TestCase
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
         Http::assertNothingSent();
+    }
+
+    public function test_order_creation_failure_logs_provider_details_without_credentials(): void
+    {
+        config([
+            'services.razorpay.key_id' => 'rzp_test_store',
+            'services.razorpay.key_secret' => 'test_secret',
+        ]);
+        $payment = $this->createPendingPayment();
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response([
+                'error' => [
+                    'code' => 'BAD_REQUEST_ERROR',
+                    'description' => 'Authentication failed',
+                    'source' => 'internal',
+                    'step' => 'NA',
+                    'reason' => 'invalid_credentials',
+                ],
+            ], 401, ['X-Razorpay-Request-Id' => 'req_test_123']),
+        ]);
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(function (string $message, array $context): bool {
+                $this->assertSame('Razorpay API request failed.', $message);
+                $this->assertSame('create_order', $context['operation']);
+                $this->assertSame('test', $context['key_mode']);
+                $this->assertSame(401, $context['provider_status']);
+                $this->assertSame('BAD_REQUEST_ERROR', $context['provider_error_code']);
+                $this->assertSame('Authentication failed', $context['provider_error_description']);
+                $this->assertSame('req_test_123', $context['provider_request_id']);
+                $this->assertTrue($context['key_id_configured']);
+                $this->assertTrue($context['key_secret_configured']);
+                $this->assertArrayNotHasKey('key_secret', $context);
+
+                return true;
+            });
+
+        try {
+            app(RazorpayGateway::class)->createOrder($payment->order);
+            $this->fail('Razorpay order creation should fail for invalid credentials.');
+        } catch (RazorpayGatewayException $exception) {
+            $this->assertSame('Razorpay could not start the payment. Please try again.', $exception->getMessage());
+        }
     }
 
     public function test_valid_capture_webhook_marks_matching_payment_paid(): void
