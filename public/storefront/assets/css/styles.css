@@ -2311,12 +2311,12 @@ ul {
 
 .modal-media {
   position: relative;
-  background-color: var(--bg-card-img);
+  background-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  min-height: 360px;
+  padding: 0;
+  min-height: 0;
   max-height: calc(100vh - 32px);
   overflow: hidden;
 }
@@ -2325,7 +2325,7 @@ ul {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - 32px);
   object-fit: contain;
   object-position: center;
   display: block;
@@ -2425,19 +2425,25 @@ ul {
 
 .pdp-main-img {
   position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background-color: #FFFFFF;
-  border: 1px solid var(--border-light);
-  height: clamp(390px, calc(100vh - 235px), 580px);
+  background-color: transparent;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .pdp-main-img img {
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: clamp(390px, calc(100vh - 235px), 580px);
+  border-radius: var(--radius-lg);
   object-fit: contain;
   object-position: center;
 }
@@ -2445,12 +2451,12 @@ ul {
 .pdp-video-stage,
 .qv-video-stage {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: fit-content;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #FAF8F5 0%, #EFEAE1 100%);
+  background: transparent;
 }
 
 .pdp-video-stage[hidden],
@@ -2461,21 +2467,22 @@ ul {
 }
 
 .pdp-video-stage video {
+  display: block;
   width: auto;
   max-width: 100%;
-  height: 100%;
-  max-height: 100%;
-  border-radius: 10px;
+  height: auto;
+  max-height: clamp(390px, calc(100vh - 235px), 580px);
+  border-radius: var(--radius-lg);
   object-fit: contain;
   cursor: pointer;
 }
 
 .qv-video-stage video {
+  display: block;
   width: auto;
-  height: 100%;
+  height: auto;
   max-width: 100%;
-  max-height: 100%;
-  border-radius: 10px;
+  max-height: calc(100vh - 32px);
   object-fit: contain;
   cursor: pointer;
 }
@@ -2561,6 +2568,7 @@ ul {
 .pdp-thumbnails {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
 
@@ -3630,8 +3638,9 @@ ul {
     padding: 6px 0 40px;
   }
 
-  .pdp-main-img {
-    height: clamp(300px, 52vh, 440px);
+  .pdp-main-img img,
+  .pdp-video-stage video {
+    max-height: clamp(300px, 52vh, 440px);
   }
 
   .pdp-info {
@@ -3707,16 +3716,17 @@ ul {
 
   .modal-media {
     width: 100%;
-    height: clamp(230px, 38vh, 340px);
+    height: auto;
     min-height: 0;
-    max-height: none;
+    max-height: clamp(230px, 44vh, 380px);
     aspect-ratio: auto;
-    padding: 12px;
+    padding: 0;
   }
 
-  .modal-media img {
+  .modal-media img,
+  .qv-video-stage video {
     max-width: 100%;
-    max-height: 100%;
+    max-height: clamp(230px, 44vh, 380px);
   }
 
   .modal-body {

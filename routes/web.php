@@ -60,7 +60,7 @@ Route::get('/products/{slug}', StorefrontProductController::class)->name('storef
 Route::post('/products/{product:slug}/reviews', [StorefrontProductReviewController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('storefront.products.reviews.store');
-Route::view('/storefront/product.html', 'storefront.product')->name('storefront.product');
+Route::get('/storefront/product.html', [StorefrontController::class, 'legacyProduct'])->name('storefront.product');
 Route::get('/storefront/checkout.html', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/checkout/coupon/validate', [CheckoutController::class, 'validateCoupon'])
     ->middleware('throttle:20,1')

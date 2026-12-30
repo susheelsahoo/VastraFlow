@@ -155,26 +155,37 @@
       };
 
       const related = CATALOG.filter(p => p.id !== activeProduct.id).slice(0, 4);
-      document.getElementById('relatedGrid').innerHTML = related.map(prod => `
+      document.getElementById('relatedGrid').innerHTML = related.map(prod => {
+        const prodUrl = escapeHTML(prod.url || `product.html?id=${encodeURIComponent(prod.id)}`);
+        return `
         <article class="product-card">
           <div class="product-media">
-            <a href="product.html?id=${prod.id}">
-              <img src="${prod.image}" alt="${prod.name}" loading="lazy" decoding="async">
+            <a href="${prodUrl}">
+              <img src="${escapeHTML(prod.image)}" alt="${escapeHTML(prod.name)}" loading="lazy" decoding="async">
             </a>
             <div class="product-hover-actions">
-              <button class="quick-add-btn" onclick="addToCart('${prod.id}')">+ Quick Add</button>
+              <button class="quick-add-btn" onclick="addToCart('${escapeHTML(prod.id)}')">+ Quick Add</button>
             </div>
           </div>
           <div class="product-meta">
-            <span>${prod.category}</span>
-            <span class="product-rating">★ ${prod.rating}</span>
+            <span>${escapeHTML(prod.categoryName || prod.category)}</span>
+            ${prod.reviews ? `<span class="product-rating">★ ${escapeHTML(prod.rating)}</span>` : ''}
           </div>
-          <a href="product.html?id=${prod.id}" class="product-title">${prod.name}</a>
+          <a href="${prodUrl}" class="product-title">${escapeHTML(prod.name)}</a>
           <div class="product-price"><span>${formatPrice(prod.price)}</span></div>
         </article>
-      `).join('');
+      `;
+      }).join('');
     }
 
     document.addEventListener('DOMContentLoaded', hydrateProductPage);
 </script>
 @endpush
+
+@if (! empty($catalogue))
+@push('catalogue-data')
+<script>
+    window.storefrontCatalog = {{ Illuminate\Support\Js::from($catalogue) }};
+</script>
+@endpush
+@endif

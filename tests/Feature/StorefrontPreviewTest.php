@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ProductClassification;
+use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCollection;
@@ -204,5 +205,17 @@ class StorefrontPreviewTest extends TestCase
             ->assertOk()
             ->assertViewIs('storefront.policy')
             ->assertSee('Return Policy');
+    }
+
+    public function test_legacy_product_query_route_redirects_to_published_product_page(): void
+    {
+        $category = Category::factory()->create(['is_active' => true]);
+        $product = Product::factory()->for($category)->create([
+            'status' => ProductStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->get(route('storefront.product', ['id' => $product->getKey()]))
+            ->assertRedirect(route('storefront.products.show', ['slug' => $product->slug]));
     }
 }

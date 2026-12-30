@@ -15,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,31 @@ class StorefrontController extends Controller
         return view('storefront.index', [
             'catalogue' => $this->catalogue($products->take(8)),
             'categories' => $this->categoryCards($products),
+        ]);
+    }
+
+    public function legacyProduct(Request $request): View|RedirectResponse
+    {
+        $identifier = trim((string) $request->query('id', ''));
+
+        if ($identifier !== '') {
+            $product = Product::query()
+                ->where('status', ProductStatus::Published)
+                ->whereHas('category', fn (Builder $query): Builder => $query->where('is_active', true))
+                ->when(
+                    ctype_digit($identifier),
+                    fn (Builder $query): Builder => $query->whereKey((int) $identifier),
+                    fn (Builder $query): Builder => $query->where('slug', $identifier),
+                )
+                ->first();
+
+            if ($product !== null) {
+                return redirect()->route('storefront.products.show', ['slug' => $product->slug]);
+            }
+        }
+
+        return view('storefront.product', [
+            'catalogue' => $this->catalogue($this->publishedProducts()),
         ]);
     }
 
@@ -304,6 +330,9 @@ class StorefrontController extends Controller
 
     public function terms(): View
     {
+        $websiteSetting = WebsiteSetting::query()->first();
+        $contactEmail = $websiteSetting?->contact_email ?: 'info@gurniwaz.in';
+
         return $this->renderPolicyPage(
             title: 'Terms & Conditions',
             eyebrow: 'Boutique Terms of Service',
@@ -320,6 +349,11 @@ class StorefrontController extends Controller
                 [
                     'heading' => 'Availability & cancellations',
                     'body' => 'Order acceptance is subject to stock availability across our boutiques. Please contact our client care team promptly for any order modification requests prior to dispatch.',
+                ],
+                [
+                    'heading' => 'Contact Us',
+                    'body' => 'If you have any questions regarding these Terms & Conditions or your order, please reach out to our client care team:',
+                    'email' => $contactEmail,
                 ],
             ],
         );

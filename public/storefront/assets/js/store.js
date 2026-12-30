@@ -285,6 +285,7 @@ function addToCart(productId, variantText = null, qty = 1, openDrawer = true) {
   } else {
     StoreState.cart.push({
       id: prod.id,
+      url: prod.url || '',
       name: prod.name,
       price: prod.price,
       image: prod.image,
@@ -324,8 +325,13 @@ function updateCartQty(index, delta) {
 
 function reconcileKnownCartStock() {
   let wasAdjusted = false;
+  let urlBackfilled = false;
   StoreState.cart = StoreState.cart.flatMap(item => {
-    const product = CATALOG.find(candidate => candidate.id === item.id);
+    const product = CATALOG.find(candidate => String(candidate.id) === String(item.id));
+    if (product?.url && !item.url) {
+      item.url = product.url;
+      urlBackfilled = true;
+    }
     if (!product?.variants?.length) return [item];
 
     const [colour, size] = String(item.variant || '').split(/\s+[•·]\s+/);
@@ -348,8 +354,10 @@ function reconcileKnownCartStock() {
     return [item];
   });
 
-  if (wasAdjusted) {
+  if (wasAdjusted || urlBackfilled) {
     saveState();
+  }
+  if (wasAdjusted) {
     showToast('Your bag was updated to match available stock.');
   }
 }
@@ -426,28 +434,35 @@ function renderCartDrawer() {
   }
 
   footer.style.display = 'block';
-  body.innerHTML = StoreState.cart.map((item, idx) => `
+  body.innerHTML = StoreState.cart.map((item, idx) => {
+    const catalogMatch = CATALOG.find(product => String(product.id) === String(item.id));
+    const itemUrl = item.url || catalogMatch?.url || `product.html?id=${encodeURIComponent(item.id)}`;
+    const variantMax = Math.min(20, Number(catalogMatch?.variants?.find(variant => String(variant.id) === String(item.variantId))?.availableQuantity || 0));
+    return `
     <div class="cart-item">
-      <img src="${item.image}" alt="${item.name}" loading="lazy" decoding="async">
+      <a href="${escapeHTML(itemUrl)}" class="cart-item-media-link" aria-label="${escapeHTML(item.name)}">
+        <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy" decoding="async">
+      </a>
       <div class="cart-item-details">
         <div>
           <div class="cart-item-top">
-            <a href="product.html?id=${item.id}" class="cart-item-title">${item.name}</a>
+            <a href="${escapeHTML(itemUrl)}" class="cart-item-title">${escapeHTML(item.name)}</a>
             <button class="cart-item-remove" onclick="removeFromCart(${idx})">Remove</button>
           </div>
-          <div class="cart-item-variant">${item.variant}</div>
+          <div class="cart-item-variant">${escapeHTML(item.variant)}</div>
         </div>
         <div class="cart-item-bottom">
           <div class="qty-stepper">
             <button aria-label="Decrease quantity" onclick="updateCartQty(${idx}, -1)" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
             <span>${item.qty}</span>
-            <button aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)" ${item.qty >= Math.min(20, Number(CATALOG.find(product => product.id === item.id)?.variants?.find(variant => String(variant.id) === String(item.variantId))?.availableQuantity || 0)) ? 'disabled' : ''}>+</button>
+            <button aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)" ${item.qty >= variantMax ? 'disabled' : ''}>+</button>
           </div>
           <strong>${formatPrice(item.price * item.qty)}</strong>
         </div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   document.getElementById('drawerSubtotal').textContent = formatPrice(subtotal);
   const discRow = document.getElementById('drawerDiscountRow');

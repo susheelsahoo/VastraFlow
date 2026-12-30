@@ -30,6 +30,11 @@
                             <section class="policy-section">
                                 <h2>{{ $section['heading'] }}</h2>
                                 <p>{{ $section['body'] }}</p>
+                                @if (! empty($section['email']))
+                                    <ul class="policy-list">
+                                        <li>By email: <a href="mailto:{{ $section['email'] }}" class="policy-inline-link">{{ $section['email'] }}</a></li>
+                                    </ul>
+                                @endif
                             </section>
                         @endforeach
                     @endif
