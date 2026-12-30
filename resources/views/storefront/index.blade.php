@@ -68,7 +68,7 @@
           </div>
           <div>
             <div class="trust-title">Free Prepaid Shipping</div>
-            <div class="trust-sub">Complimentary across India over ₹2,999</div>
+            <div class="trust-sub">Complimentary across India</div>
           </div>
         </div>
         <div class="trust-item">

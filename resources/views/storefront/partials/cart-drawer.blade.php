@@ -7,13 +7,6 @@
         </button>
     </div>
 
-    <div class="shipping-meter">
-        <div id="shippingMeterText">Add <strong>₹2,999</strong> more for free prepaid express shipping</div>
-        <div class="shipping-bar-track">
-            <div class="shipping-bar-fill" id="shippingBarFill"></div>
-        </div>
-    </div>
-
     <div class="drawer-body" id="cartDrawerBody"></div>
 
     <div class="drawer-footer" id="cartDrawerFooter">

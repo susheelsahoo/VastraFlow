@@ -209,8 +209,6 @@ const CURRENCIES = {
   INR: { symbol: '₹', rate: 1 }
 };
 
-const FREE_SHIPPING_THRESHOLD = 2999;
-
 const StoreState = {
   cart: JSON.parse(localStorage.getItem('gurniwaz_cart') || '[]'),
   wishlist: JSON.parse(localStorage.getItem('gurniwaz_wishlist') || '[]'),
@@ -383,7 +381,7 @@ function getCartTotals() {
   const subtotal = StoreState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const discount = Math.min(subtotal, Number(StoreState.promoDiscount || 0));
   const afterDiscount = Math.max(0, subtotal - discount);
-  const shipping = afterDiscount === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : 149;
+  const shipping = 0;
   return { subtotal, discount, shipping, total: afterDiscount + shipping };
 }
 
@@ -412,23 +410,9 @@ function closeCartDrawer() {
 function renderCartDrawer() {
   const body = document.getElementById('cartDrawerBody');
   const footer = document.getElementById('cartDrawerFooter');
-  const meterText = document.getElementById('shippingMeterText');
-  const meterFill = document.getElementById('shippingBarFill');
   if (!body || !footer) return;
 
   const { subtotal, discount, shipping, total } = getCartTotals();
-
-  if (meterText && meterFill) {
-    if (subtotal >= FREE_SHIPPING_THRESHOLD) {
-      meterText.innerHTML = '<strong>Free Prepaid Express Shipping</strong> unlocked!';
-      meterFill.style.width = '100%';
-    } else {
-      const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
-      const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
-      meterText.innerHTML = `Add <strong>${formatPrice(remaining)}</strong> more for free prepaid express shipping`;
-      meterFill.style.width = `${pct}%`;
-    }
-  }
 
   if (StoreState.cart.length === 0) {
     body.innerHTML = `
