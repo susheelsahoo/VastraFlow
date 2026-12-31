@@ -70,203 +70,391 @@
     </section>
     @endif
 
-    <div class="checkout-layout" id="checkoutMain" @if (session('order_number')) style="display: none;" @endif>
-      <!-- Shipping & Payment Form -->
-      <section class="checkout-panel">
-        <span class="eyebrow">Boutique Checkout</span>
-        <h2 style="margin-top: 6px;">Delivery &amp; Payment</h2>
+    <div class="fc-checkout-shell" id="checkoutMain" @if (session('order_number')) style="display: none;" @endif>
+      <!-- Clean Official Checkout Bar -->
+      <div class="fc-topbar">
+        <div class="fc-topbar-left">
+          <a href="{{ route('storefront.collections') }}" class="fc-topbar-back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            <span>Checkout Bag</span>
+          </a>
+          <span class="fc-topbar-count" id="fcBagCountLabel"></span>
+        </div>
+        <div class="fc-topbar-actions">
+          <span class="fc-topbar-link" style="color: var(--accent-sage); font-weight: 600;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>100% Secure Boutique Checkout</span>
+          </span>
+        </div>
+      </div>
 
-        @if ($customer)
-          <div class="account-callout">
-            <div>
-              <strong>Signed in as {{ $customer->fullName() }}</strong>
-              <p>{{ $customer->email }}</p>
+      <div class="fc-checkout-grid">
+        <!-- Left Main Column -->
+        <div class="fc-main-col">
+          <!-- Delivery Pincode Strip -->
+          <div class="fc-pincode-bar">
+            <div class="fc-pincode-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <label for="quickPincodeInput" style="font-weight: 600; white-space: nowrap;">Delivery Pincode:</label>
+              <input
+                type="text"
+                id="quickPincodeInput"
+                class="fc-pincode-input"
+                maxlength="12"
+                inputmode="numeric"
+                value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}"
+                placeholder="160009"
+              >
+              <span class="fc-pincode-status" id="quickPincodeStatus"></span>
             </div>
-            <a href="{{ route('customer.account') }}" class="btn btn-secondary">My Account</a>
+            <button type="button" id="applyPincodeBtn" class="fc-btn-outline-accent">Apply</button>
           </div>
-          @if ($addresses->isNotEmpty())
-            <div class="form-field full" style="margin-bottom: 18px;">
-              <label for="savedAddressSelect">Use Saved Address</label>
-              <select id="savedAddressSelect">
-                <option value="">Choose a saved address or type below</option>
-                @foreach ($addresses as $savedAddress)
-                  <option
-                    value="{{ $savedAddress->id }}"
-                    data-recipient="{{ $savedAddress->recipient_name }}"
-                    data-address="{{ trim($savedAddress->address_line_1.($savedAddress->address_line_2 ? ', '.$savedAddress->address_line_2 : '')) }}"
-                    data-city="{{ trim($savedAddress->city.($savedAddress->state && $savedAddress->state !== $savedAddress->city ? ', '.$savedAddress->state : '')) }}"
-                    data-postal="{{ $savedAddress->postal_code }}"
-                    @selected($defaultShippingAddress?->id === $savedAddress->id)
-                  >
-                    {{ $savedAddress->label ?: 'Address' }} — {{ $savedAddress->address_line_1 }}, {{ $savedAddress->city }} {{ $savedAddress->postal_code }}
-                  </option>
-                @endforeach
-              </select>
-            </div>
-          @endif
-        @else
-          <div class="account-callout">
-            <div>
-              <strong>Checking out as guest</strong>
-              <p>Sign in to pre-fill saved addresses and track orders in one place.</p>
-            </div>
-            <div class="account-callout-actions">
-              <a href="{{ route('customer.login') }}" class="btn btn-secondary">Sign in</a>
-              <a href="{{ route('customer.register') }}" class="btn btn-secondary">Create account</a>
-            </div>
-          </div>
-        @endif
 
-        @php
-          $defaultAddressLine = $defaultShippingAddress
-              ? trim($defaultShippingAddress->address_line_1.($defaultShippingAddress->address_line_2 ? ', '.$defaultShippingAddress->address_line_2 : ''))
-              : '';
-          $defaultCityState = $defaultShippingAddress
-              ? trim($defaultShippingAddress->city.($defaultShippingAddress->state && $defaultShippingAddress->state !== $defaultShippingAddress->city ? ', '.$defaultShippingAddress->state : ''))
-              : '';
-        @endphp
+          <!-- Live Bag Items (FirstCry Card Rows) -->
+          <div id="checkoutItems" class="fc-items-list"></div>
 
-        <form id="checkoutForm" method="POST" action="{{ route('storefront.checkout.store') }}">
-          @csrf
-          <input type="hidden" name="cart" id="cartPayload">
-          <input type="hidden" name="idempotency_key" id="checkoutIdempotencyKey" value="{{ old('idempotency_key', $checkoutIdempotencyKey ?? '') }}">
-          <input type="hidden" name="promo_code" id="checkoutPromoCode" value="{{ old('promo_code') }}">
-          <div class="form-grid">
-            <div class="form-field full">
-              <label for="email">Contact Email / WhatsApp Updates</label>
-              <input type="email" id="email" name="email" value="{{ old('email', $customer?->email) }}" required maxlength="254" placeholder="simran.kaur@example.com">
-              @error('email')<small class="text-danger">{{ $message }}</small>@enderror
+          <!-- Delivery Address & Payment Method Card -->
+          <section class="fc-card">
+            <div class="fc-section-heading">
+              <h2>Delivery &amp; Payment</h2>
+              <span class="fc-section-sub">Secure Boutique Checkout</span>
             </div>
-            <div class="form-field">
-              <label for="firstName">First Name</label>
-              <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Simran">
-              @error('first_name')<small class="text-danger">{{ $message }}</small>@enderror
-            </div>
-            <div class="form-field">
-              <label for="lastName">Last Name</label>
-              <input type="text" id="lastName" name="last_name" value="{{ old('last_name', $customer?->last_name) }}" required maxlength="100" placeholder="Gill">
-              @error('last_name')<small class="text-danger">{{ $message }}</small>@enderror
-            </div>
-            <div class="form-field full">
-              <label for="address">Street Address / House No.</label>
-              <input type="text" id="address" name="address" value="{{ old('address', $defaultAddressLine) }}" required maxlength="255" placeholder="House 142, Sector 9-B">
-              @error('address')<small class="text-danger">{{ $message }}</small>@enderror
-            </div>
-            <div class="form-field">
-              <label for="city">City &amp; State</label>
-              <input type="text" id="city" name="city" value="{{ old('city', $defaultCityState) }}" required maxlength="120" placeholder="Chandigarh, PB">
-              @error('city')<small class="text-danger">{{ $message }}</small>@enderror
-            </div>
-            <div class="form-field">
-              <label for="postal">PIN / Postal Code</label>
-              <input type="text" id="postal" name="postal_code" value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}" required maxlength="20" placeholder="160009">
-              @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
-            </div>
-            @if ($customer && $addresses->count() < 10)
-              <div class="form-field full">
-                <label class="account-checkbox">
-                  <input type="checkbox" name="save_address" value="1" @checked(old('save_address'))>
-                  <span>Save this delivery address to my account</span>
-                </label>
+
+            @if ($customer)
+              <div class="account-callout" style="margin-bottom: 16px;">
+                <div>
+                  <strong>Signed in as {{ $customer->fullName() }}</strong>
+                  <p>{{ $customer->email }}</p>
+                </div>
+                <a href="{{ route('customer.account') }}" class="btn btn-secondary">My Account</a>
+              </div>
+              @if ($addresses->isNotEmpty())
+                <div class="form-field full" style="margin-bottom: 18px;">
+                  <label for="savedAddressSelect">Use Saved Address</label>
+                  <select id="savedAddressSelect">
+                    <option value="">Choose a saved address or type below</option>
+                    @foreach ($addresses as $savedAddress)
+                      <option
+                        value="{{ $savedAddress->id }}"
+                        data-recipient="{{ $savedAddress->recipient_name }}"
+                        data-address="{{ trim($savedAddress->address_line_1.($savedAddress->address_line_2 ? ', '.$savedAddress->address_line_2 : '')) }}"
+                        data-city="{{ trim($savedAddress->city.($savedAddress->state && $savedAddress->state !== $savedAddress->city ? ', '.$savedAddress->state : '')) }}"
+                        data-postal="{{ $savedAddress->postal_code }}"
+                        @selected($defaultShippingAddress?->id === $savedAddress->id)
+                      >
+                        {{ $savedAddress->label ?: 'Address' }} — {{ $savedAddress->address_line_1 }}, {{ $savedAddress->city }} {{ $savedAddress->postal_code }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
+              @endif
+            @else
+              <div class="account-callout" style="margin-bottom: 16px;">
+                <div>
+                  <strong>Checking out as guest</strong>
+                  <p>Sign in to pre-fill saved addresses and track orders in one place.</p>
+                </div>
+                <div class="account-callout-actions">
+                  <a href="{{ route('customer.login') }}" class="btn btn-secondary">Sign in</a>
+                  <a href="{{ route('customer.register') }}" class="btn btn-secondary">Create account</a>
+                </div>
               </div>
             @endif
-          </div>
 
-          <h3 style="font-family: var(--font-display); font-size: 1.4rem; margin-top: 28px;">Payment &amp; Shipping Method</h3>
-          <div class="radio-cards">
-            <label class="radio-card">
-              <span>
-                <input type="radio" name="delivery_method" value="prepaid" checked>
-                @if ($razorpayEnabled)
-                  Pay Online (UPI, Card, NetBanking · Razorpay)
-                @else
-                  Prepaid (Razorpay)
+            @php
+              $defaultAddressLine = $defaultShippingAddress
+                  ? trim($defaultShippingAddress->address_line_1.($defaultShippingAddress->address_line_2 ? ', '.$defaultShippingAddress->address_line_2 : ''))
+                  : '';
+              $defaultCityState = $defaultShippingAddress
+                  ? trim($defaultShippingAddress->city.($defaultShippingAddress->state && $defaultShippingAddress->state !== $defaultShippingAddress->city ? ', '.$defaultShippingAddress->state : ''))
+                  : '';
+            @endphp
+
+            <form id="checkoutForm" method="POST" action="{{ route('storefront.checkout.store') }}">
+              @csrf
+              <input type="hidden" name="cart" id="cartPayload">
+              <input type="hidden" name="idempotency_key" id="checkoutIdempotencyKey" value="{{ old('idempotency_key', $checkoutIdempotencyKey ?? '') }}">
+              <input type="hidden" name="promo_code" id="checkoutPromoCode" value="{{ old('promo_code') }}">
+              <div class="form-grid">
+                <div class="form-field full">
+                  <label for="email">Contact Email / WhatsApp Updates</label>
+                  <input type="email" id="email" name="email" value="{{ old('email', $customer?->email) }}" required maxlength="254" placeholder="simran.kaur@example.com">
+                  @error('email')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field">
+                  <label for="firstName">First Name</label>
+                  <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Simran">
+                  @error('first_name')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field">
+                  <label for="lastName">Last Name</label>
+                  <input type="text" id="lastName" name="last_name" value="{{ old('last_name', $customer?->last_name) }}" required maxlength="100" placeholder="Gill">
+                  @error('last_name')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field full">
+                  <label for="address">Street Address / House No.</label>
+                  <input type="text" id="address" name="address" value="{{ old('address', $defaultAddressLine) }}" required maxlength="255" placeholder="House 142, Sector 9-B">
+                  @error('address')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field">
+                  <label for="city">City &amp; State</label>
+                  <input type="text" id="city" name="city" value="{{ old('city', $defaultCityState) }}" required maxlength="120" placeholder="Chandigarh, PB">
+                  @error('city')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field">
+                  <label for="postal">PIN / Postal Code</label>
+                  <input type="text" id="postal" name="postal_code" value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}" required maxlength="20" placeholder="160009">
+                  @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+                @if ($customer && $addresses->count() < 10)
+                  <div class="form-field full">
+                    <label class="account-checkbox">
+                      <input type="checkbox" name="save_address" value="1" @checked(old('save_address'))>
+                      <span>Save this delivery address to my account</span>
+                    </label>
+                  </div>
                 @endif
+              </div>
+
+              <div class="fc-section-heading" style="margin-top: 24px;">
+                <h2>Payment &amp; Shipping Method</h2>
+                <span class="fc-section-sub">100% Secure Payments</span>
+              </div>
+
+              <div class="fc-payment-methods">
+                <label class="fc-payment-option">
+                  <span class="fc-payment-option-left">
+                    <input type="radio" name="delivery_method" value="prepaid" checked>
+                    <span>
+                      <strong>{{ $razorpayEnabled ? 'Pay Online (Razorpay)' : 'Prepaid (Razorpay)' }}</strong>
+                      <small>UPI, Cards, NetBanking · Priority dispatch</small>
+                    </span>
+                  </span>
+                  <span class="fc-payment-free" id="expressCostLabel">Free</span>
+                </label>
+                <label class="fc-payment-option">
+                  <span class="fc-payment-option-left">
+                    <input type="radio" name="delivery_method" value="cod">
+                    <span>
+                      <strong>Cash on Delivery</strong>
+                      <small>Pay cash or UPI on doorstep delivery</small>
+                    </span>
+                  </span>
+                  <span class="fc-payment-free">Free</span>
+                </label>
+              </div>
+
+              @error('payment')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+              @error('promo_code')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+              @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+            </form>
+          </section>
+        </div>
+
+        <!-- Right Sticky Payment & Coupon Sidebar -->
+        <aside class="fc-summary-col" aria-label="Coupon and payment information">
+          <!-- Apply Coupon Card -->
+          <div class="fc-card fc-card--compact">
+            <div class="fc-coupon-head">
+              <span class="fc-coupon-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+                <span>Apply Coupon</span>
               </span>
-              <strong id="expressCostLabel">Free</strong>
-            </label>
-            <label class="radio-card">
-              <span><input type="radio" name="delivery_method" value="cod"> Cash on Delivery (3–5 Days)</span>
-              <strong>Free</strong>
-            </label>
+              <button type="button" id="checkoutClearPromoBtn" class="fc-coupon-remove" onclick="clearPromoCode()" hidden>Remove</button>
+            </div>
+            <div class="fc-coupon-input-wrap">
+              <input
+                type="text"
+                id="checkoutPromoInput"
+                data-validate-url="{{ route('storefront.checkout.coupon.validate') }}"
+                placeholder="Enter Coupon Code"
+                aria-label="Coupon code"
+                value="{{ old('promo_code') }}"
+              >
+              <button type="button" id="checkoutApplyPromoBtn" class="fc-coupon-apply-btn" onclick="applyPromoCode('checkoutPromoInput')">APPLY</button>
+            </div>
+            <p id="checkoutPromoStatus" class="fc-coupon-status" role="status" aria-live="polite"></p>
           </div>
 
-          <div id="checkoutPaymentError" class="account-error" role="alert" hidden style="margin-top: 16px;"></div>
+          <!-- Illustrated Free Shipping Banner Card -->
+          <div class="fc-shipping-banner">
+            <span class="fc-shipping-illustration" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </span>
+            <div>
+              <strong>Free Shipping</strong>
+              <span>On Prepaid Orders Across India · 7-Day Exchange</span>
+            </div>
+          </div>
 
-          <button type="submit" id="checkoutSubmitButton" class="btn btn-primary btn-block" style="margin-top: 20px;">
-            {{ $razorpayEnabled ? 'Pay Now with Razorpay' : 'Place Cash on Delivery Order' }}
-          </button>
-          <p id="checkoutPaymentStatus" role="status" style="margin-top: 12px;"></p>
-          <p id="checkoutPaymentNote" style="font-size: 0.78rem; color: var(--ink-muted); text-align: center; margin-top: 12px;">
-            Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.
-          </p>
-          @error('payment')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
-          @error('promo_code')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
-          @error('cart')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
-        </form>
-      </section>
+          <!-- Payment Information Breakdown Card -->
+          <div class="fc-card fc-payment-card">
+            <h3>Payment Information</h3>
+            <div class="fc-pay-row">
+              <span>Value of Products</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val" id="coSubtotal">₹0</span>
+            </div>
+            <div class="fc-pay-row is-discount" id="checkoutDiscountRow" style="display:none;">
+              <span id="checkoutDiscountLabel">Discount (-)</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val" id="coDiscount">−₹0</span>
+            </div>
+            <div class="fc-pay-row">
+              <span>Shipping (+)</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val"><span id="coShipping" class="fc-pay-free">FREE</span><span class="fc-pay-strike">₹100</span></span>
+            </div>
+            <div class="fc-pay-row">
+              <span>GST</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val" id="coTax">Included</span>
+            </div>
 
-      <!-- Order Summary -->
-      <aside class="checkout-panel" style="background-color: var(--bg-muted);">
-        <h2>Order Summary</h2>
-        <div id="checkoutItems" style="display:flex; flex-direction:column; gap: 14px; margin-bottom: 20px;"></div>
+            <div class="fc-ribbon-note">
+              Complimentary prepaid shipping &amp; 7-day easy size exchange included.
+            </div>
 
-        <div class="summary-line"><span>Subtotal</span><span id="coSubtotal">₹0</span></div>
-        <div class="summary-line" id="checkoutDiscountRow" style="display:none; color: var(--accent-sage);"><span id="checkoutDiscountLabel">Promo</span><span id="coDiscount">−₹0</span></div>
-        <div class="summary-line"><span>Prepaid Shipping</span><span id="coShipping">Free</span></div>
-        <div class="summary-line"><span>GST</span><span id="coTax">Included in prices</span></div>
-        <div class="summary-line total" style="border-top: 1px solid var(--border-medium); padding-top: 12px;">
-          <span>Total</span>
-          <span id="coTotal">₹0</span>
-        </div>
-      </aside>
+            <hr class="fc-pay-divider">
+            <div class="fc-pay-row">
+              <span>Order Total</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val" id="coOrderTotal">₹0</span>
+            </div>
+            <hr class="fc-pay-divider">
+            <div class="fc-pay-row is-net">
+              <span>Net Payment</span>
+              <span class="fc-pay-row-colon">:</span>
+              <span class="fc-pay-row-val" id="coTotal">₹0</span>
+            </div>
+            <p class="fc-tax-caption">Sale price inclusive of all taxes (GST included)</p>
+
+            <div id="checkoutPaymentError" class="account-error" role="alert" hidden style="margin-top: 12px;"></div>
+            <p id="checkoutPaymentStatus" role="status" style="margin-top: 8px; font-size: 0.84rem;"></p>
+
+            <button type="submit" form="checkoutForm" id="checkoutSubmitButton" class="fc-cta-primary fc-cta-primary--full" style="margin-top: 12px;">
+              {{ $razorpayEnabled ? 'Pay Now with Razorpay' : 'Place Cash on Delivery Order' }}
+            </button>
+
+            <p id="checkoutPaymentNote" style="font-size: 0.75rem; color: var(--ink-muted); text-align: center; margin: 10px 0 0;">
+              Prepaid orders are paid securely through Razorpay. Cash on Delivery orders are recorded without online payment.
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
 @endsection
 
 @push('scripts')
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
     const orderConfirmed = @json((bool) session('order_number'));
     function renderCheckoutSummary() {
       const container = document.getElementById('checkoutItems');
       if (!container) return;
 
+      const bagCountLabel = document.getElementById('fcBagCountLabel');
+      const totalItems = StoreState.cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      if (bagCountLabel) {
+        bagCountLabel.textContent = totalItems > 0 ? `(${totalItems} ${totalItems === 1 ? 'item' : 'items'})` : '';
+      }
+
       if (StoreState.cart.length === 0) {
         container.innerHTML = `
-          <div style="padding: 18px; background: var(--bg-surface); border-radius: var(--radius-md); text-align:center;">
-            <p style="color: var(--ink-muted); margin-bottom: 0;">Your bag is currently empty.</p>
+          <div class="fc-card" style="text-align:center; padding: 32px 20px;">
+            <h3 style="margin: 0 0 8px; font-size: 1.35rem; font-family: var(--font-display); color: var(--ink-primary);">Your shopping bag is empty</h3>
+            <p style="color: var(--ink-muted); margin-bottom: 16px; font-size: 0.9rem;">Explore our handcrafted stitched suits, Anarkalis, and festive ensembles.</p>
+            <a href="{{ route('storefront.collections') }}" class="fc-btn-outline-accent" style="display:inline-block;">Explore Collections</a>
           </div>
         `;
       } else {
-        container.innerHTML = StoreState.cart.map(item => `
-          <div class="cart-item" style="border-color: var(--border-light);">
-            <img src="${item.image}" alt="${item.name}" loading="lazy" decoding="async" style="width:64px; height:68px;">
-            <div class="cart-item-details">
-              <div class="cart-item-top">
-                <span class="cart-item-title">${item.name}</span>
-                <strong>${formatPrice(item.price * item.qty)}</strong>
+        container.innerHTML = StoreState.cart.map((item, idx) => {
+          const prod = CATALOG.find(candidate => String(candidate.id) === String(item.id));
+          const variant = prod?.variants?.find(v => String(v.id) === String(item.variantId));
+          const maxQty = Math.max(1, Math.min(20, Number(variant?.availableQuantity || item.qty || 1)));
+          const itemUrl = item.url || prod?.url || `product.html?id=${encodeURIComponent(item.id)}`;
+          const compareAt = prod?.compareAt && Number(prod.compareAt) > Number(item.price) ? Number(prod.compareAt) : null;
+          const discountPct = compareAt ? Math.round(((compareAt - Number(item.price)) / compareAt) * 100) : 0;
+          const qtyOptions = Array.from({ length: maxQty }, (_, i) => i + 1)
+            .map(n => `<option value="${n}" ${Number(item.qty) === n ? 'selected' : ''}>${n}</option>`)
+            .join('');
+
+          return `
+            <article class="fc-item-card">
+              <div class="fc-item-body">
+                <div class="fc-item-media">
+                  <a href="${escapeHTML(itemUrl)}">
+                    <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy" decoding="async">
+                  </a>
+                  <label class="fc-qty-wrap">
+                    <span>Qty :</span>
+                    <select class="fc-qty-select" aria-label="Quantity for ${escapeHTML(item.name)}" onchange="setCartQty(${idx}, this.value)">
+                      ${qtyOptions}
+                    </select>
+                  </label>
+                </div>
+                <div class="fc-item-info">
+                  <a href="${escapeHTML(itemUrl)}" class="fc-item-title">${escapeHTML(item.name)}</a>
+                  <div class="fc-item-variant">${escapeHTML(item.variant)}</div>
+                  <div class="fc-item-price-row">
+                    <span class="fc-item-price-now">${formatPrice(Number(item.price) * Number(item.qty))}</span>
+                    ${compareAt ? `<span class="fc-item-price-mrp">${formatPrice(compareAt * Number(item.qty))}</span>` : ''}
+                    ${discountPct > 0 ? `<span class="fc-item-discount">${discountPct}% OFF</span>` : ''}
+                  </div>
+                  <div class="fc-item-tax-note">Price inclusive of all taxes</div>
+                  <span class="fc-item-tag">${escapeHTML(prod?.categoryName || prod?.category || 'Boutique Edit')}</span>
+                  <div class="fc-item-dispatch-meta">
+                    <span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                      Dispatches within 24 hours from Gurniwaz Boutique
+                    </span>
+                    <span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                      Easy 7-day size exchange
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div class="cart-item-variant">${item.variant} • Qty ${item.qty}</div>
-            </div>
-          </div>
-        `).join('');
+              <div class="fc-item-actions">
+                <button type="button" class="fc-item-action-btn" onclick="removeFromCart(${idx})">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                  <span>Remove</span>
+                </button>
+                <button type="button" class="fc-item-action-btn" onclick="moveCartItemToWishlist(${idx})">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <span>Move to Wishlist</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
       }
 
       const subtotal = StoreState.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
       const discount = Math.min(subtotal, Number(StoreState.promoDiscount || 0));
       const shipping = 0;
       const total = Math.max(0, subtotal - discount);
+
       document.getElementById('coSubtotal').textContent = formatPrice(subtotal);
       const discountRow = document.getElementById('checkoutDiscountRow');
       if (discountRow) {
-        discountRow.style.display = discount > 0 ? 'flex' : 'none';
-        document.getElementById('checkoutDiscountLabel').textContent = `Promo (${StoreState.promo})`;
+        discountRow.style.display = discount > 0 ? 'grid' : 'none';
+        document.getElementById('checkoutDiscountLabel').textContent = StoreState.promo ? `Discount (${StoreState.promo})` : 'Discount (-)';
         document.getElementById('coDiscount').textContent = `−${formatPrice(discount)}`;
       }
-      document.getElementById('coShipping').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
+      const clearPromoBtn = document.getElementById('checkoutClearPromoBtn');
+      if (clearPromoBtn) clearPromoBtn.hidden = !StoreState.promo;
+      const checkoutPromoInput = document.getElementById('checkoutPromoInput');
+      if (checkoutPromoInput && StoreState.promo && !checkoutPromoInput.value) {
+        checkoutPromoInput.value = StoreState.promo;
+      }
+
+      document.getElementById('coShipping').textContent = shipping === 0 ? 'FREE' : formatPrice(shipping);
       document.getElementById('expressCostLabel').textContent = shipping === 0 ? 'Free' : formatPrice(shipping);
-      document.getElementById('coTax').textContent = 'Included in prices';
+      document.getElementById('coTax').textContent = 'Included';
+      document.getElementById('coOrderTotal').textContent = formatPrice(total);
       document.getElementById('coTotal').textContent = formatPrice(total);
+      const stickyTotal = document.getElementById('coStickyTotal');
+      if (stickyTotal) stickyTotal.textContent = formatPrice(total);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -279,13 +467,54 @@
         return;
       }
       renderCheckoutSummary();
+      const quickPincodeInput = document.getElementById('quickPincodeInput');
+      const quickPincodeStatus = document.getElementById('quickPincodeStatus');
+      const applyPincodeBtn = document.getElementById('applyPincodeBtn');
+      const postalInput = document.getElementById('postal');
+
+      const syncPincodeStatus = (pin) => {
+        if (!quickPincodeStatus) return;
+        const cleaned = String(pin || '').trim();
+        quickPincodeStatus.textContent = cleaned.length >= 4
+          ? `Free express dispatch available to ${cleaned}`
+          : '';
+      };
+
+      syncPincodeStatus(postalInput?.value || quickPincodeInput?.value);
+      applyPincodeBtn?.addEventListener('click', () => {
+        const pin = quickPincodeInput?.value.trim() || '';
+        if (postalInput) postalInput.value = pin;
+        syncPincodeStatus(pin);
+      });
+      postalInput?.addEventListener('input', () => {
+        if (quickPincodeInput) quickPincodeInput.value = postalInput.value;
+        syncPincodeStatus(postalInput.value);
+      });
+      quickPincodeInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          applyPincodeBtn?.click();
+        }
+      });
+
+      const checkoutPromoInput = document.getElementById('checkoutPromoInput');
+      checkoutPromoInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          applyPromoCode('checkoutPromoInput');
+        }
+      });
+
       const savedAddressSelect = document.getElementById('savedAddressSelect');
       savedAddressSelect?.addEventListener('change', (event) => {
         const selected = event.target.selectedOptions[0];
         if (!selected || !selected.value) return;
         document.getElementById('address').value = selected.dataset.address || '';
         document.getElementById('city').value = selected.dataset.city || '';
-        document.getElementById('postal').value = selected.dataset.postal || '';
+        const newPin = selected.dataset.postal || '';
+        if (postalInput) postalInput.value = newPin;
+        if (quickPincodeInput) quickPincodeInput.value = newPin;
+        syncPincodeStatus(newPin);
       });
       document.getElementById('email')?.addEventListener('change', () => {
         if (StoreState.promo && typeof refreshAppliedPromo === 'function') {

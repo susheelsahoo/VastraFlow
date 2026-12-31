@@ -370,6 +370,36 @@ function removeFromCart(index) {
   if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
 }
 
+function setCartQty(index, nextQty) {
+  const item = StoreState.cart[index];
+  if (!item) return;
+
+  const product = CATALOG.find(candidate => String(candidate.id) === String(item.id));
+  const variant = product?.variants?.find(candidate => String(candidate.id) === String(item.variantId));
+  const maxQuantity = Math.max(1, Math.min(20, Number(variant?.availableQuantity || item.qty || 1)));
+  item.qty = Math.max(1, Math.min(maxQuantity, Number(nextQty) || 1));
+  saveState();
+  updateBadges();
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+}
+
+function moveCartItemToWishlist(index) {
+  const item = StoreState.cart[index];
+  if (!item) return;
+
+  const idStr = String(item.id);
+  if (!StoreState.wishlist.includes(idStr)) {
+    StoreState.wishlist.push(idStr);
+  }
+  StoreState.cart.splice(index, 1);
+  saveState();
+  updateBadges();
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+  showToast(`Moved "${item.name}" to your wishlist`);
+}
+
 function toggleWishlist(productId) {
   const idx = StoreState.wishlist.indexOf(productId);
   const prod = CATALOG.find(p => p.id === productId);
@@ -405,9 +435,17 @@ function updateBadges() {
   });
 }
 
+function getCheckoutPageUrl() {
+  return document.querySelector('[data-checkout-url]')?.dataset.checkoutUrl || '/storefront/checkout.html';
+}
+
 function openCartDrawer() {
-  document.getElementById('cartDrawerBackdrop')?.classList.add('open');
-  document.getElementById('cartDrawer')?.classList.add('open');
+  if (document.getElementById('checkoutItems')) {
+    document.getElementById('checkoutItems')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  window.location.href = getCheckoutPageUrl();
 }
 
 function closeCartDrawer() {
@@ -483,32 +521,53 @@ function renderCartDrawer() {
 }
 
 async function applyPromoCode(inputId = 'drawerPromoInput') {
-  const input = document.getElementById(inputId);
+  const input = document.getElementById(inputId) || document.getElementById('checkoutPromoInput') || document.getElementById('drawerPromoInput');
   if (!input) return;
   const code = input.value.trim().toUpperCase();
+  const drawerInput = document.getElementById('drawerPromoInput');
+  const checkoutInput = document.getElementById('checkoutPromoInput');
   if (!code) {
-    StoreState.promo = '';
-    StoreState.promoDiscount = 0;
-    promoValidationSignature = '';
-    saveState();
-    document.getElementById('drawerPromoStatus').textContent = '';
-    renderCartDrawer();
-    if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
+    clearPromoCode();
     return;
   }
 
   StoreState.promo = code;
   StoreState.promoDiscount = 0;
-  input.value = code;
+  if (drawerInput) drawerInput.value = code;
+  if (checkoutInput) checkoutInput.value = code;
   saveState();
   await refreshAppliedPromo(true);
+}
+
+function clearPromoCode() {
+  StoreState.promo = '';
+  StoreState.promoDiscount = 0;
+  promoValidationSignature = '';
+  saveState();
+
+  const drawerInput = document.getElementById('drawerPromoInput');
+  const checkoutInput = document.getElementById('checkoutPromoInput');
+  const drawerStatus = document.getElementById('drawerPromoStatus');
+  const checkoutStatus = document.getElementById('checkoutPromoStatus');
+  if (drawerInput) drawerInput.value = '';
+  if (checkoutInput) checkoutInput.value = '';
+  if (drawerStatus) drawerStatus.textContent = '';
+  if (checkoutStatus) {
+    checkoutStatus.textContent = '';
+    checkoutStatus.className = 'fc-coupon-status';
+  }
+  renderCartDrawer();
+  if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
 }
 
 async function refreshAppliedPromo(force = false) {
   if (!StoreState.promo || StoreState.cart.length === 0) return;
 
-  const input = document.getElementById('drawerPromoInput');
-  const status = document.getElementById('drawerPromoStatus');
+  const drawerInput = document.getElementById('drawerPromoInput');
+  const checkoutInput = document.getElementById('checkoutPromoInput');
+  const drawerStatus = document.getElementById('drawerPromoStatus');
+  const checkoutStatus = document.getElementById('checkoutPromoStatus');
+  const validateUrl = checkoutInput?.dataset.validateUrl || drawerInput?.dataset.validateUrl || '/checkout/coupon/validate';
   const signature = JSON.stringify([
     StoreState.promo,
     document.getElementById('email')?.value.trim().toLowerCase() || '',
@@ -520,12 +579,16 @@ async function refreshAppliedPromo(force = false) {
   const requestId = ++promoValidationRequest;
   StoreState.promoDiscount = 0;
   saveState();
-  if (status) status.textContent = 'Checking promo code…';
+  if (drawerStatus) drawerStatus.textContent = 'Checking promo code…';
+  if (checkoutStatus) {
+    checkoutStatus.textContent = 'Checking coupon code…';
+    checkoutStatus.className = 'fc-coupon-status';
+  }
   renderCartDrawer();
   if (typeof renderCheckoutSummary === 'function') renderCheckoutSummary();
 
   try {
-    const response = await fetch(input?.dataset.validateUrl || '/checkout/coupon/validate', {
+    const response = await fetch(validateUrl, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -553,18 +616,29 @@ async function refreshAppliedPromo(force = false) {
     StoreState.promo = data.code;
     StoreState.promoDiscount = Number(data.discount_amount || 0);
     saveState();
-    if (input && input.value.trim() === '') input.value = StoreState.promo;
-    if (status) status.textContent = StoreState.promoDiscount > 0
-      ? `Promo code ${StoreState.promo} applied.`
-      : `Promo code ${StoreState.promo} is valid, but no discount applies to this order.`;
+    if (drawerInput && drawerInput.value.trim() === '') drawerInput.value = StoreState.promo;
+    if (checkoutInput && checkoutInput.value.trim() === '') checkoutInput.value = StoreState.promo;
+    const msg = StoreState.promoDiscount > 0
+      ? `Coupon ${StoreState.promo} applied — saved ${formatPrice(StoreState.promoDiscount)}.`
+      : `Coupon ${StoreState.promo} applied.`;
+    if (drawerStatus) drawerStatus.textContent = msg;
+    if (checkoutStatus) {
+      checkoutStatus.textContent = msg;
+      checkoutStatus.className = 'fc-coupon-status is-success';
+    }
   } catch (error) {
     if (requestId !== promoValidationRequest) return;
     StoreState.promo = '';
     StoreState.promoDiscount = 0;
     promoValidationSignature = '';
     saveState();
-    if (input) input.value = '';
-    if (status) status.textContent = error.message;
+    if (drawerInput) drawerInput.value = '';
+    if (checkoutInput) checkoutInput.value = '';
+    if (drawerStatus) drawerStatus.textContent = error.message;
+    if (checkoutStatus) {
+      checkoutStatus.textContent = error.message;
+      checkoutStatus.className = 'fc-coupon-status is-error';
+    }
   }
 
   renderCartDrawer();
