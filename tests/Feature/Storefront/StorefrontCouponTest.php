@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class StorefrontCouponTest extends TestCase
@@ -60,6 +62,16 @@ class StorefrontCouponTest extends TestCase
 
     public function test_checkout_applies_coupon_discount_to_order_and_payment_amount(): void
     {
+        config([
+            'services.openwa.endpoint' => 'https://sms.gurniwaz.in/api/sessions/',
+            'services.openwa.api_key' => 'test-openwa-key',
+            'services.openwa.session_id' => 'test-session',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'sms.gurniwaz.in/api/sessions/test-session/messages/send-text' => Http::response([], 200),
+        ]);
+
         $coupon = $this->createCoupon();
         $product = Product::factory()->published()->create(['price' => 2000.00]);
         $variant = ProductVariant::factory()->create([
@@ -73,6 +85,7 @@ class StorefrontCouponTest extends TestCase
 
         $this->post(route('storefront.checkout.store'), [
             'email' => 'coupon.shopper@example.com',
+            'phone' => '99105 71209',
             'first_name' => 'Asha',
             'last_name' => 'Kaur',
             'address' => '15 Model Town',
@@ -98,6 +111,10 @@ class StorefrontCouponTest extends TestCase
             'amount' => 1600.00,
         ]);
         $this->assertSame(1, $coupon->fresh()->usage_count);
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://sms.gurniwaz.in/api/sessions/test-session/messages/send-text'
+            && $request->hasHeader('X-API-Key', 'test-openwa-key')
+            && $request['chatId'] === '919910571209@c.us'
+            && str_contains($request['text'], 'GNW-'));
     }
 
     private function createCoupon(array $overrides = []): Coupon

@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
+use App\Http\Controllers\LocalWhatsAppTestController;
 use App\Http\Controllers\Pos\AuthenticatedSessionController as PosAuthenticatedSessionController;
 use App\Http\Controllers\Pos\FinalizePosSaleController;
 use App\Http\Controllers\Pos\PosRegisterController;
@@ -39,6 +40,17 @@ use App\Http\Controllers\Storefront\StoreContactInquiryController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StorefrontProductController;
 use Illuminate\Support\Facades\Route;
+
+if (app()->environment(['local', 'testing'])) {
+    Route::get('/whatsapp/test', [LocalWhatsAppTestController::class, 'create'])
+        ->name('whatsapp.test.create');
+    Route::post('/whatsapp/test', [LocalWhatsAppTestController::class, 'send'])
+        ->middleware('throttle:3,1')
+        ->name('whatsapp.test.send');
+    Route::post('/whatsapp/test/start', [LocalWhatsAppTestController::class, 'start'])
+        ->middleware('throttle:3,1')
+        ->name('whatsapp.test.start');
+}
 
 Route::get('/', StorefrontController::class)->name('storefront.home');
 Route::get('/collection/{collection:slug}', [StorefrontController::class, 'showCollection'])
@@ -149,6 +161,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
+        Route::post('/orders/{order}/notify-status', [OrderController::class, 'resendStatusNotification'])
+            ->middleware('throttle:5,1')
+            ->name('orders.notify-status');
         Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
         Route::patch('/reviews/{review}', [ProductReviewController::class, 'update'])->name('reviews.update');
         Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->name('reviews.destroy');
@@ -188,5 +203,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('stock-movements.index');
         Route::get('/settings', [WebsiteSettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
+        Route::post('/settings/whatsapp/connect', [WebsiteSettingController::class, 'connectWhatsApp'])
+            ->middleware('throttle:3,1')
+            ->name('settings.whatsapp.connect');
     });
 });

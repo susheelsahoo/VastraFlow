@@ -10,15 +10,19 @@ return new class extends Migration
     {
         Schema::table('orders', function (Blueprint $table): void {
             $table->string('customer_email', 254)->nullable()->change();
-            $table->string('customer_phone', 30)->nullable()->after('customer_email')->index();
+
+            if (! Schema::hasColumn('orders', 'customer_phone')) {
+                $table->string('customer_phone', 30)->nullable()->after('customer_email')->index();
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('orders', function (Blueprint $table): void {
-            $table->dropIndex(['customer_phone']);
-            $table->dropColumn('customer_phone');
+            if (Schema::hasColumn('orders', 'customer_phone')) {
+                $table->dropColumn('customer_phone');
+            }
             $table->string('customer_email', 254)->nullable(false)->change();
         });
     }

@@ -19,7 +19,10 @@
     @php
         $statusOptions = [
             'pending' => 'Pending',
+            'confirmed' => 'Confirmed',
             'processing' => 'Processing',
+            'shipped' => 'Shipped',
+            'delivered' => 'Delivered',
             'fulfilled' => 'Fulfilled',
             'cancelled' => 'Cancelled',
         ];
@@ -27,7 +30,9 @@
             ['label' => 'All orders', 'status' => '', 'count' => $orderSummary->sum(), 'tone' => 'all'],
             ['label' => 'Pending', 'status' => 'pending', 'count' => $orderSummary->get('pending', 0), 'tone' => 'pending'],
             ['label' => 'Processing', 'status' => 'processing', 'count' => $orderSummary->get('processing', 0), 'tone' => 'processing'],
-            ['label' => 'Fulfilled', 'status' => 'fulfilled', 'count' => $orderSummary->get('fulfilled', 0), 'tone' => 'fulfilled'],
+            ['label' => 'Confirmed', 'status' => 'confirmed', 'count' => $orderSummary->get('confirmed', 0), 'tone' => 'processing'],
+            ['label' => 'Shipped', 'status' => 'shipped', 'count' => $orderSummary->get('shipped', 0), 'tone' => 'fulfilled'],
+            ['label' => 'Delivered', 'status' => 'delivered', 'count' => $orderSummary->get('delivered', 0), 'tone' => 'fulfilled'],
             ['label' => 'Cancelled', 'status' => 'cancelled', 'count' => $orderSummary->get('cancelled', 0), 'tone' => 'cancelled'],
         ];
     @endphp
@@ -124,14 +129,14 @@
                                 @endif
                             </td>
                             <td>
-                                <span @class(['order-status-badge', 'is-pending' => $order->status === 'pending', 'is-processing' => $order->status === 'processing', 'is-fulfilled' => $order->status === 'fulfilled', 'is-cancelled' => $order->status === 'cancelled'])>
+                                <span @class(['order-status-badge', 'is-pending' => $order->status === 'pending', 'is-processing' => in_array($order->status, ['confirmed', 'processing'], true), 'is-fulfilled' => in_array($order->status, ['shipped', 'delivered', 'fulfilled'], true), 'is-cancelled' => $order->status === 'cancelled'])>
                                     {{ $statusOptions[$order->status] ?? str($order->status)->title() }}
                                 </span>
                             </td>
                             <td class="text-end">
                                 <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-secondary mb-2">View details</a>
                                 @can('update', $order)
-                                    @if (in_array($order->status, ['pending', 'processing'], true))
+                                    @if (in_array($order->status, ['pending', 'confirmed', 'processing', 'shipped'], true))
                                         <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="order-action-form">
                                             @csrf
                                             @method('PATCH')
@@ -139,14 +144,19 @@
                                             <select id="nextStatus{{ $order->id }}" name="status" class="form-select form-select-sm" required>
                                                 <option value="">Choose action</option>
                                                 @if ($order->status === 'pending')
+                                                    <option value="confirmed">Confirm order</option>
+                                                    <option value="cancelled">Cancel order</option>
+                                                @elseif ($order->status === 'confirmed')
                                                     <option value="processing">Start processing</option>
                                                     <option value="cancelled">Cancel order</option>
-                                                @else
-                                                    <option value="fulfilled">Mark fulfilled</option>
+                                                @elseif ($order->status === 'processing')
+                                                    <option value="shipped">Mark shipped</option>
                                                     <option value="cancelled">Cancel order</option>
+                                                @else
+                                                    <option value="delivered">Mark delivered</option>
                                                 @endif
                                             </select>
-                                            @if ($order->status === 'pending')
+                                            @if ($order->status === 'confirmed')
                                                 <label class="visually-hidden" for="store{{ $order->id }}">Fulfilment store for {{ $order->order_number }}</label>
                                                 <select id="store{{ $order->id }}" name="store_id" class="form-select form-select-sm">
                                                     <option value="">Choose store</option>
@@ -154,6 +164,10 @@
                                                         <option value="{{ $store->id }}" @selected((int) $order->store_id === $store->id)>{{ $store->name }}</option>
                                                     @endforeach
                                                 </select>
+                                            @endif
+                                            @if ($order->status === 'processing')
+                                                <label class="visually-hidden" for="tracking{{ $order->id }}">Tracking number for {{ $order->order_number }}</label>
+                                                <input id="tracking{{ $order->id }}" name="tracking_number" class="form-control form-control-sm" maxlength="120" placeholder="Tracking number (optional)">
                                             @endif
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
                                         </form>

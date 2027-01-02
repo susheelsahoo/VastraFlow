@@ -138,6 +138,51 @@ body {
     border-color: transparent;
 }
 
+.admin-whatsapp-status {
+    align-items: center;
+    border: 1px solid var(--admin-border);
+    border-radius: 999px;
+    color: var(--admin-text);
+    display: inline-flex;
+    font-size: 0.78rem;
+    font-weight: 600;
+    gap: 0.45rem;
+    padding: 0.4rem 0.7rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.admin-whatsapp-status:hover,
+.admin-whatsapp-status:focus-visible {
+    background: rgb(124 45 77 / 6%);
+    color: var(--admin-primary);
+}
+
+.admin-whatsapp-status-dot {
+    background: #87909b;
+    border-radius: 50%;
+    height: 0.55rem;
+    width: 0.55rem;
+}
+
+.admin-whatsapp-status.is-connected .admin-whatsapp-status-dot {
+    background: #198754;
+}
+
+.admin-whatsapp-status.is-unavailable .admin-whatsapp-status-dot,
+.admin-whatsapp-status.is-disconnected .admin-whatsapp-status-dot {
+    background: #dc3545;
+}
+
+.admin-whatsapp-status.is-not-configured .admin-whatsapp-status-dot {
+    background: #d39e00;
+}
+
+.admin-whatsapp-status-label {
+    color: var(--admin-muted);
+    font-weight: 500;
+}
+
 .admin-user-avatar {
     align-items: center;
     background: rgb(124 45 77 / 12%);
@@ -265,6 +310,53 @@ body {
     border: 1px solid var(--admin-border);
     border-radius: 1rem;
     box-shadow: 0 0.45rem 1.3rem rgb(72 37 52 / 5%);
+}
+
+.admin-settings-tabs {
+    border-bottom: 1px solid var(--admin-border);
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.admin-settings-tabs .nav-link {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0.65rem 0.65rem 0 0;
+    color: var(--admin-muted);
+    font-weight: 600;
+    padding: 0.8rem 1rem;
+    white-space: nowrap;
+}
+
+.admin-settings-tabs .nav-link:hover,
+.admin-settings-tabs .nav-link:focus-visible {
+    background: rgb(124 45 77 / 6%);
+    color: var(--admin-primary);
+}
+
+.admin-settings-tabs .nav-link.active {
+    background: rgb(124 45 77 / 7%);
+    border-bottom-color: var(--admin-primary);
+    color: var(--admin-primary);
+}
+
+.admin-settings-tab-content {
+    min-height: 18rem;
+}
+
+.admin-settings-tab-content .tab-pane {
+    display: none;
+}
+
+.admin-settings-tab-content .tab-pane.active {
+    display: block;
+}
+
+.admin-settings-tab-content > .tab-pane {
+    padding-top: 0.25rem;
 }
 
 .admin-module-icon {
@@ -4107,6 +4199,17 @@ body {
     display: grid;
     gap: 0.85rem;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.order-detail-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.order-detail-actions form {
+    margin: 0;
 }
 
 .order-detail-stat {

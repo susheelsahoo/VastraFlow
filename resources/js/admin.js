@@ -4,6 +4,17 @@ import * as bootstrap from 'bootstrap';
 window.$ = window.jQuery = $;
 window.bootstrap = bootstrap;
 
+const settingsForm = document.getElementById('website-settings-form');
+const firstInvalidSettingsField = settingsForm?.querySelector('.is-invalid');
+const invalidSettingsPane = firstInvalidSettingsField?.closest('.tab-pane');
+const invalidSettingsTab = invalidSettingsPane
+    ? document.querySelector(`[data-bs-target="#${invalidSettingsPane.id}"]`)
+    : null;
+
+if (invalidSettingsTab) {
+    bootstrap.Tab.getOrCreateInstance(invalidSettingsTab).show();
+}
+
 const desktopSidebarToggle = document.querySelector('[data-admin-sidebar-desktop-toggle]');
 if (desktopSidebarToggle) {
     const collapsedPreference = localStorage.getItem('admin-sidebar-collapsed') === 'true';

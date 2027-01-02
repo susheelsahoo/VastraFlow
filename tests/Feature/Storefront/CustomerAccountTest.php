@@ -164,6 +164,7 @@ class CustomerAccountTest extends TestCase
 
         $this->withHeader('Accept', 'application/json')->post(route('storefront.checkout.store'), [
             'email' => 'guest.shopper@example.com',
+            'phone' => '+91 98765 43210',
             'first_name' => 'Neha',
             'last_name' => 'Sharma',
             'address' => '15 Model Town',
@@ -198,6 +199,7 @@ class CustomerAccountTest extends TestCase
         $this->actingAs($registered, 'customer')
             ->post(route('storefront.checkout.store'), [
                 'email' => 'member@example.com',
+                'phone' => '+91 98765 43211',
                 'first_name' => $registered->first_name,
                 'last_name' => $registered->last_name,
                 'address' => '99 Sarabha Nagar',
@@ -238,6 +240,7 @@ class CustomerAccountTest extends TestCase
             'order_number' => 'GNW-RETAIN1234',
             'customer_id' => $customer->getKey(),
             'customer_email' => 'ritu.bedi@example.com',
+            'customer_phone' => '+91 98765 00000',
             'first_name' => 'Ritu',
             'last_name' => 'Bedi',
             'address' => 'House 7',
@@ -271,6 +274,7 @@ class CustomerAccountTest extends TestCase
         $this->assertSame(0, DB::table('customer_password_reset_tokens')->count());
 
         $this->assertSame($customer->getKey(), $order->fresh()->customer_id);
+        $this->assertNull($order->fresh()->customer_phone);
 
         $audit = AuditLog::query()->where('event', 'customer.anonymized')->latest('id')->firstOrFail();
         $this->assertNull($audit->actor_id);

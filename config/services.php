@@ -8,6 +8,13 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    'openwa' => [
+        'endpoint' => env('WHATSAPP_ENDPOINT', 'https://sms.gurniwaz.in/api/sessions/'),
+        'api_key' => env('OPENWA_API_KEY'),
+        'session_id' => env('OPENWA_SESSION_ID'),
+        'default_country_code' => env('WHATSAPP_DEFAULT_COUNTRY_CODE', '91'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

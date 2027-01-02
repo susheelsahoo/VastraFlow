@@ -122,6 +122,7 @@ class RazorpayPaymentTest extends TestCase
 
         $payload = [
             'email' => 'idem@example.test',
+            'phone' => '+91 98765 43210',
             'first_name' => 'Simran',
             'last_name' => 'Gill',
             'address' => '100 Main St',

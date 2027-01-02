@@ -23,6 +23,9 @@ class AnonymizeCustomer
             $deletedAddresses = $lockedCustomer->addresses()->count();
 
             $lockedCustomer->addresses()->delete();
+            DB::table('orders')
+                ->where('customer_id', $lockedCustomer->getKey())
+                ->update(['customer_phone' => null]);
 
             if ($previousEmail !== null) {
                 DB::table('customer_password_reset_tokens')
