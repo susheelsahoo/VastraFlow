@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Inventory\ReserveOrderItem;
 use App\Actions\Inventory\TransitionInventoryReservation;
 use App\Enums\InventoryReservationStatus;
+use App\Enums\ShipmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Store;
+use App\Services\OrderWhatsAppNotifier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class OrderController extends Controller
         Gate::authorize('viewAny', Order::class);
 
         $status = $request->string('status')->toString();
-        if (! in_array($status, ['pending', 'processing', 'fulfilled', 'cancelled'], true)) {
+        if (! in_array($status, ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'fulfilled', 'cancelled'], true)) {
             $status = '';
         }
         $search = mb_substr($request->string('search')->trim()->toString(), 0, 100);
@@ -61,6 +63,7 @@ class OrderController extends Controller
         Gate::authorize('view', $order);
 
         $order->load([
+            'customer',
             'items',
             'payments',
             'reservations.inventory.store',
@@ -71,15 +74,33 @@ class OrderController extends Controller
         return view('admin.orders.show', ['order' => $order]);
     }
 
-    public function update(Request $request, Order $order): RedirectResponse
+    public function resendStatusNotification(Order $order, OrderWhatsAppNotifier $orderWhatsAppNotifier): RedirectResponse
+    {
+        Gate::authorize('update', $order);
+
+        $result = $orderWhatsAppNotifier->sendOrderStatusNotification($order);
+
+        if ($result['success']) {
+            return back()->with('success', 'WhatsApp notification sent for the current order status.');
+        }
+
+        $statusMessage = $result['status'] !== null ? ' (HTTP '.$result['status'].')' : '';
+
+        return back()->with('error', $result['message'].$statusMessage);
+    }
+
+    public function update(Request $request, Order $order, OrderWhatsAppNotifier $orderWhatsAppNotifier): RedirectResponse
     {
         Gate::authorize('update', $order);
         $validated = $request->validate([
-            'status' => ['required', 'in:pending,processing,fulfilled,cancelled'],
+            'status' => ['required', 'in:pending,confirmed,processing,shipped,delivered,fulfilled,cancelled'],
             'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            'tracking_number' => ['nullable', 'string', 'max:120'],
         ]);
 
-        DB::transaction(function () use ($request, $order, $validated): void {
+        $changedOrderId = null;
+
+        DB::transaction(function () use ($request, $order, $validated, &$changedOrderId): void {
             $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->getKey());
             $current = $lockedOrder->status;
             $target = $validated['status'];
@@ -89,8 +110,11 @@ class OrderController extends Controller
             }
 
             $allowed = [
-                'pending' => ['processing', 'cancelled'],
-                'processing' => ['fulfilled', 'cancelled'],
+                'pending' => ['confirmed', 'cancelled'],
+                'confirmed' => ['processing', 'cancelled'],
+                'processing' => ['shipped', 'cancelled'],
+                'shipped' => ['delivered'],
+                'delivered' => [],
                 'fulfilled' => [],
                 'cancelled' => [],
             ];
@@ -101,7 +125,9 @@ class OrderController extends Controller
             $oldValues = $lockedOrder->getAttributes();
             $actor = $request->user();
 
-            if ($target === 'processing') {
+            if ($target === 'confirmed') {
+                $lockedOrder->update(['status' => 'confirmed']);
+            } elseif ($target === 'processing') {
                 $store = Store::query()->where('is_active', true)->find($validated['store_id'] ?? null);
                 if (! $store) {
                     throw ValidationException::withMessages([
@@ -127,7 +153,7 @@ class OrderController extends Controller
                     }
                     app(ReserveOrderItem::class)->handle($item, $inventory, actor: $actor);
                 }
-            } elseif ($target === 'fulfilled') {
+            } elseif ($target === 'shipped') {
                 $reservations = $lockedOrder->reservations()->where('status', InventoryReservationStatus::Active->value)->get();
                 if ($reservations->count() !== $lockedOrder->items->count()) {
                     throw ValidationException::withMessages([
@@ -137,7 +163,38 @@ class OrderController extends Controller
                 foreach ($reservations as $reservation) {
                     app(TransitionInventoryReservation::class)->handle($reservation, InventoryReservationStatus::Fulfilled, $actor);
                 }
-                $lockedOrder->update(['status' => 'fulfilled', 'completed_at' => now()]);
+                $lockedOrder->update(['status' => 'shipped', 'completed_at' => null]);
+                $shipment = $lockedOrder->shipment()->first();
+
+                if ($shipment) {
+                    $shipment->update([
+                        'store_id' => $lockedOrder->store_id,
+                        'tracking_number' => $validated['tracking_number'] ?? $shipment->tracking_number,
+                        'status' => ShipmentStatus::Shipped,
+                        'shipped_at' => now(),
+                    ]);
+                } else {
+                    $lockedOrder->shipment()->create([
+                        'store_id' => $lockedOrder->store_id,
+                        'tracking_number' => $validated['tracking_number'] ?? null,
+                        'status' => ShipmentStatus::Shipped,
+                        'shipped_at' => now(),
+                    ]);
+                }
+            } elseif ($target === 'delivered') {
+                $shipment = $lockedOrder->shipment()->first();
+
+                if (! $shipment || $shipment->status !== ShipmentStatus::Shipped) {
+                    throw ValidationException::withMessages([
+                        'order' => 'The order must have a shipped shipment before it can be marked delivered.',
+                    ]);
+                }
+
+                $shipment->update([
+                    'status' => ShipmentStatus::Delivered,
+                    'delivered_at' => now(),
+                ]);
+                $lockedOrder->update(['status' => 'delivered', 'completed_at' => now()]);
             } else {
                 foreach ($lockedOrder->reservations()->where('status', InventoryReservationStatus::Active->value)->get() as $reservation) {
                     app(TransitionInventoryReservation::class)->handle($reservation, InventoryReservationStatus::Released, $actor);
@@ -145,8 +202,17 @@ class OrderController extends Controller
                 $lockedOrder->update(['status' => 'cancelled', 'completed_at' => null]);
             }
 
+            $changedOrderId = $lockedOrder->getKey();
             AuditLog::record('order.status_updated', $actor, $lockedOrder, $oldValues, $lockedOrder->refresh()->getAttributes(), $request);
         });
+
+        if ($changedOrderId !== null) {
+            $changedOrder = Order::query()->find($changedOrderId);
+
+            if ($changedOrder instanceof Order) {
+                $orderWhatsAppNotifier->sendOrderStatusNotification($changedOrder);
+            }
+        }
 
         return back()->with('success', 'Order status updated.');
     }

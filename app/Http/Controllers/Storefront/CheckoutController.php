@@ -14,6 +14,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\OrderWhatsAppNotifier;
 use App\Services\RazorpayGateway;
 use App\Services\RazorpayGatewayException;
 use App\Services\StorefrontCouponService;
@@ -75,6 +76,7 @@ class CheckoutController extends Controller
         ResolveCheckoutCustomer $resolveCheckoutCustomer,
         RazorpayGateway $razorpayGateway,
         StorefrontCouponService $couponService,
+        OrderWhatsAppNotifier $orderWhatsAppNotifier,
     ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
         $idempotencyKey = $validated['idempotency_key'] ?? (string) Str::uuid();
@@ -140,6 +142,10 @@ class CheckoutController extends Controller
             $idempotencyKey,
             $couponService,
         );
+
+        if ($order->wasRecentlyCreated) {
+            $orderWhatsAppNotifier->sendOrderConfirmation($order);
+        }
 
         if ($payment->status === PaymentStatus::Paid
             || $order->payments()->where('status', PaymentStatus::Paid->value)->exists()) {
@@ -316,6 +322,7 @@ class CheckoutController extends Controller
                     'customer_id' => $customer->getKey(),
                     'coupon_id' => $couponQuote !== null ? $couponQuote['coupon']->getKey() : null,
                     'customer_email' => strtolower($validated['email']),
+                    'customer_phone' => $validated['phone'],
                     'first_name' => $validated['first_name'],
                     'last_name' => $validated['last_name'],
                     'address' => $validated['address'],

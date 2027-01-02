@@ -5,7 +5,7 @@
 
 @php
     $normalizedStatus = strtolower((string) $order->status);
-    $statusSteps = ['pending' => 1, 'confirmed' => 2, 'processing' => 2, 'shipped' => 3, 'delivered' => 4];
+    $statusSteps = ['pending' => 1, 'confirmed' => 2, 'processing' => 2, 'shipped' => 3, 'delivered' => 4, 'fulfilled' => 4];
     $currentStep = $statusSteps[$normalizedStatus] ?? 1;
     $isCancelled = in_array($normalizedStatus, ['cancelled', 'refunded'], true);
 @endphp

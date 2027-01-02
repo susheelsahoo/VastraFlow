@@ -6,7 +6,9 @@ use App\Models\Store;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -51,6 +53,19 @@ class WebsiteSettingTest extends TestCase
             'services.razorpay.key_id' => 'rzp_test_do_not_display',
             'services.razorpay.key_secret' => 'test_secret_do_not_display',
             'services.razorpay.webhook_secret' => null,
+            'services.openwa.endpoint' => 'http://localhost:2785/api/sessions/',
+            'services.openwa.api_key' => 'test-openwa-key',
+            'services.openwa.session_id' => 'test-session',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'localhost:2785/api/sessions/test-session' => Http::response([
+                'id' => 'test-session',
+                'status' => 'ready',
+                'phone' => '919910571209',
+                'pushName' => 'Gurniwaz',
+                'engineLoaded' => true,
+            ]),
         ]);
         $administrator = User::factory()->admin()->create();
         $this->createProtectedStores();
@@ -72,9 +87,71 @@ class WebsiteSettingTest extends TestCase
         $response->assertSee('Product prices include GST');
         $response->assertSee('Pending order with stock reservation');
         $response->assertSee('Pending approval');
+        $response->assertSee('WhatsApp notifications');
+        $response->assertSee('Connected');
+        $response->assertSee('WhatsApp status: Connected. Open WhatsApp settings.');
+        $response->assertSee('919910571209');
         $response->assertDontSee('api_secret');
         $response->assertDontSee('test_secret_do_not_display');
         $response->assertDontSee('rzp_test_do_not_display');
+    }
+
+    public function test_administrator_can_scan_qr_to_connect_whatsapp(): void
+    {
+        config([
+            'services.openwa.endpoint' => 'http://localhost:2785/api/sessions/',
+            'services.openwa.api_key' => 'test-openwa-key',
+            'services.openwa.session_id' => 'test-session',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'localhost:2785/api/sessions/test-session' => Http::response([
+                'id' => 'test-session',
+                'status' => 'qr_ready',
+                'engineLoaded' => true,
+            ]),
+            'localhost:2785/api/sessions/test-session/qr' => Http::response([
+                'status' => 'qr_ready',
+                'qrCode' => 'data:image/png;base64,ZmFrZQ==',
+            ]),
+        ]);
+
+        $administrator = User::factory()->admin()->create();
+        $response = $this->actingAs($administrator)->get(route('admin.settings.edit'));
+
+        $response->assertOk()
+            ->assertSee('Waiting for QR scan')
+            ->assertSee('WhatsApp status: Waiting for QR scan. Open WhatsApp settings.')
+            ->assertSee('Scan this QR code in WhatsApp')
+            ->assertSee('data:image/png;base64,ZmFrZQ==', false)
+            ->assertSee(route('admin.settings.whatsapp.connect'), false);
+    }
+
+    public function test_administrator_can_start_whatsapp_connection_from_settings(): void
+    {
+        config([
+            'services.openwa.endpoint' => 'http://localhost:2785/api/sessions/',
+            'services.openwa.api_key' => 'test-openwa-key',
+            'services.openwa.session_id' => 'test-session',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'localhost:2785/api/sessions/test-session/start' => Http::response([
+                'id' => 'test-session',
+                'status' => 'initializing',
+            ], 200),
+        ]);
+
+        $administrator = User::factory()->admin()->create();
+
+        $this->actingAs($administrator)
+            ->post(route('admin.settings.whatsapp.connect'))
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHas('success', 'OpenWA accepted the connection request. Refresh status in a few seconds.');
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'http://localhost:2785/api/sessions/test-session/start'
+            && $request->method() === 'POST'
+            && $request->hasHeader('X-API-Key', 'test-openwa-key'));
     }
 
     public function test_administrator_updates_website_and_both_protected_stores_with_an_audit_record(): void

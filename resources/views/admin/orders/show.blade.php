@@ -6,10 +6,18 @@
 @section('page-subtitle', 'Placed '.$order->created_at->format('d M Y · H:i').' · '.str($order->delivery_method)->title())
 
 @section('page-actions')
-    <a href="{{ route('admin.orders.index') }}" class="btn btn-outline-secondary">Back to orders</a>
-    <span @class(['order-status-badge', 'is-pending' => $order->status === 'pending', 'is-processing' => $order->status === 'processing', 'is-fulfilled' => $order->status === 'fulfilled', 'is-cancelled' => $order->status === 'cancelled'])>
-        {{ str($order->status)->title() }}
-    </span>
+    <div class="order-detail-actions">
+        <a href="{{ route('admin.orders.index') }}" class="btn btn-outline-secondary">Back to orders</a>
+        @can('update', $order)
+            <form method="POST" action="{{ route('admin.orders.notify-status', $order) }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-primary">Resend WhatsApp status</button>
+            </form>
+        @endcan
+        <span @class(['order-status-badge', 'is-pending' => $order->status === 'pending', 'is-processing' => in_array($order->status, ['confirmed', 'processing'], true), 'is-fulfilled' => in_array($order->status, ['shipped', 'delivered', 'fulfilled'], true), 'is-cancelled' => $order->status === 'cancelled'])>
+            {{ str($order->status)->title() }}
+        </span>
+    </div>
 @endsection
 
 @section('content')
@@ -124,8 +132,19 @@
                     <span class="order-detail-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($order->first_name, 0, 1).mb_substr($order->last_name, 0, 1)) }}</span>
                 </header>
                 <div class="card-body p-3 p-lg-4">
+                    @php($customerPhone = $order->customer_phone ?: $order->customer?->phone)
                     <dl class="order-detail-list mb-0">
                         <div><dt>Email address</dt><dd><a href="mailto:{{ $order->customer_email }}">{{ $order->customer_email }}</a></dd></div>
+                        <div>
+                            <dt>Mobile / WhatsApp</dt>
+                            <dd>
+                                @if (filled($customerPhone))
+                                    <a href="tel:{{ preg_replace('/\D+/', '', (string) $customerPhone) }}">{{ $customerPhone }}</a>
+                                @else
+                                    <span class="text-admin-muted">Not provided</span>
+                                @endif
+                            </dd>
+                        </div>
                         <div><dt>Order date</dt><dd>{{ $order->created_at->format('d M Y') }}</dd></div>
                     </dl>
                 </div>

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'order_number', 'store_id', 'customer_id', 'coupon_id', 'customer_email', 'first_name', 'last_name', 'address', 'city',
-    'postal_code', 'delivery_method', 'status', 'subtotal', 'discount_amount', 'total', 'completed_at',
+    'postal_code', 'customer_phone', 'delivery_method', 'status', 'subtotal', 'discount_amount', 'total', 'completed_at',
 ])]
 class Order extends Model
 {

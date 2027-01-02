@@ -181,6 +181,11 @@
                   <input type="email" id="email" name="email" value="{{ old('email', $customer?->email) }}" required maxlength="254" placeholder="simran.kaur@example.com">
                   @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
+                <div class="form-field full">
+                  <label for="phone">WhatsApp Number (include country code)</label>
+                  <input type="tel" id="phone" name="phone" value="{{ old('phone', $customer?->phone ?? $defaultShippingAddress?->phone) }}" required maxlength="30" autocomplete="tel" placeholder="+91 98765 43210">
+                  @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
                 <div class="form-field">
                   <label for="firstName">First Name</label>
                   <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Simran">

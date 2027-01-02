@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Customer;
 use App\Models\WebsiteSetting;
+use App\Services\OpenWaSessionManager;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
                     : null,
                 'websiteMetaTitle' => $websiteSetting?->meta_title,
                 'websiteMetaDescription' => $websiteSetting?->meta_description,
+                ...($view->name() === 'layouts.admin' ? [
+                    'whatsAppHeaderStatus' => app(OpenWaSessionManager::class)->cachedOverview(),
+                ] : []),
             ]);
         });
 

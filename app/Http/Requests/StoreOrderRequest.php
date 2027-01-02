@@ -15,6 +15,7 @@ class StoreOrderRequest extends FormRequest
     {
         return [
             'email' => ['required', 'email', 'max:254'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[+0-9() .-]+$/'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:255'],
