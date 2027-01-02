@@ -15,12 +15,18 @@ class ResolveCheckoutCustomer
     public function handle(?Customer $authenticatedCustomer, array $validated, Request $request): Customer
     {
         return DB::transaction(function () use ($authenticatedCustomer, $validated, $request): Customer {
+            $phone = filled($validated['phone'] ?? null) ? trim((string) $validated['phone']) : null;
+
             if ($authenticatedCustomer instanceof Customer && $authenticatedCustomer->canAuthenticate()) {
+                if ($phone !== null && ! filled($authenticatedCustomer->phone)) {
+                    $authenticatedCustomer->forceFill(['phone' => $phone])->save();
+                }
+
                 if (! empty($validated['save_address']) && $authenticatedCustomer->addresses()->count() < 10) {
                     $this->saveCustomerAddress->handle($authenticatedCustomer, [
                         'label' => 'Checkout',
                         'recipient_name' => trim($validated['first_name'].' '.$validated['last_name']),
-                        'phone' => $authenticatedCustomer->phone,
+                        'phone' => $phone ?: $authenticatedCustomer->phone,
                         'address_line_1' => $validated['address'],
                         'address_line_2' => null,
                         'city' => $validated['city'],
@@ -35,14 +41,28 @@ class ResolveCheckoutCustomer
                 return $authenticatedCustomer;
             }
 
-            $email = mb_strtolower(trim((string) $validated['email']));
+            $email = filled($validated['email'] ?? null)
+                ? mb_strtolower(trim((string) $validated['email']))
+                : null;
 
-            $existing = Customer::query()
-                ->where('email', $email)
-                ->lockForUpdate()
-                ->first();
+            $existing = null;
+            if ($email !== null) {
+                $existing = Customer::query()
+                    ->where('email', $email)
+                    ->lockForUpdate()
+                    ->first();
+            } elseif ($phone !== null) {
+                $existing = Customer::query()
+                    ->where('phone', $phone)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             if ($existing instanceof Customer && ! $existing->isAnonymized()) {
+                if ($phone !== null && ! filled($existing->phone)) {
+                    $existing->forceFill(['phone' => $phone])->save();
+                }
+
                 return $existing;
             }
 
@@ -50,7 +70,7 @@ class ResolveCheckoutCustomer
                 'first_name' => trim((string) $validated['first_name']),
                 'last_name' => trim((string) $validated['last_name']),
                 'email' => $email,
-                'phone' => null,
+                'phone' => $phone,
                 'is_active' => true,
             ]);
             $guest->forceFill([

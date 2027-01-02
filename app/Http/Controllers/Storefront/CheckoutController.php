@@ -35,7 +35,13 @@ class CheckoutController extends Controller
     ): JsonResponse {
         $attributes = $request->validated();
         $subtotal = $couponService->subtotalForCart($attributes['cart']);
-        $quote = $couponService->quote($attributes['code'], $subtotal, $attributes['email'] ?? null);
+        $quote = $couponService->quote(
+            $attributes['code'],
+            $subtotal,
+            $attributes['email'] ?? null,
+            false,
+            $attributes['phone'] ?? null,
+        );
 
         return response()->json([
             'code' => $quote['coupon']->code,
@@ -192,6 +198,7 @@ class CheckoutController extends Controller
                 'currency' => $currency,
                 'name' => trim($order->first_name.' '.$order->last_name),
                 'email' => $order->customer_email,
+                'contact' => $order->customer_phone,
                 'order_number' => $order->order_number,
                 'verify_url' => route('storefront.checkout.razorpay.verify'),
                 'failed_url' => route('storefront.checkout.razorpay.failed'),
@@ -304,9 +311,22 @@ class CheckoutController extends Controller
                         'line_total' => round($price * $quantity, 2),
                     ];
                 });
+                $customerEmail = filled($validated['email'] ?? null)
+                    ? strtolower(trim((string) $validated['email']))
+                    : ($customer->email ? strtolower($customer->email) : null);
+                $customerPhone = filled($validated['phone'] ?? null)
+                    ? trim((string) $validated['phone'])
+                    : $customer->phone;
+
                 $subtotal = round($items->sum('line_total'), 2);
                 $couponQuote = filled($validated['promo_code'] ?? null)
-                    ? $couponService->quote($validated['promo_code'], $subtotal, $validated['email'], lock: true)
+                    ? $couponService->quote(
+                        $validated['promo_code'],
+                        $subtotal,
+                        $customerEmail,
+                        lock: true,
+                        phone: $customerPhone,
+                    )
                     : null;
                 $discountAmount = $couponQuote['discount_amount'] ?? 0.0;
                 $total = round($subtotal - $discountAmount, 2);
@@ -315,7 +335,8 @@ class CheckoutController extends Controller
                     'order_number' => 'GNW-'.strtoupper(Str::random(12)),
                     'customer_id' => $customer->getKey(),
                     'coupon_id' => $couponQuote !== null ? $couponQuote['coupon']->getKey() : null,
-                    'customer_email' => strtolower($validated['email']),
+                    'customer_email' => $customerEmail,
+                    'customer_phone' => $customerPhone,
                     'first_name' => $validated['first_name'],
                     'last_name' => $validated['last_name'],
                     'address' => $validated['address'],
@@ -371,6 +392,7 @@ class CheckoutController extends Controller
         $request->session()->flash('order_number', $order->order_number);
         $request->session()->flash('order_total', $order->total);
         $request->session()->flash('order_email', $order->customer_email);
+        $request->session()->flash('order_phone', $order->customer_phone);
         $request->session()->flash('order_delivery', $isPaidOnline ? 'razorpay' : $order->delivery_method);
         $request->session()->flash('order_name', trim($order->first_name.' '.$order->last_name));
 

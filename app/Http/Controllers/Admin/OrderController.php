@@ -39,6 +39,7 @@ class OrderController extends Controller
             ->when($search !== '', fn ($query) => $query->where(function ($orderQuery) use ($search): void {
                 $orderQuery->whereLike('order_number', "%{$search}%")
                     ->orWhereLike('customer_email', "%{$search}%")
+                    ->orWhereLike('customer_phone', "%{$search}%")
                     ->orWhereLike('first_name', "%{$search}%")
                     ->orWhereLike('last_name', "%{$search}%")
                     ->orWhereHas('items', fn ($itemQuery) => $itemQuery->whereLike('product_name', "%{$search}%"));

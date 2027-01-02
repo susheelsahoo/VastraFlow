@@ -103,7 +103,12 @@
                             </td>
                             <td>
                                 <strong>{{ $order->first_name }} {{ $order->last_name }}</strong>
-                                <span class="order-subline">{{ $order->customer_email }}</span>
+                                @if ($order->customer_phone)
+                                    <span class="order-subline">{{ $order->customer_phone }}</span>
+                                @endif
+                                @if ($order->customer_email)
+                                    <span class="order-subline">{{ $order->customer_email }}</span>
+                                @endif
                                 <span class="order-subline">{{ $order->city }} · {{ $order->postal_code }}</span>
                             </td>
                             <td>

@@ -96,7 +96,12 @@
                     <strong>{{ $order->first_name }} {{ $order->last_name }}</strong><br>
                     {{ $order->address }}<br>
                     {{ $order->city }} {{ $order->postal_code }}<br>
-                    {{ $order->customer_email }}
+                    @if ($order->customer_phone)
+                        {{ $order->customer_phone }}<br>
+                    @endif
+                    @if ($order->customer_email)
+                        {{ $order->customer_email }}
+                    @endif
                 </p>
                 <div class="contact-meta-list" style="margin-top: 16px;">
                     <div class="contact-meta-row">

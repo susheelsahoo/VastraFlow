@@ -36,6 +36,7 @@ class RazorpayPaymentController extends Controller
                 $request->session()->flash('order_number', $order->order_number);
                 $request->session()->flash('order_total', $order->total);
                 $request->session()->flash('order_email', $order->customer_email);
+                $request->session()->flash('order_phone', $order->customer_phone);
                 $request->session()->flash('order_delivery', 'razorpay');
                 $request->session()->flash('order_name', trim($order->first_name.' '.$order->last_name));
                 $request->session()->flash('payment_status', 'paid');
@@ -89,6 +90,7 @@ class RazorpayPaymentController extends Controller
         $request->session()->flash('order_number', $order->order_number);
         $request->session()->flash('order_total', $order->total);
         $request->session()->flash('order_email', $order->customer_email);
+        $request->session()->flash('order_phone', $order->customer_phone);
         $request->session()->flash('order_delivery', 'razorpay');
         $request->session()->flash('order_name', trim($order->first_name.' '.$order->last_name));
         $request->session()->flash('payment_reference', $attributes['razorpay_payment_id']);

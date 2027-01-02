@@ -112,17 +112,17 @@
                         <div class="form-grid">
                             <div class="form-field">
                                 <label for="contactName">Your Name</label>
-                                <input type="text" id="contactName" name="name" value="{{ old('name') }}" maxlength="120" required placeholder="Simran Kaur" class="@error('name') is-invalid @enderror">
+                                <input type="text" id="contactName" name="name" value="{{ old('name') }}" maxlength="120" required placeholder="Enter your name" class="@error('name') is-invalid @enderror">
                                 <small class="text-danger" data-error-for="name">@error('name'){{ $message }}@enderror</small>
                             </div>
                             <div class="form-field">
                                 <label for="contactPhone">Phone / WhatsApp</label>
-                                <input type="tel" id="contactPhone" name="phone" value="{{ old('phone') }}" maxlength="30" required placeholder="+91 98765 43210" class="@error('phone') is-invalid @enderror">
+                                <input type="tel" id="contactPhone" name="phone" value="{{ old('phone') }}" minlength="8" maxlength="20" pattern="[+\d\s()-]+" title="Enter a valid phone number (8–20 digits)" inputmode="tel" required placeholder="+91 98765 43210" class="@error('phone') is-invalid @enderror">
                                 <small class="text-danger" data-error-for="phone">@error('phone'){{ $message }}@enderror</small>
                             </div>
                             <div class="form-field full">
                                 <label for="contactEmail">Email Address</label>
-                                <input type="email" id="contactEmail" name="email" value="{{ old('email') }}" maxlength="254" required placeholder="simran@example.com" class="@error('email') is-invalid @enderror">
+                                <input type="email" id="contactEmail" name="email" value="{{ old('email') }}" maxlength="254" required placeholder="Enter your email address" class="@error('email') is-invalid @enderror">
                                 <small class="text-danger" data-error-for="email">@error('email'){{ $message }}@enderror</small>
                             </div>
                             <div class="form-field full">
@@ -157,6 +157,14 @@ document.addEventListener('DOMContentLoaded', () => {
             el.textContent = '';
         });
     };
+
+    form.querySelectorAll('input, textarea').forEach((field) => {
+        field.addEventListener('input', () => {
+            field.classList.remove('is-invalid');
+            const errEl = form.querySelector(`[data-error-for="${field.name}"]`);
+            if (errEl) errEl.textContent = '';
+        });
+    });
 
     const showStatus = (message, isWarning = false) => {
         if (!statusContainer) return;

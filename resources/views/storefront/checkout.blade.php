@@ -31,6 +31,12 @@
       </p>
 
       <div class="order-confirm-summary">
+        @if (session('order_phone'))
+          <div>
+            <span>WhatsApp Updates</span>
+            <strong>{{ session('order_phone') }}</strong>
+          </div>
+        @endif
         @if (session('order_email'))
           <div>
             <span>Confirmation Email</span>
@@ -91,25 +97,6 @@
       <div class="fc-checkout-grid">
         <!-- Left Main Column -->
         <div class="fc-main-col">
-          <!-- Delivery Pincode Strip -->
-          <div class="fc-pincode-bar">
-            <div class="fc-pincode-left">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              <label for="quickPincodeInput" style="font-weight: 600; white-space: nowrap;">Delivery Pincode:</label>
-              <input
-                type="text"
-                id="quickPincodeInput"
-                class="fc-pincode-input"
-                maxlength="12"
-                inputmode="numeric"
-                value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}"
-                placeholder="160009"
-              >
-              <span class="fc-pincode-status" id="quickPincodeStatus"></span>
-            </div>
-            <button type="button" id="applyPincodeBtn" class="fc-btn-outline-accent">Apply</button>
-          </div>
-
           <!-- Live Bag Items (FirstCry Card Rows) -->
           <div id="checkoutItems" class="fc-items-list"></div>
 
@@ -137,6 +124,7 @@
                       <option
                         value="{{ $savedAddress->id }}"
                         data-recipient="{{ $savedAddress->recipient_name }}"
+                        data-phone="{{ $savedAddress->phone }}"
                         data-address="{{ trim($savedAddress->address_line_1.($savedAddress->address_line_2 ? ', '.$savedAddress->address_line_2 : '')) }}"
                         data-city="{{ trim($savedAddress->city.($savedAddress->state && $savedAddress->state !== $savedAddress->city ? ', '.$savedAddress->state : '')) }}"
                         data-postal="{{ $savedAddress->postal_code }}"
@@ -177,33 +165,34 @@
               <input type="hidden" name="promo_code" id="checkoutPromoCode" value="{{ old('promo_code') }}">
               <div class="form-grid">
                 <div class="form-field full">
-                  <label for="email">Contact Email / WhatsApp Updates</label>
-                  <input type="email" id="email" name="email" value="{{ old('email', $customer?->email) }}" required maxlength="254" placeholder="simran.kaur@example.com">
+                  <label for="phone">WhatsApp Updates</label>
+                  <input type="tel" id="phone" name="phone" value="{{ old('phone', $defaultShippingAddress?->phone ?: $customer?->phone) }}" required minlength="8" maxlength="20" pattern="[+\d\s()-]+" title="Enter a valid WhatsApp number (8–20 digits)" inputmode="tel" autocomplete="tel" placeholder="Enter your WhatsApp number" class="@error('phone') is-invalid @enderror @error('email') is-invalid @enderror">
+                  @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
                   @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 <div class="form-field">
                   <label for="firstName">First Name</label>
-                  <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Simran">
+                  <input type="text" id="firstName" name="first_name" value="{{ old('first_name', $customer?->first_name) }}" required maxlength="100" placeholder="Enter first name" class="@error('first_name') is-invalid @enderror">
                   @error('first_name')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 <div class="form-field">
                   <label for="lastName">Last Name</label>
-                  <input type="text" id="lastName" name="last_name" value="{{ old('last_name', $customer?->last_name) }}" required maxlength="100" placeholder="Gill">
+                  <input type="text" id="lastName" name="last_name" value="{{ old('last_name', $customer?->last_name) }}" required maxlength="100" placeholder="Enter last name" class="@error('last_name') is-invalid @enderror">
                   @error('last_name')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 <div class="form-field full">
                   <label for="address">Street Address / House No.</label>
-                  <input type="text" id="address" name="address" value="{{ old('address', $defaultAddressLine) }}" required maxlength="255" placeholder="House 142, Sector 9-B">
+                  <input type="text" id="address" name="address" value="{{ old('address', $defaultAddressLine) }}" required maxlength="255" placeholder="House no., street, area" class="@error('address') is-invalid @enderror">
                   @error('address')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 <div class="form-field">
                   <label for="city">City &amp; State</label>
-                  <input type="text" id="city" name="city" value="{{ old('city', $defaultCityState) }}" required maxlength="120" placeholder="Chandigarh, PB">
+                  <input type="text" id="city" name="city" value="{{ old('city', $defaultCityState) }}" required maxlength="120" placeholder="City, State" class="@error('city') is-invalid @enderror">
                   @error('city')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 <div class="form-field">
                   <label for="postal">PIN / Postal Code</label>
-                  <input type="text" id="postal" name="postal_code" value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}" required maxlength="20" placeholder="160009">
+                  <input type="text" id="postal" name="postal_code" value="{{ old('postal_code', $defaultShippingAddress?->postal_code) }}" required maxlength="20" placeholder="Enter PIN code" class="@error('postal_code') is-invalid @enderror">
                   @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
                 @if ($customer && $addresses->count() < 10)
@@ -467,35 +456,7 @@
         return;
       }
       renderCheckoutSummary();
-      const quickPincodeInput = document.getElementById('quickPincodeInput');
-      const quickPincodeStatus = document.getElementById('quickPincodeStatus');
-      const applyPincodeBtn = document.getElementById('applyPincodeBtn');
       const postalInput = document.getElementById('postal');
-
-      const syncPincodeStatus = (pin) => {
-        if (!quickPincodeStatus) return;
-        const cleaned = String(pin || '').trim();
-        quickPincodeStatus.textContent = cleaned.length >= 4
-          ? `Free express dispatch available to ${cleaned}`
-          : '';
-      };
-
-      syncPincodeStatus(postalInput?.value || quickPincodeInput?.value);
-      applyPincodeBtn?.addEventListener('click', () => {
-        const pin = quickPincodeInput?.value.trim() || '';
-        if (postalInput) postalInput.value = pin;
-        syncPincodeStatus(pin);
-      });
-      postalInput?.addEventListener('input', () => {
-        if (quickPincodeInput) quickPincodeInput.value = postalInput.value;
-        syncPincodeStatus(postalInput.value);
-      });
-      quickPincodeInput?.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          applyPincodeBtn?.click();
-        }
-      });
 
       const checkoutPromoInput = document.getElementById('checkoutPromoInput');
       checkoutPromoInput?.addEventListener('keydown', (event) => {
@@ -509,14 +470,14 @@
       savedAddressSelect?.addEventListener('change', (event) => {
         const selected = event.target.selectedOptions[0];
         if (!selected || !selected.value) return;
+        const phoneInput = document.getElementById('phone');
+        if (phoneInput && selected.dataset.phone) phoneInput.value = selected.dataset.phone;
         document.getElementById('address').value = selected.dataset.address || '';
         document.getElementById('city').value = selected.dataset.city || '';
         const newPin = selected.dataset.postal || '';
         if (postalInput) postalInput.value = newPin;
-        if (quickPincodeInput) quickPincodeInput.value = newPin;
-        syncPincodeStatus(newPin);
       });
-      document.getElementById('email')?.addEventListener('change', () => {
+      document.getElementById('phone')?.addEventListener('change', () => {
         if (StoreState.promo && typeof refreshAppliedPromo === 'function') {
           refreshAppliedPromo(true);
         }
@@ -585,7 +546,12 @@
         if (paymentStatus) {
           paymentStatus.textContent = '';
         }
+        checkoutForm?.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
       };
+
+      checkoutForm?.querySelectorAll('input').forEach((field) => {
+        field.addEventListener('input', () => field.classList.remove('is-invalid'));
+      });
 
       const deliveryMethodInputs = checkoutForm?.querySelectorAll('input[name="delivery_method"]') ?? [];
       deliveryMethodInputs.forEach((input) => {
@@ -668,6 +634,15 @@
             if ((response.status >= 400 && response.status < 500 && data.errors?.payment) || response.status >= 500) {
               syncCheckoutIdempotencyKey(true);
             }
+            let firstInvalidInput = null;
+            Object.keys(data.errors ?? {}).forEach((field) => {
+              const input = checkoutForm.querySelector(`[name="${field}"]`);
+              if (input) {
+                input.classList.add('is-invalid');
+                if (!firstInvalidInput) firstInvalidInput = input;
+              }
+            });
+            firstInvalidInput?.focus({ preventScroll: false });
             const firstError = Object.values(data.errors ?? {}).flat()[0];
             throw new Error(firstError ?? data.message ?? 'Could not start Razorpay Checkout. Please try again.');
           }
@@ -681,7 +656,11 @@
             name: 'Gurniwaz Boutique',
             description: `Order ${payment.order_number}`,
             order_id: payment.order_id,
-            prefill: { name: payment.name, email: payment.email },
+            prefill: {
+              name: payment.name,
+              ...(payment.email ? { email: payment.email } : {}),
+              ...(payment.contact ? { contact: payment.contact } : {}),
+            },
             theme: { color: '#7A1F2B' },
             handler: async (result) => {
               handled = true;

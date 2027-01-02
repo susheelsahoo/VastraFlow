@@ -125,7 +125,12 @@
                 </header>
                 <div class="card-body p-3 p-lg-4">
                     <dl class="order-detail-list mb-0">
-                        <div><dt>Email address</dt><dd><a href="mailto:{{ $order->customer_email }}">{{ $order->customer_email }}</a></dd></div>
+                        @if ($order->customer_phone)
+                            <div><dt>WhatsApp / Phone</dt><dd><a href="tel:{{ preg_replace('/[^+\d]/', '', $order->customer_phone) }}">{{ $order->customer_phone }}</a></dd></div>
+                        @endif
+                        @if ($order->customer_email)
+                            <div><dt>Email address</dt><dd><a href="mailto:{{ $order->customer_email }}">{{ $order->customer_email }}</a></dd></div>
+                        @endif
                         <div><dt>Order date</dt><dd>{{ $order->created_at->format('d M Y') }}</dd></div>
                     </dl>
                 </div>

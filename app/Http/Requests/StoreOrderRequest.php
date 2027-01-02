@@ -14,7 +14,8 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:254'],
+            'email' => ['nullable', 'required_without:phone', 'email', 'max:254'],
+            'phone' => ['nullable', 'required_without:email', 'string', 'min:8', 'max:20', 'regex:/^[+\d\s()-]+$/'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:255'],
@@ -35,11 +36,15 @@ class StoreOrderRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $cart = json_decode((string) $this->input('cart'), true);
+        $email = $this->input('email');
+        $phone = $this->input('phone');
         $idempotencyKey = $this->input('idempotency_key');
         $promoCode = $this->input('promo_code');
 
         $this->merge([
             'cart' => is_array($cart) ? $cart : null,
+            'email' => is_string($email) && trim($email) !== '' ? trim($email) : null,
+            'phone' => is_string($phone) && trim($phone) !== '' ? trim($phone) : null,
             'idempotency_key' => is_string($idempotencyKey) && trim($idempotencyKey) !== ''
                 ? trim($idempotencyKey)
                 : null,

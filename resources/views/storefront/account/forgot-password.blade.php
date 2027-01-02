@@ -29,7 +29,7 @@
                     <div class="form-grid">
                         <div class="form-field full">
                             <label for="email">Email Address</label>
-                            <input type="email" id="email" name="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255" placeholder="simran.kaur@example.com">
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255" placeholder="Enter your email address" class="@error('email') is-invalid @enderror">
                             @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                     </div>

@@ -24,10 +24,29 @@ class StoreContactInquiryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'min:8', 'max:20', 'regex:/^[+\d\s()-]+$/'],
             'email' => ['required', 'email', 'max:254'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'phone.min' => 'Please enter a valid phone number (at least 8 characters).',
+            'phone.regex' => 'Phone number may only contain digits, spaces, +, -, and parentheses.',
+        ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'name' => trim((string) $this->input('name', '')),
+            'phone' => trim((string) $this->input('phone', '')),
+            'email' => mb_strtolower(trim((string) $this->input('email', ''))),
+            'message' => trim((string) $this->input('message', '')),
+        ]);
     }
 
     /**

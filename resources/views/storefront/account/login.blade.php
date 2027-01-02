@@ -26,12 +26,12 @@
                     <div class="form-grid">
                         <div class="form-field full">
                             <label for="email">Email Address</label>
-                            <input type="email" id="email" name="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255" placeholder="simran.kaur@example.com">
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255" placeholder="Enter your email address" class="@error('email') is-invalid @enderror">
                             @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="form-field full">
                             <label for="password">Password</label>
-                            <input type="password" id="password" name="password" required autocomplete="current-password">
+                            <input type="password" id="password" name="password" required autocomplete="current-password" class="@error('password') is-invalid @enderror">
                             @error('password')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="form-field full account-row-between">

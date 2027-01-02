@@ -14,7 +14,7 @@ class StorefrontCouponService
     /**
      * @return array{coupon: Coupon, discount_amount: float}
      */
-    public function quote(string $code, float $subtotal, ?string $email = null, bool $lock = false): array
+    public function quote(string $code, float $subtotal, ?string $email = null, bool $lock = false, ?string $phone = null): array
     {
         $couponQuery = Coupon::query()->where('code', Str::upper(trim($code)));
         if ($lock) {
@@ -40,11 +40,14 @@ class StorefrontCouponService
             $this->reject('Your order does not meet the minimum amount for this promo code.');
         }
 
-        if ($email !== null && $coupon->per_customer_limit !== null) {
-            $customerUsage = Order::query()
-                ->where('coupon_id', $coupon->getKey())
-                ->whereRaw('LOWER(customer_email) = ?', [Str::lower(trim($email))])
-                ->count();
+        if (($email !== null || $phone !== null) && $coupon->per_customer_limit !== null) {
+            $customerUsageQuery = Order::query()->where('coupon_id', $coupon->getKey());
+            if ($email !== null && trim($email) !== '') {
+                $customerUsageQuery->whereRaw('LOWER(customer_email) = ?', [Str::lower(trim($email))]);
+            } elseif ($phone !== null && trim($phone) !== '') {
+                $customerUsageQuery->where('customer_phone', trim($phone));
+            }
+            $customerUsage = $customerUsageQuery->count();
 
             if ($customerUsage >= $coupon->per_customer_limit) {
                 $this->reject('You have reached the usage limit for this promo code.');

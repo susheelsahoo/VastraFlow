@@ -6,14 +6,14 @@
 @php
     $addressErrorFields = ['label', 'recipient_name', 'phone', 'country', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code'];
     $requestedSection = old('_account_section') ?: session('account_tab') ?: request()->query('tab');
-    $hasAddressFormErrors = $requestedSection === 'addresses' && $errors->any();
+    $editingAddressId = old('_editing_address_id');
+    $hasAddAddressErrors = (($requestedSection === 'addresses' && $errors->any()) || $errors->hasAny($addressErrorFields)) && ! $editingAddressId;
 
     if (! in_array($requestedSection, ['overview', 'orders', 'profile', 'addresses', 'privacy'], true)) {
         if ($errors->has('current_password')) {
             $requestedSection = 'privacy';
         } elseif ($errors->hasAny($addressErrorFields)) {
             $requestedSection = 'addresses';
-            $hasAddressFormErrors = true;
         } elseif ($errors->any()) {
             $requestedSection = 'profile';
         } elseif (request()->has('page')) {
@@ -329,23 +329,23 @@
                             <div class="form-grid">
                                 <div class="form-field">
                                     <label for="profile_first_name">First Name</label>
-                                    <input type="text" id="profile_first_name" name="first_name" value="{{ old('first_name', $customer->first_name) }}" required maxlength="100">
-                                    @error('first_name')<small class="text-danger">{{ $message }}</small>@enderror
+                                    <input type="text" id="profile_first_name" name="first_name" value="{{ old('first_name', $customer->first_name) }}" required maxlength="100" class="{{ $requestedSection === 'profile' && $errors->has('first_name') ? 'is-invalid' : '' }}">
+                                    @if ($requestedSection === 'profile')@error('first_name')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                 </div>
                                 <div class="form-field">
                                     <label for="profile_last_name">Last Name</label>
-                                    <input type="text" id="profile_last_name" name="last_name" value="{{ old('last_name', $customer->last_name) }}" required maxlength="100">
-                                    @error('last_name')<small class="text-danger">{{ $message }}</small>@enderror
+                                    <input type="text" id="profile_last_name" name="last_name" value="{{ old('last_name', $customer->last_name) }}" required maxlength="100" class="{{ $requestedSection === 'profile' && $errors->has('last_name') ? 'is-invalid' : '' }}">
+                                    @if ($requestedSection === 'profile')@error('last_name')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                 </div>
                                 <div class="form-field">
                                     <label for="profile_email">Email Address</label>
-                                    <input type="email" id="profile_email" name="email" value="{{ old('email', $customer->email) }}" required maxlength="255">
-                                    @error('email')<small class="text-danger">{{ $message }}</small>@enderror
+                                    <input type="email" id="profile_email" name="email" value="{{ old('email', $customer->email) }}" required maxlength="255" class="{{ $requestedSection === 'profile' && $errors->has('email') ? 'is-invalid' : '' }}">
+                                    @if ($requestedSection === 'profile')@error('email')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                 </div>
                                 <div class="form-field">
                                     <label for="profile_phone">Phone / WhatsApp Number</label>
-                                    <input type="text" id="profile_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30" placeholder="+91 98765 43210">
-                                    @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
+                                    <input type="text" id="profile_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30" placeholder="+91 98765 43210" class="{{ $requestedSection === 'profile' && $errors->has('phone') ? 'is-invalid' : '' }}">
+                                    @if ($requestedSection === 'profile')@error('phone')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-primary" style="margin-top: 20px;">Save Profile Changes</button>
@@ -366,7 +366,7 @@
 
                         <div class="account-address-grid">
                             @if ($customer->addresses->count() < 10)
-                                <details class="ecom-add-address-card" @if ($hasAddressFormErrors) open @endif>
+                                <details class="ecom-add-address-card" @if ($hasAddAddressErrors) open @endif>
                                     <summary class="ecom-add-address-trigger">
                                         <span class="ecom-add-plus" aria-hidden="true">+</span>
                                         <strong>Add a New Address</strong>
@@ -378,56 +378,56 @@
                                         <div class="form-grid">
                                             <div class="form-field">
                                                 <label for="addr_label">Label (e.g. Home, Office)</label>
-                                                <input type="text" id="addr_label" name="label" value="{{ old('label') }}" maxlength="60">
-                                                @error('label')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_label" name="label" value="{{ $hasAddAddressErrors ? old('label') : '' }}" maxlength="60" class="{{ $hasAddAddressErrors && $errors->has('label') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('label')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field">
                                                 <label for="addr_recipient">Recipient Name</label>
-                                                <input type="text" id="addr_recipient" name="recipient_name" value="{{ old('recipient_name', $customer->fullName()) }}" required maxlength="200">
-                                                @error('recipient_name')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_recipient" name="recipient_name" value="{{ $hasAddAddressErrors ? old('recipient_name', $customer->fullName()) : $customer->fullName() }}" required maxlength="200" class="{{ $hasAddAddressErrors && $errors->has('recipient_name') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('recipient_name')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field">
                                                 <label for="addr_phone">Phone (optional)</label>
-                                                <input type="text" id="addr_phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30">
-                                                @error('phone')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_phone" name="phone" value="{{ $hasAddAddressErrors ? old('phone', $customer->phone) : $customer->phone }}" maxlength="30" class="{{ $hasAddAddressErrors && $errors->has('phone') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('phone')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field">
                                                 <label for="addr_country">Country</label>
-                                                <input type="text" id="addr_country" name="country" value="{{ old('country', 'India') }}" required maxlength="120">
-                                                @error('country')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_country" name="country" value="{{ $hasAddAddressErrors ? old('country', 'India') : 'India' }}" required maxlength="120" class="{{ $hasAddAddressErrors && $errors->has('country') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('country')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field full">
                                                 <label for="addr_line_1">Address Line 1</label>
-                                                <input type="text" id="addr_line_1" name="address_line_1" value="{{ old('address_line_1') }}" required maxlength="255">
-                                                @error('address_line_1')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_line_1" name="address_line_1" value="{{ $hasAddAddressErrors ? old('address_line_1') : '' }}" required maxlength="255" class="{{ $hasAddAddressErrors && $errors->has('address_line_1') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('address_line_1')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field full">
                                                 <label for="addr_line_2">Address Line 2 (optional)</label>
-                                                <input type="text" id="addr_line_2" name="address_line_2" value="{{ old('address_line_2') }}" maxlength="255">
-                                                @error('address_line_2')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_line_2" name="address_line_2" value="{{ $hasAddAddressErrors ? old('address_line_2') : '' }}" maxlength="255" class="{{ $hasAddAddressErrors && $errors->has('address_line_2') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('address_line_2')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field">
                                                 <label for="addr_city">City</label>
-                                                <input type="text" id="addr_city" name="city" value="{{ old('city') }}" required maxlength="120">
-                                                @error('city')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_city" name="city" value="{{ $hasAddAddressErrors ? old('city') : '' }}" required maxlength="120" class="{{ $hasAddAddressErrors && $errors->has('city') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('city')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field">
                                                 <label for="addr_state">State</label>
-                                                <input type="text" id="addr_state" name="state" value="{{ old('state') }}" required maxlength="120">
-                                                @error('state')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_state" name="state" value="{{ $hasAddAddressErrors ? old('state') : '' }}" required maxlength="120" class="{{ $hasAddAddressErrors && $errors->has('state') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('state')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field full">
                                                 <label for="addr_postal">PIN / Postal Code</label>
-                                                <input type="text" id="addr_postal" name="postal_code" value="{{ old('postal_code') }}" required maxlength="20">
-                                                @error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror
+                                                <input type="text" id="addr_postal" name="postal_code" value="{{ $hasAddAddressErrors ? old('postal_code') : '' }}" required maxlength="20" class="{{ $hasAddAddressErrors && $errors->has('postal_code') ? 'is-invalid' : '' }}">
+                                                @if ($hasAddAddressErrors)@error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                             </div>
                                             <div class="form-field full">
                                                 <label class="account-checkbox">
-                                                    <input type="checkbox" name="is_default_shipping" value="1" @checked(old('is_default_shipping'))>
+                                                    <input type="checkbox" name="is_default_shipping" value="1" @checked($hasAddAddressErrors && old('is_default_shipping'))>
                                                     <span>Set as default shipping address</span>
                                                 </label>
                                                 <label class="account-checkbox" style="margin-top: 6px;">
-                                                    <input type="checkbox" name="is_default_billing" value="1" @checked(old('is_default_billing'))>
+                                                    <input type="checkbox" name="is_default_billing" value="1" @checked($hasAddAddressErrors && old('is_default_billing'))>
                                                     <span>Set as default billing address</span>
                                                 </label>
                                             </div>
@@ -438,6 +438,7 @@
                             @endif
 
                             @foreach ($customer->addresses as $address)
+                                @php($isEditingThisAddress = (string) $editingAddressId === (string) $address->getKey() && $errors->any())
                                 <article class="account-address-card">
                                     <div class="account-address-head">
                                         <strong>{{ $address->label ?: 'Saved Address' }}</strong>
@@ -456,56 +457,66 @@
                                     </p>
 
                                     <div class="account-address-actions">
-                                        <details class="account-details">
+                                        <details class="account-details" @if ($isEditingThisAddress) open @endif>
                                             <summary class="account-link">Edit</summary>
                                             <form method="POST" action="{{ route('customer.addresses.update', $address) }}" style="margin-top: 14px;">
                                                 @csrf
                                                 @method('PUT')
                                                 <input type="hidden" name="_account_section" value="addresses">
+                                                <input type="hidden" name="_editing_address_id" value="{{ $address->getKey() }}">
                                                 <div class="form-grid">
                                                     <div class="form-field">
                                                         <label>Label</label>
-                                                        <input type="text" name="label" value="{{ $address->label }}" maxlength="60">
+                                                        <input type="text" name="label" value="{{ $isEditingThisAddress ? old('label', $address->label) : $address->label }}" maxlength="60" class="{{ $isEditingThisAddress && $errors->has('label') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('label')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field">
                                                         <label>Recipient Name</label>
-                                                        <input type="text" name="recipient_name" value="{{ $address->recipient_name }}" required maxlength="200">
+                                                        <input type="text" name="recipient_name" value="{{ $isEditingThisAddress ? old('recipient_name', $address->recipient_name) : $address->recipient_name }}" required maxlength="200" class="{{ $isEditingThisAddress && $errors->has('recipient_name') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('recipient_name')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field">
                                                         <label>Phone</label>
-                                                        <input type="text" name="phone" value="{{ $address->phone }}" maxlength="30">
+                                                        <input type="text" name="phone" value="{{ $isEditingThisAddress ? old('phone', $address->phone) : $address->phone }}" maxlength="30" class="{{ $isEditingThisAddress && $errors->has('phone') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('phone')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field">
                                                         <label>Country</label>
-                                                        <input type="text" name="country" value="{{ $address->country }}" required maxlength="120">
+                                                        <input type="text" name="country" value="{{ $isEditingThisAddress ? old('country', $address->country) : $address->country }}" required maxlength="120" class="{{ $isEditingThisAddress && $errors->has('country') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('country')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field full">
                                                         <label>Address Line 1</label>
-                                                        <input type="text" name="address_line_1" value="{{ $address->address_line_1 }}" required maxlength="255">
+                                                        <input type="text" name="address_line_1" value="{{ $isEditingThisAddress ? old('address_line_1', $address->address_line_1) : $address->address_line_1 }}" required maxlength="255" class="{{ $isEditingThisAddress && $errors->has('address_line_1') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('address_line_1')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field full">
                                                         <label>Address Line 2</label>
-                                                        <input type="text" name="address_line_2" value="{{ $address->address_line_2 }}" maxlength="255">
+                                                        <input type="text" name="address_line_2" value="{{ $isEditingThisAddress ? old('address_line_2', $address->address_line_2) : $address->address_line_2 }}" maxlength="255" class="{{ $isEditingThisAddress && $errors->has('address_line_2') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('address_line_2')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field">
                                                         <label>City</label>
-                                                        <input type="text" name="city" value="{{ $address->city }}" required maxlength="120">
+                                                        <input type="text" name="city" value="{{ $isEditingThisAddress ? old('city', $address->city) : $address->city }}" required maxlength="120" class="{{ $isEditingThisAddress && $errors->has('city') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('city')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field">
                                                         <label>State</label>
-                                                        <input type="text" name="state" value="{{ $address->state }}" required maxlength="120">
+                                                        <input type="text" name="state" value="{{ $isEditingThisAddress ? old('state', $address->state) : $address->state }}" required maxlength="120" class="{{ $isEditingThisAddress && $errors->has('state') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('state')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field full">
                                                         <label>Postal Code</label>
-                                                        <input type="text" name="postal_code" value="{{ $address->postal_code }}" required maxlength="20">
+                                                        <input type="text" name="postal_code" value="{{ $isEditingThisAddress ? old('postal_code', $address->postal_code) : $address->postal_code }}" required maxlength="20" class="{{ $isEditingThisAddress && $errors->has('postal_code') ? 'is-invalid' : '' }}">
+                                                        @if ($isEditingThisAddress)@error('postal_code')<small class="text-danger">{{ $message }}</small>@enderror @endif
                                                     </div>
                                                     <div class="form-field full">
                                                         <label class="account-checkbox">
-                                                            <input type="checkbox" name="is_default_shipping" value="1" @checked($address->is_default_shipping)>
+                                                            <input type="checkbox" name="is_default_shipping" value="1" @checked($isEditingThisAddress ? old('is_default_shipping') : $address->is_default_shipping)>
                                                             <span>Default shipping address</span>
                                                         </label>
                                                         <label class="account-checkbox" style="margin-top: 6px;">
-                                                            <input type="checkbox" name="is_default_billing" value="1" @checked($address->is_default_billing)>
+                                                            <input type="checkbox" name="is_default_billing" value="1" @checked($isEditingThisAddress ? old('is_default_billing') : $address->is_default_billing)>
                                                             <span>Default billing address</span>
                                                         </label>
                                                     </div>
@@ -543,7 +554,7 @@
                             <div class="form-grid" style="max-width: 420px;">
                                 <div class="form-field full">
                                     <label for="anonymize_password">Confirm Current Password</label>
-                                    <input type="password" id="anonymize_password" name="current_password" required autocomplete="current-password">
+                                    <input type="password" id="anonymize_password" name="current_password" required autocomplete="current-password" class="@error('current_password') is-invalid @enderror">
                                     @error('current_password')<small class="text-danger">{{ $message }}</small>@enderror
                                 </div>
                             </div>

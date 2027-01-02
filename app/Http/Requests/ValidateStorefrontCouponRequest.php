@@ -18,6 +18,7 @@ class ValidateStorefrontCouponRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:254'],
+            'phone' => ['nullable', 'string', 'max:20'],
             'cart' => ['required', 'array', 'min:1', 'max:30'],
             'cart.*.id' => ['required', 'integer', 'min:1'],
             'cart.*.qty' => ['required', 'integer', 'between:1,20'],

@@ -571,6 +571,7 @@ async function refreshAppliedPromo(force = false) {
   const signature = JSON.stringify([
     StoreState.promo,
     document.getElementById('email')?.value.trim().toLowerCase() || '',
+    document.getElementById('phone')?.value.trim() || '',
     StoreState.cart.map(item => [item.id, item.variantId || item.variant || '', item.qty]),
   ]);
   if (!force && signature === promoValidationSignature) return;
@@ -599,6 +600,7 @@ async function refreshAppliedPromo(force = false) {
       body: JSON.stringify({
         code: StoreState.promo,
         email: document.getElementById('email')?.value.trim() || null,
+        phone: document.getElementById('phone')?.value.trim() || null,
         cart: StoreState.cart.map(item => ({ id: item.id, qty: item.qty })),
       }),
     });
@@ -610,6 +612,7 @@ async function refreshAppliedPromo(force = false) {
     if (requestId !== promoValidationRequest || signature !== JSON.stringify([
       StoreState.promo,
       document.getElementById('email')?.value.trim().toLowerCase() || '',
+      document.getElementById('phone')?.value.trim() || '',
       StoreState.cart.map(item => [item.id, item.variantId || item.variant || '', item.qty]),
     ])) return;
 
@@ -1377,7 +1380,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const emailInput = document.getElementById('newsletterEmail');
     const feedback = document.getElementById('newsletterFeedback');
     if (emailInput && feedback) {
-      feedback.textContent = `Thank you for joining the Gurniwaz Circle, ${emailInput.value}.`;
+      const email = emailInput.value.trim();
+      emailInput.value = email;
+      if (!email || !emailInput.checkValidity()) {
+        feedback.textContent = 'Please enter a valid email address.';
+        emailInput.focus();
+        return;
+      }
+      feedback.textContent = `Thank you for joining the Gurniwaz Circle, ${email}.`;
       emailInput.value = '';
     }
   });

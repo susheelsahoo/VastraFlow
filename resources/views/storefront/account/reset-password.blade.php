@@ -20,21 +20,22 @@
                 <form method="POST" action="{{ route('customer.password.update') }}">
                     @csrf
                     <input type="hidden" name="token" value="{{ $token }}">
+                    @error('token')<div class="account-error" role="alert">{{ $message }}</div>@enderror
 
                     <div class="form-grid">
                         <div class="form-field full">
                             <label for="email">Email Address</label>
-                            <input type="email" id="email" name="email" value="{{ old('email', $email) }}" required autocomplete="email" maxlength="255">
+                            <input type="email" id="email" name="email" value="{{ old('email', $email) }}" required autocomplete="email" maxlength="255" class="@error('email') is-invalid @enderror">
                             @error('email')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="form-field">
                             <label for="password">New Password (min 12 chars)</label>
-                            <input type="password" id="password" name="password" required autocomplete="new-password" minlength="12">
+                            <input type="password" id="password" name="password" required autocomplete="new-password" minlength="12" class="@error('password') is-invalid @enderror">
                             @error('password')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="form-field">
                             <label for="password_confirmation">Confirm Password</label>
-                            <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password" minlength="12">
+                            <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password" minlength="12" class="@error('password') is-invalid @enderror">
                         </div>
                     </div>
 

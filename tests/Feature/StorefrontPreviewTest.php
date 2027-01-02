@@ -218,4 +218,59 @@ class StorefrontPreviewTest extends TestCase
         $this->get(route('storefront.product', ['id' => $product->getKey()]))
             ->assertRedirect(route('storefront.products.show', ['slug' => $product->slug]));
     }
+
+    public function test_checkout_page_shows_whatsapp_updates_field_instead_of_demo_email(): void
+    {
+        $this->get(route('storefront.checkout'))
+            ->assertOk()
+            ->assertSee('WhatsApp Updates')
+            ->assertSee('Enter your WhatsApp number')
+            ->assertDontSee('Contact Email / WhatsApp Updates')
+            ->assertDontSee('simran.kaur@example.com');
+    }
+
+    public function test_guest_can_place_order_with_whatsapp_number_only(): void
+    {
+        $store = \App\Models\Store::factory()->create(['is_active' => true]);
+        $category = Category::factory()->create(['is_active' => true]);
+        $product = Product::factory()->for($category)->create([
+            'status' => ProductStatus::Published,
+            'price' => 2499.00,
+            'published_at' => now(),
+        ]);
+        $variant = \App\Models\ProductVariant::factory()->for($product)->create([
+            'colour' => 'Maroon',
+            'size' => 'M',
+            'is_active' => true,
+        ]);
+        \App\Models\Inventory::query()->create([
+            'store_id' => $store->getKey(),
+            'product_variant_id' => $variant->getKey(),
+            'quantity_on_hand' => 5,
+            'quantity_reserved' => 0,
+            'reorder_level' => 1,
+        ]);
+
+        $this->post(route('storefront.checkout.store'), [
+            'phone' => '+91 98765 43210',
+            'first_name' => 'Kuldeep',
+            'last_name' => 'Singh',
+            'address' => 'House 12, Model Town',
+            'city' => 'Amritsar',
+            'postal_code' => '143001',
+            'delivery_method' => 'cod',
+            'cart' => json_encode([[
+                'id' => $product->getKey(),
+                'qty' => 1,
+                'variant_id' => $variant->getKey(),
+            ]]),
+        ])->assertRedirect(route('storefront.checkout'))
+            ->assertSessionHas('order_phone', '+91 98765 43210');
+
+        $this->assertDatabaseHas('orders', [
+            'customer_phone' => '+91 98765 43210',
+            'customer_email' => null,
+            'first_name' => 'Kuldeep',
+        ]);
+    }
 }
